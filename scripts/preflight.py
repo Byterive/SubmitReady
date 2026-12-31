@@ -3,15 +3,14 @@
 
 Standard library only; reads the plugin and never changes it.
 
-    python3 scripts/preflight.py PLUGIN_FOLDER [--format text|json] [--out FILE] [--replace]
-                                 [--verified] [--list-rules]
+    python3 scripts/preflight.py PLUGIN_FOLDER [--format md|text|json] [--out FILE] [--replace]
+                                 [--verified] [--fix-to NEW_FOLDER] [--list-rules]
 
 Exit codes: 0 nothing blocks or holds, 1 a reviewer hold, 2 something blocks,
 stops validation or would be refused, 3 the folder could not be checked.
 """
 import argparse
 import importlib
-import json
 import os
 import sys
 
@@ -50,11 +49,13 @@ def pick_plugin(path):
 def main(argv=None):
     p = argparse.ArgumentParser(prog="preflight.py", description=__doc__.split("\n\n")[0])
     p.add_argument("plugin", nargs="?", default=".", help="plugin folder, or a repository that holds one plugin")
-    p.add_argument("--format", choices=("text", "json"), default="text")
+    p.add_argument("--format", choices=("md", "text", "json"), default="md")
     p.add_argument("--out", help="write the report to this file instead of printing it")
     p.add_argument("--replace", action="store_true", help="let --out replace an existing report file")
     p.add_argument("--verified", action="store_true",
                    help="the publishing organization has Verified status in the developer portal")
+    p.add_argument("--fix-to", metavar="NEW_FOLDER",
+                   help="write a fixed copy of the plugin to this new folder, then check the copy")
     p.add_argument("--list-rules", action="store_true", help="list every rule and exit")
     args = p.parse_args(argv)
 
@@ -72,23 +73,24 @@ def main(argv=None):
     if note:
         print(note, file=sys.stderr)
 
+    import report  # noqa: E402
     options = engine.Options(verified=args.verified)
+    changes = None
     try:
         result = engine.run(root, options)
-    except OSError as exc:
+        if args.fix_to:
+            import fixcopy  # noqa: E402
+            changes = fixcopy.write_copy(root, args.fix_to)
+            before = len(result.findings)
+            result = engine.run(os.path.abspath(args.fix_to), options)
+            changes.append("the fixed copy has %d finding%s left (the original had %d)" % (
+                len(result.findings), "" if len(result.findings) == 1 else "s", before))
+    except (OSError, safe_write.RefusedWrite) as exc:
         print("error: %s" % exc, file=sys.stderr)
         return 3
 
-    if args.format == "json":
-        out = json.dumps(result.as_dict(), indent=2, ensure_ascii=False) + "\n"
-    else:
-        lines = ["Checked %d files in %s" % (result.file_count, result.root)]
-        for f in result.findings:
-            lines.append("%-17s %s %s: %s" % (engine.LABELS[f.severity], f.rule.id, f.path or "plugin", f.detail))
-            lines.append("%17s     fix: %s" % ("", f.rule.fix))
-        if not result.findings:
-            lines.append("No findings.")
-        out = "\n".join(lines) + "\n"
+    ctx_manifest = engine.Context(layout.read_layout(result.root), options).manifest
+    out = report.FORMATS[args.format](result, ctx_manifest, changes)
     if args.out:
         try:
             safe_write.write_text(args.out, out, read_only=[root], replace_ok=args.replace)

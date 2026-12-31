@@ -1,0 +1,57 @@
+---
+name: plugin-preflight
+description: Check a Claude plugin against the plugin directory's submission rules before it is submitted, and explain each finding with its fix. Use when someone asks whether a plugin is ready to submit, why the developer portal's Validate refused or held a plugin, or asks to fix a plugin for the directory.
+---
+
+# Plugin pre-flight check
+
+Run SubmitReady's checker on the plugin folder, show the findings, and help fix
+them. The checker only reads the plugin. It never changes the original folder.
+
+## Steps
+
+1. Find the plugin folder: the folder that holds `.claude-plugin/plugin.json`.
+   A repository root works when it holds exactly one plugin. If the person names
+   a repository that holds several plugins, ask which one to check.
+2. Ask whether their organization has Verified status in the developer portal,
+   unless they already said. Add `--verified` only when they say yes.
+3. Run the check and read the Markdown report it prints:
+
+   ```bash
+   python3 "${CLAUDE_PLUGIN_ROOT}/scripts/preflight.py" "PLUGIN_FOLDER" --format md
+   ```
+
+   Exit code 0 means nothing blocks or holds, 1 means a reviewer hold, 2 means
+   something blocks, stops validation or would be refused, 3 means the folder
+   could not be checked.
+4. Show the person the verdict line and the findings table as the report gives
+   them. Group the fixes by file. Put findings marked Validation stops and Blocks
+   first, because the portal won't take the plugin until those are fixed.
+5. Offer a fixed copy only when the report has findings the copy can fix
+   (system files, `.gitattributes` export or filter lines, a top-level `bin/`
+   folder, a missing icon field when a square image exists, a hooks entry that
+   names `hooks/hooks.json`). Write it to a new folder that does not exist yet,
+   outside the plugin folder:
+
+   ```bash
+   python3 "${CLAUDE_PLUGIN_ROOT}/scripts/preflight.py" "PLUGIN_FOLDER" --fix-to "NEW_FOLDER" --format md
+   ```
+
+   The report then lists each change and checks the copy again. Tell the person
+   that the copy is for them to review and commit; nothing is pushed or submitted.
+6. For every other finding, explain the fix from the report in plain words and
+   offer to make that change in their repository if they want it.
+
+## Things to keep straight
+
+- Credentials are masked in the report. Never print a full credential, and tell
+  the person to revoke any real credential the report finds, because removing it
+  from the files doesn't undo the leak.
+- The report is a local copy of the directory's checks, read on the date it
+  shows. The portal's Validate button has the final word, and the security scan
+  that runs after submission is not covered. Suggest they run Validate in the
+  developer portal before submitting.
+- Command hooks and local MCP servers from organizations without Verified status
+  are reported as blocking because plugin authors report the portal refusing
+  them; the published checklist doesn't list that rule. Say so when it comes up.
+- Don't submit, publish or push anything for the person. Those steps are theirs.
