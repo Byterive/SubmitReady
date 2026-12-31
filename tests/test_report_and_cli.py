@@ -22,11 +22,12 @@ def run_cli(*args):
 class ReportTest(helpers.PluginTest):
     def test_markdown_table_escapes_pipes_and_lists_sources(self):
         m = helpers.good_manifest(name="test")
-        root = self.plugin(manifest=m, files={"docs/a|b.md": "x"})
-        res = self.run_rules(root)
+        res = self.run_rules(self.plugin(manifest=m))
+        # Windows can't create a file with "|" in its name, so add the finding directly.
+        res.findings.append(engine.Finding(res.findings[0].rule, "warning", "docs/a|b.md", "x"))
         md = report.markdown(res, m)
         self.assertIn("| Result | Rule | Where | What we found | Fix |", md)
-        self.assertIn("a\\|b.md", md) if any(f.path == "docs/a|b.md" for f in res.findings) else None
+        self.assertIn("docs/a\\|b.md", md)
         self.assertIn("## Sources", md)
         self.assertIn("Not ready", md)
 
