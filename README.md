@@ -94,6 +94,12 @@ The tests build small dummy plugins in temporary folders, including ones shaped
 like plugins the directory has sent back, and check that SubmitReady passes its
 own check.
 
+## Live tests
+
+[docs/live-tests.md](docs/live-tests.md) is the runbook for comparing
+SubmitReady with the portal's Validate on real repositories, and holds the
+results of a read-only run on five earlier Byterive plugins.
+
 ## Licence
 
 MIT. See LICENSE.
