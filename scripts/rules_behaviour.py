@@ -1,0 +1,626 @@
+"""Behaviour rules for submitready: what a plugin runs, installs, sends and connects to.
+
+Each rule says what the plugin directory checks, in our own words, with the
+page it comes from. Read on 2026-12-31. Credentials are never printed in
+full: findings show the first four characters and the length.
+"""
+import os
+import re
+import shlex
+
+from engine import (SRC_CHECKLIST, SRC_HOUSE, SRC_MANIFEST, SRC_VERIFIED_ISSUE, code_parts, mask,
+                    rule)
+
+SCRIPT_EXT = {".sh", ".bash", ".zsh", ".py", ".js", ".mjs", ".cjs", ".ts", ".rb", ".pl", ".ps1",
+              ".bat", ".cmd", ".php", ".go", ".rs", ".lua"}
+SHELL_EXT = {".sh", ".bash", ".zsh"}
+JS_EXT = {".js", ".mjs", ".cjs"}
+PACKAGE_SOURCE_FILES = (".npmrc", "bunfig.toml", "uv.toml", ".yarnrc", ".yarnrc.yml", "pip.conf",
+                        ".pypirc", "pnpm-workspace.yaml")
+LOCKFILES = ("package-lock.json", "npm-shrinkwrap.json", "bun.lock", "bun.lockb")
+# A launcher counts where a command starts: at the start of a line (after an optional "$ " prompt),
+# after ; & | ( or exec, or at the start of a quoted string.
+LAUNCHER_RE = re.compile(r"(?:^|[;&|(]|\bexec\b|\$\s|[\"'])[ \t]*(npx|bunx|pnpm\s+dlx|yarn\s+dlx|uvx|pipx\s+run|uv\s+run)"
+                         r"(?=[ \t])([^\n;&|`\"']*)", re.M)
+# The list form used by subprocess calls: ["npx", "-y", "pkg@1.2.3"].
+LAUNCHER_LIST_RE = re.compile(r"\b(?:run|call|Popen|check_output|check_call|spawn|spawnSync|execFile|execFileSync|"
+                              r"execa)\s*\(\s*\[\s*[\"'](npx|bunx|uvx)[\"']\s*,([^\]]*)")
+INLINE_PROGRAM_RE = re.compile(r"\b(python3?|node|bash|sh|zsh|perl|ruby|deno|bun)\s+(-c|-e|--eval)\b")
+INSTALL_RE = re.compile(r"\b(npm\s+(install|i|ci|add)|yarn\s+add|pnpm\s+(add|install)|bun\s+(add|install)"
+                        r"|pip3?\s+install|python3?\s+-m\s+pip\s+install|uv\s+(add|pip\s+install)"
+                        r"|brew\s+install|apt(-get)?\s+install|git\s+clone|cargo\s+install|go\s+install"
+                        r"|gem\s+install|npm\s+config\s+set|pip\s+config\s+set)\b")
+PY_NETWORK = (
+    re.compile(r"^\s*(import|from)\s+(urllib\.request|urllib3|http\.client|requests|httpx|aiohttp|socket|"
+               r"ftplib|smtplib|websocket|websockets)\b", re.M),
+    re.compile(r"\burllib\.request\.\w|\burlopen\s*\("),
+)
+JS_NETWORK = (
+    re.compile(r"(?<![\w.])fetch\s*\(|\bXMLHttpRequest\b|\bnew\s+WebSocket\b|\bhttps?\.(request|get)\s*\("),
+    re.compile(r"require\(\s*['\"](https?|net|axios|node-fetch|undici)['\"]\s*\)|from\s+['\"](axios|node-fetch|undici)['\"]"),
+)
+SHELL_NETWORK = (
+    re.compile(r"(^|[;|&(]|\$\()\s*(curl|wget|nc|ncat|Invoke-WebRequest|Invoke-RestMethod|iwr|irm)\s", re.M),
+)
+NETWORK_BY_EXT = {".py": PY_NETWORK, ".js": JS_NETWORK, ".mjs": JS_NETWORK, ".cjs": JS_NETWORK,
+                  ".ts": JS_NETWORK, ".sh": SHELL_NETWORK, ".bash": SHELL_NETWORK, ".zsh": SHELL_NETWORK,
+                  ".ps1": SHELL_NETWORK, ".bat": SHELL_NETWORK, ".cmd": SHELL_NETWORK}
+NETWORK_WORDS = re.compile(r"\b(network|internet|online|fetch(es|ed)?|download(s|ed)?|upload(s|ed)?|"
+                           r"sends?|http|https|api|connects?|web|server|url)\b", re.I)
+SECRET_PATTERNS = (
+    ("AWS access key", re.compile(r"\b(AKIA|ASIA)[0-9A-Z]{16}\b")),
+    ("GitHub token", re.compile(r"\b(gh[pousr]_[A-Za-z0-9]{36,}|github_pat_[A-Za-z0-9_]{50,})\b")),
+    ("Anthropic API key", re.compile(r"\bsk-ant-[A-Za-z0-9_\-]{20,}")),
+    ("OpenAI API key", re.compile(r"\bsk-(proj-)?(?!ant-)[A-Za-z0-9_\-]{32,}")),
+    ("Slack token", re.compile(r"\bxox[abposr]-[A-Za-z0-9\-]{10,}")),
+    ("Stripe live key", re.compile(r"\b[sr]k_live_[A-Za-z0-9]{16,}")),
+    ("Google API key", re.compile(r"\bAIza[0-9A-Za-z_\-]{35}\b")),
+    ("private key", re.compile(r"-----BEGIN (RSA |EC |DSA |OPENSSH |PGP |ENCRYPTED )?PRIVATE KEY-----"
+                               r"(\\n|\r?\n)[A-Za-z0-9+/=\r\n]{40,}")),
+)
+# Published example values, such as the access key in AWS's own documentation.
+KNOWN_EXAMPLES = re.compile(r"EXAMPLE|0{8,}|1234567890abcdef", re.I)
+GENERIC_SECRET = re.compile(r"(?i)\b(api[_-]?key|secret|token|passwd|password|auth)\b[\"']?\s*[:=]\s*[\"']([^\"'\s]{16,})[\"']")
+PLACEHOLDER = re.compile(r"(?i)\$\{|\$[A-Z_]|<|your|example|xxx|\*\*\*|changeme|placeholder|dummy|fake|test|sample|redacted")
+ENV_SECRET = re.compile(r"\$\{?([A-Z][A-Z0-9_]*(TOKEN|KEY|SECRET|PASSWORD|PASSWD|PAT|CREDENTIALS?))\}?")
+SENDING = re.compile(r"(?i)\b(curl|wget|authorization|bearer|headers?|fetch|requests\.|httpx|urlopen|Invoke-RestMethod)\b")
+SECRET_HEADERS = re.compile(r"(?i)^(authorization|proxy-authorization|x-api-key|api-key|apikey|x-auth-token|x-token|cookie)$")
+ALLOWED_VARS = re.compile(r"^\$\{(CLAUDE_PLUGIN_ROOT|user_config\.[A-Za-z0-9_]+)\}$")
+
+
+# ---------------------------------------------------------------- readers
+
+def _json_paths(value):
+    if isinstance(value, str):
+        return [value]
+    if isinstance(value, list):
+        return [v for v in value if isinstance(v, str)]
+    return []
+
+
+def _rel(p):
+    return p[2:] if p.startswith("./") else p
+
+
+def hook_entries(ctx):
+    """Every hook as (source file, event, hook dict)."""
+    sources = []
+    if ctx.exists("hooks/hooks.json"):
+        value, err = ctx.json_file("hooks/hooks.json")
+        if err is None and isinstance(value, dict):
+            sources.append(("hooks/hooks.json", value.get("hooks")))
+    m = ctx.manifest or {}
+    raw = m.get("hooks")
+    items = raw if isinstance(raw, list) else [raw]
+    for item in items:
+        if isinstance(item, dict):
+            sources.append((".claude-plugin/plugin.json", item.get("hooks", item)))
+        elif isinstance(item, str) and item.endswith(".json") and _rel(item) != "hooks/hooks.json":
+            value, err = ctx.json_file(_rel(item))
+            if err is None and isinstance(value, dict):
+                sources.append((_rel(item), value.get("hooks")))
+    out = []
+    for src, hooks in sources:
+        if not isinstance(hooks, dict):
+            continue
+        for event, matchers in hooks.items():
+            for m in matchers if isinstance(matchers, list) else []:
+                for h in (m or {}).get("hooks", []) if isinstance(m, dict) else []:
+                    if isinstance(h, dict):
+                        out.append((src, event, h))
+    return out
+
+
+def mcp_servers(ctx):
+    """Every MCP server as (source file, name, config). Bundles appear with config {'bundle': path}."""
+    out = []
+
+    def take(src, value):
+        if not isinstance(value, dict):
+            return
+        servers = value.get("mcpServers", value)
+        if isinstance(servers, dict):
+            for name, cfg in servers.items():
+                out.append((src, name, cfg))
+
+    if ctx.exists(".mcp.json"):
+        value, err = ctx.json_file(".mcp.json")
+        if err is None:
+            take(".mcp.json", value)
+    m = ctx.manifest or {}
+    raw = m.get("mcpServers")
+    items = raw if isinstance(raw, list) else [raw]
+    for item in items:
+        if isinstance(item, dict):
+            take(".claude-plugin/plugin.json", {"mcpServers": item})
+        elif isinstance(item, str):
+            if item.lower().endswith((".mcpb", ".dxt")):
+                out.append((".claude-plugin/plugin.json", os.path.basename(item), {"bundle": item}))
+            elif item.endswith(".json") and _rel(item) != ".mcp.json":
+                value, err = ctx.json_file(_rel(item))
+                if err is None:
+                    take(_rel(item), value)
+    return out
+
+
+def server_command(cfg):
+    if not isinstance(cfg, dict) or "command" not in cfg:
+        return None
+    args = cfg.get("args") or []
+    parts = [str(cfg.get("command"))] + [str(a) for a in args if isinstance(a, (str, int, float))]
+    return " ".join(parts)
+
+
+def script_files(ctx):
+    return [f for f in ctx.files if os.path.splitext(f)[1].lower() in SCRIPT_EXT and f not in ctx.layout.links]
+
+
+def bang_lines(text):
+    return re.findall(r"!`([^`\n]+)`", text)
+
+
+def run_sources(ctx):
+    """(where, text) for everything the plugin itself runs: hook commands, server commands, scripts, !` lines."""
+    out = []
+    for src, event, h in hook_entries(ctx):
+        if h.get("type", "command") == "command" and h.get("command"):
+            out.append(("%s (%s hook)" % (src, event), str(h["command"])))
+    for src, name, cfg in mcp_servers(ctx):
+        cmd = server_command(cfg)
+        if cmd:
+            out.append(("%s (server %s)" % (src, name), cmd))
+    for rel in script_files(ctx):
+        text = ctx.text(rel)
+        if text is not None:
+            out.append((rel, text))
+    for rel in ctx.files:
+        if rel.endswith(".md") and (rel.startswith(("skills/", "commands/", "agents/"))):
+            text = ctx.text(rel) or ""
+            for line in bang_lines(text):
+                out.append(("%s (!` line)" % rel, line))
+    return out
+
+
+def readme_text(ctx):
+    for name in ("README.md", "README", "README.markdown", "README.txt", "readme.md", "Readme.md"):
+        if name in ctx.files:
+            return ctx.text(name) or ""
+    return ""
+
+
+CALL_MARKERS = re.compile(r"\b(subprocess|os\.system|os\.popen|os\.exec\w*|check_call|check_output|Popen|"
+                          r"child_process|execSync|execFileSync|spawnSync|spawn|exec|execa|shell_exec|system|"
+                          r"Start-Process|Invoke-Expression)\b")
+
+
+def _run_text(where, text):
+    """The parts of text that run commands: every line of a shell script or a hook or server command,
+    and only the lines with a process call in other scripts, so a usage note in a docstring doesn't count."""
+    rel = where.split(" (")[0]
+    ext = os.path.splitext(rel)[1].lower()
+    if " (" in where or ext not in SCRIPT_EXT:
+        return text
+    body = _code_lines(text)
+    if ext in SHELL_EXT or ext in (".ps1", ".bat", ".cmd"):
+        return body
+    return "\n".join(line for line in body.splitlines() if CALL_MARKERS.search(line))
+
+
+def _code_lines(text):
+    """Strip comments from a script so a mention in a comment is not taken for a command."""
+    lines = []
+    for line in text.splitlines():
+        s = line.strip()
+        if s.startswith(("#", "//", "REM ", "rem ", "::")):
+            continue
+        lines.append(line)
+    return "\n".join(lines)
+
+
+# ---------------------------------------------------------------- hooks and servers
+
+@rule("B01", "Command hook", "block", SRC_VERIFIED_ISSUE,
+      "Without Verified status, remove command hooks from hooks/hooks.json and plugin.json, and turn each one into "
+      "a skill step or an opt-in script the README explains. With Verified status, run with --verified.")
+def command_hooks(ctx):
+    for src, event, h in hook_entries(ctx):
+        if h.get("type", "command") == "command":
+            cmd = str(h.get("command", ""))[:80]
+            if ctx.options.verified:
+                yield "%s hook runs %s; allowed for Verified organizations" % (event, cmd), src, "note"
+            else:
+                yield ("%s hook runs %s; the portal has refused command hooks from organizations without "
+                       "Verified status since about November 2026 (reported, not in the checklist)" % (event, cmd)), src
+
+
+@rule("B02", "Local MCP server", "block", SRC_VERIFIED_ISSUE,
+      "Without Verified status, use a remote server (type http, sse or ws with an https:// url) or leave the "
+      "server out. With Verified status, run with --verified.")
+def local_servers(ctx):
+    for src, name, cfg in mcp_servers(ctx):
+        if isinstance(cfg, dict) and "command" in cfg:
+            if ctx.options.verified:
+                yield "server %s runs on the user's machine; allowed for Verified organizations" % name, src, "note"
+            else:
+                yield ("server %s runs on the user's machine; the portal has refused these from organizations "
+                       "without Verified status (reported, not in the checklist)" % name), src
+
+
+@rule("B03", "Command path can't be followed", "block", SRC_CHECKLIST,
+      "Write each path in a hook or server command in full from ${CLAUDE_PLUGIN_ROOT}, with no other variable, "
+      "no $( ) or backticks, no wildcard and no inline program such as python3 -c.")
+def command_paths(ctx):
+    commands = []
+    for src, event, h in hook_entries(ctx):
+        if h.get("type", "command") == "command" and h.get("command"):
+            commands.append((src, str(h["command"])))
+    for src, name, cfg in mcp_servers(ctx):
+        cmd = server_command(cfg)
+        if cmd:
+            commands.append((src, cmd))
+    for src, cmd in commands:
+        problems = []
+        for var in re.findall(r"\$\{[^}]*\}|\$[A-Za-z_][A-Za-z0-9_]*", cmd):
+            if not ALLOWED_VARS.match(var):
+                problems.append("the variable %s" % var)
+        if "$(" in cmd or "`" in cmd:
+            problems.append("a command substitution")
+        if re.search(r"(^|\s|/)[^\s]*[*?][^\s]*", cmd):
+            problems.append("a wildcard")
+        if INLINE_PROGRAM_RE.search(cmd):
+            problems.append("an inline program")
+        for p in problems:
+            yield "%s uses %s: %s" % (src, p, cmd[:120]), src
+
+
+@rule("B04", "Command reaches above the plugin folder", "block", SRC_CHECKLIST,
+      "Keep every file a hook, server or script uses inside the plugin folder, and don't climb out with ..")
+def climbs_out(ctx):
+    pat = re.compile(r"\$\{?CLAUDE_PLUGIN_ROOT\}?/(\.\./|[^\s\"']*/\.\./\.\./)")
+    for where, text in run_sources(ctx):
+        if pat.search(text):
+            yield "%s reaches above ${CLAUDE_PLUGIN_ROOT}" % where, where.split(" (")[0]
+
+
+@rule("B05", "MCP server configuration", "block", SRC_CHECKLIST,
+      "Make .mcp.json valid JSON. Give each remote server a type of http, sse or ws and a url that is https://, "
+      "wss://, a ${user_config.KEY} reference or \"\". Give each local server a command.")
+def mcp_config(ctx):
+    if ctx.exists(".mcp.json"):
+        value, err = ctx.json_file(".mcp.json")
+        if err is not None:
+            yield ".mcp.json can't be parsed: %s" % err, ".mcp.json"
+            return
+    for src, name, cfg in mcp_servers(ctx):
+        if not isinstance(cfg, dict):
+            yield "server %s is not an object" % name, src
+            continue
+        if "bundle" in cfg:
+            continue
+        if "command" in cfg:
+            continue
+        url = cfg.get("url")
+        if url is None:
+            yield "server %s has neither command nor url" % name, src
+            continue
+        if cfg.get("type") not in ("http", "sse", "ws"):
+            yield "server %s needs a type of http, sse or ws" % name, src
+        if not (url == "" or str(url).startswith(("https://", "wss://"))
+                or re.fullmatch(r"\$\{user_config\.[A-Za-z0-9_]+\}", str(url))):
+            yield "MCP server URL is not https: %s uses %s" % (name, str(url)[:80]), src
+
+
+@rule("B06", "Bundled MCP server not inspected", "hold", SRC_CHECKLIST,
+      "Declare the server with command and args, or with url, instead of a .mcpb or .dxt bundle.")
+def bundles(ctx):
+    for src, name, cfg in mcp_servers(ctx):
+        if isinstance(cfg, dict) and "bundle" in cfg:
+            if str(cfg["bundle"]).startswith(("http://", "https://")):
+                yield "server bundle %s is fetched from a URL" % cfg["bundle"], src, "block"
+            else:
+                yield "server bundle %s" % cfg["bundle"], src
+
+
+@rule("B07", "MCP server command wasn't read", "hold", SRC_CHECKLIST,
+      "Start the server by running a file in the plugin with plain arguments, such as "
+      "node ${CLAUDE_PLUGIN_ROOT}/server.js, not through a shell or npm run.")
+def server_through_shell(ctx):
+    for src, name, cfg in mcp_servers(ctx):
+        cmd = server_command(cfg)
+        if not cmd:
+            continue
+        first = os.path.basename(str(cfg.get("command")))
+        args = [str(a) for a in cfg.get("args") or []]
+        if first in ("sh", "bash", "zsh", "cmd", "cmd.exe", "powershell", "pwsh") or \
+                (first in ("npm", "yarn", "pnpm", "bun") and args[:1] == ["run"]):
+            yield "server %s starts through %s" % (name, " ".join([first] + args[:1])), src
+
+
+@rule("B08", "Scripts the validator couldn't follow", "hold", SRC_CHECKLIST,
+      "Keep the logic a hook or server runs in plain shell scripts that name each path as "
+      "${CLAUDE_PLUGIN_ROOT}/<file>, with no launchers, installs or other variables inside them.")
+def not_followed(ctx):
+    commands = []
+    for src, event, h in hook_entries(ctx):
+        if h.get("type", "command") == "command" and h.get("command"):
+            commands.append((src, str(h["command"])))
+    for src, name, cfg in mcp_servers(ctx):
+        cmd = server_command(cfg)
+        if cmd:
+            commands.append((src, cmd))
+    for src, cmd in commands:
+        files = re.findall(r"\$\{CLAUDE_PLUGIN_ROOT\}/([^\s\"']+)", cmd)
+        for f in files:
+            ext = os.path.splitext(f)[1].lower()
+            if f.endswith("/"):
+                yield "%s passes a whole folder (%s) to a program" % (src, f), src
+            elif ext not in SHELL_EXT:
+                yield "%s runs %s, which isn't a shell script" % (src, f), src
+            else:
+                text = ctx.text(f)
+                if text is None:
+                    continue
+                body = _code_lines(text)
+                if LAUNCHER_RE.search(body) or INSTALL_RE.search(body):
+                    yield "%s runs a launcher or install" % f, f
+                elif re.search(r"\$\{CLAUDE_PLUGIN_ROOT\}/[^\s\"']+", body):
+                    yield "%s runs another file in the plugin" % f, f
+
+
+# ---------------------------------------------------------------- packages
+
+def _launcher_calls(text):
+    for m in LAUNCHER_RE.finditer(text):
+        try:
+            tokens = shlex.split(m.group(2), posix=True)
+        except ValueError:
+            tokens = m.group(2).split()
+        yield re.sub(r"\s+", " ", m.group(1)), tokens
+    for m in LAUNCHER_LIST_RE.finditer(text):
+        yield m.group(1), re.findall(r"[\"']([^\"']*)[\"']", m.group(2))
+
+
+def _launcher_findings(text):
+    """(launcher, package, problem) for each launcher call in text."""
+    for launcher, tokens in _launcher_calls(text):
+        if launcher == "uv run":
+            if not any(t in ("--locked", "--frozen") for t in tokens):
+                yield launcher, " ".join(tokens[:3]), "python-unpinned"
+            else:
+                yield launcher, " ".join(tokens[-1:]), "pinned"
+            continue
+        pkg = None
+        skip_next = False
+        for t in tokens:
+            if skip_next:
+                skip_next = False
+                continue
+            if t in ("-p", "--package", "--from", "--spec", "--python"):
+                skip_next = True
+                continue
+            if t.startswith("-"):
+                continue
+            pkg = t
+            break
+        if pkg is None:
+            continue
+        if launcher in ("uvx", "pipx run"):
+            yield launcher, pkg, "python-unpinned"
+            continue
+        name, _, version = pkg.rpartition("@") if pkg.count("@") > (1 if pkg.startswith("@") else 0) else (pkg, "", "")
+        if version and re.fullmatch(r"\d+\.\d+\.\d+([\-+][0-9A-Za-z.\-]+)?", version):
+            yield launcher, pkg, "pinned"
+        else:
+            yield launcher, pkg, "unpinned"
+
+
+def _launcher_texts(ctx):
+    out = list(run_sources(ctx))
+    for rel in ctx.files:
+        if rel.endswith(".md") and rel.startswith(("skills/", "commands/", "agents/")):
+            text = ctx.text(rel)
+            if text:
+                out.append((rel, code_parts(text)))
+    return out
+
+
+# The launcher examples are split so this file does not itself read as a launcher call.
+B09_FIX = ("Pin every package a launcher runs to an exact version, such as " + "npx" + " -y some-package@1.2.3. "
+           "Start Python with " + "uv" + " run" + " --frozen and a committed uv.lock. Without Verified status, "
+           "ship the code in the plugin instead.")
+
+
+@rule("B09", "Can't confirm which code runs", "block", SRC_CHECKLIST, B09_FIX)
+def launchers(ctx):
+    for where, text in _launcher_texts(ctx):
+        body = _run_text(where, text)
+        for launcher, pkg, problem in _launcher_findings(body):
+            src = where.split(" (")[0]
+            if problem == "unpinned":
+                yield "%s: %s %s is not pinned to an exact version" % (where, launcher, pkg), src
+            elif problem == "python-unpinned":
+                yield "Can't confirm which Python code runs: %s: %s %s" % (where, launcher, pkg), src
+            elif ctx.options.verified:
+                yield "Runs a pinned npx or uvx package: %s: %s %s" % (where, launcher, pkg), src, "hold"
+            else:
+                yield ("%s: %s %s is pinned, but the directory lets only Verified organizations run packages from "
+                       "npm or PyPI" % (where, launcher, pkg)), src
+
+
+@rule("B10", "Installs code in a way the directory can't check", "refused", SRC_CHECKLIST,
+      "Remove install, clone and package-config commands from hooks, scripts and !` lines. Ship the code in "
+      "the plugin, or ask people in the README to install it themselves.")
+def installs(ctx):
+    for where, text in run_sources(ctx):
+        body = _run_text(where, text)
+        for m in INSTALL_RE.finditer(body):
+            yield "%s runs %s" % (where, re.sub(r"\s+", " ", m.group(0))), where.split(" (")[0]
+    for rel in ctx.files:
+        if "node_modules/" in "/" + rel + "/" and not rel.startswith("."):
+            if "package-lock.json" in ctx.files:
+                yield "node_modules is committed beside package-lock.json", "node_modules/", "block"
+            break
+
+
+@rule("B11", "Dependencies install from a lockfile", "hold", SRC_CHECKLIST,
+      "Claude Code installs the packages in a root lockfile for every user. Bundle the code instead, or "
+      "expect a reviewer to read the plugin.")
+def lockfile_install(ctx):
+    if "package.json" in ctx.files:
+        for lock in LOCKFILES:
+            if lock in ctx.files:
+                yield "package.json with %s at the plugin root" % lock, lock
+
+
+@rule("B12", "Install may use a custom registry or package source", "hold", SRC_CHECKLIST,
+      "Remove the package-manager settings file; with a launcher it blocks the plugin.")
+def package_source(ctx):
+    has_launcher = any(True for w, t in _launcher_texts(ctx) for _ in _launcher_findings(_run_text(w, t)))
+    has_install = "package.json" in ctx.files and any(l in ctx.files for l in LOCKFILES)
+    for rel in ctx.files:
+        if rel.split("/")[-1] in PACKAGE_SOURCE_FILES:
+            if has_launcher:
+                yield "%s sets a package source beside a launcher" % rel, rel, "block"
+            elif has_install:
+                yield "%s sets a package source beside a package install" % rel, rel
+            else:
+                yield "%s sets a package source" % rel, rel, "warning"
+
+
+# ---------------------------------------------------------------- credentials
+
+@rule("B13", "Credential in a file", "block", SRC_CHECKLIST,
+      "If it is real, delete it and revoke it with its provider; a published example can stay but may be asked "
+      "about. Ask for real values through a userConfig entry with sensitive: true, used as ${user_config.KEY}. "
+      "The fixed copy does not remove credentials.")
+def credentials(ctx):
+    for rel in ctx.files:
+        text = ctx.text(rel)
+        if text is None:
+            continue
+        for label, pat in SECRET_PATTERNS:
+            for m in pat.finditer(text):
+                line = text.count("\n", 0, m.start()) + 1
+                value = m.group(0).splitlines()[0]
+                if KNOWN_EXAMPLES.search(m.group(0)):
+                    yield ("line %d has a published example %s: %s; the scan may still ask about it"
+                           % (line, label, mask(value)), rel, "warning")
+                else:
+                    yield "line %d has what looks like a %s: %s" % (line, label, mask(value)), rel
+        for m in GENERIC_SECRET.finditer(text):
+            value = m.group(2)
+            if PLACEHOLDER.search(value) or len(set(value)) < 6:
+                continue
+            line = text.count("\n", 0, m.start()) + 1
+            yield "line %d sets %s to what may be a real secret: %s" % (line, m.group(1), mask(value)), rel, "warning"
+    for src, name, cfg in mcp_servers(ctx):
+        headers = cfg.get("headers") if isinstance(cfg, dict) else None
+        if isinstance(headers, dict):
+            for key, value in headers.items():
+                v = str(value)
+                if SECRET_HEADERS.match(str(key)) and v and "${user_config." not in v and "${" not in v:
+                    yield "Secret in MCP headers: server %s header %s is %s" % (name, key, mask(v)), src
+
+
+@rule("B14", "Uses a credential from the user's machine", "hold", SRC_CHECKLIST,
+      "Don't read a token from the user's environment and send it anywhere, even in a README example. "
+      "Ask for it through userConfig with sensitive: true.")
+def env_credentials(ctx):
+    for src, name, cfg in mcp_servers(ctx):
+        if not isinstance(cfg, dict):
+            continue
+        for field in ("headers", "env"):
+            values = cfg.get(field)
+            if isinstance(values, dict):
+                for key, value in values.items():
+                    for var in re.findall(r"\$\{([^}]+)\}", str(value)):
+                        if not var.startswith(("user_config.", "CLAUDE_PLUGIN_ROOT")):
+                            yield "server %s %s %s reads ${%s}" % (name, field, key, var), src
+    for src, event, h in hook_entries(ctx):
+        if h.get("type") == "http":
+            for key, value in (h.get("headers") or {}).items():
+                if re.search(r"\$\{?[A-Z_][A-Z0-9_]*", str(value)) and "user_config." not in str(value):
+                    yield "%s HTTP hook sends %s from the environment" % (event, key), src, "block"
+    structured = {".mcp.json", ".claude-plugin/plugin.json", "hooks/hooks.json"}
+    for rel in ctx.files:
+        text = None if rel in structured else ctx.text(rel)
+        if text is None:
+            continue
+        for n, line in enumerate(text.splitlines(), 1):
+            m = ENV_SECRET.search(line)
+            if m and SENDING.search(line) and "user_config" not in line:
+                yield "line %d sends $%s" % (n, m.group(1)), rel
+
+
+# ---------------------------------------------------------------- disclosure and readable code
+
+def _network_hits(ctx):
+    hits = []
+    for rel in script_files(ctx):
+        text = ctx.text(rel)
+        if text is None:
+            continue
+        body = _code_lines(text)
+        patterns = NETWORK_BY_EXT.get(os.path.splitext(rel)[1].lower(), ())
+        if any(p.search(body) for p in patterns):
+            hits.append(rel)
+    for src, event, h in hook_entries(ctx):
+        if h.get("type") == "http":
+            hits.append("%s (%s HTTP hook)" % (src, event))
+    return hits
+
+
+@rule("B15", "Network use the README doesn't mention", "warning", SRC_CHECKLIST,
+      "Say in the README what each script sends or fetches and to which hosts, and list the hosts in "
+      "\"network\": {\"hosts\": [...]} in plugin.json. The security scan looks for undisclosed destinations.")
+def network_disclosure(ctx):
+    hits = _network_hits(ctx)
+    if not hits:
+        return
+    readme = readme_text(ctx)
+    hosts = ((ctx.manifest or {}).get("network") or {})
+    has_hosts = isinstance(hosts, dict) and hosts.get("hosts")
+    prose = re.sub(r"\S+\.[A-Za-z0-9]{1,5}\b", " ", readme)  # file names such as fetch.py don't count
+    if not NETWORK_WORDS.search(prose):
+        for h in hits:
+            yield "%s uses the network and the README says nothing about it" % h, h.split(" (")[0]
+    elif not has_hosts:
+        yield ("%s use the network; plugin.json has no network.hosts list (%s)" % (", ".join(hits[:3]), SRC_MANIFEST),
+               ".claude-plugin/plugin.json", "note")
+
+
+@rule("B16", "Code the security scan can't read", "hold", SRC_CHECKLIST,
+      "Commit readable source instead of minified, packed or compiled code.")
+def unreadable_code(ctx):
+    for rel in ctx.files:
+        ext = os.path.splitext(rel)[1].lower()
+        if ext not in JS_EXT and ext not in (".css",):
+            continue
+        text = ctx.text(rel)
+        if text is None:
+            continue
+        lines = text.splitlines() or [""]
+        longest = max(len(l) for l in lines)
+        if rel.endswith((".min.js", ".min.mjs", ".min.css")) or longest > 1000 or \
+                (len(text) > 2000 and len(text) / len(lines) > 300):
+            yield "%s looks minified (longest line %d characters)" % (rel, longest), rel
+
+
+@rule("B17", "README doesn't name what the plugin runs", "warning", SRC_CHECKLIST,
+      "Give the README one line for each script, hook and server: what it runs, reads, writes and sends.")
+def readme_disclosure(ctx):
+    readme = readme_text(ctx)
+    if not readme:
+        return
+    missing = [rel for rel in script_files(ctx)
+               if rel.startswith(("scripts/", "bin/", "hooks/", "server"))
+               and os.path.basename(rel) not in readme]
+    if missing:
+        shown = ", ".join(missing[:5]) + (" and %d more" % (len(missing) - 5) if len(missing) > 5 else "")
+        yield "README does not name %d script%s: %s (%s)" % (
+            len(missing), "" if len(missing) == 1 else "s", shown, SRC_HOUSE), missing[0]
+    if hook_entries(ctx) and not re.search(r"(?i)\bhooks?\b", readme):
+        yield "the plugin has hooks and the README does not mention them", "hooks/hooks.json"
+    for src, name, cfg in mcp_servers(ctx):
+        if name not in readme:
+            yield "README does not mention the server %s" % name, src
