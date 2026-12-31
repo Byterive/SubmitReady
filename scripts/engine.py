@@ -30,6 +30,7 @@ SRC_BUILD = "https://claude.com/docs/plugins/build"
 SRC_ORG_SYNC = "https://claude.com/docs/plugins/org-sync"
 SRC_VERIFIED_ISSUE = "https://github.com/anthropics/claude-plugins-official/issues/7024"
 SRC_HOUSE = "submitready house rule"
+SRC_VALIDATE = "developer portal Validate report"
 
 
 class Rule:

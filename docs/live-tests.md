@@ -68,6 +68,9 @@ checked date.
 
 ## Read-only run on the five earlier plugins (31 Dec 2026)
 
+These results predate rule L28. The portal blocked guidebook for restricted files; without
+`--verified`, plugins with scripts now show as blocked.
+
 SubmitReady ran read-only on clean clones of the public repositories. Nothing
 was changed or pushed.
 

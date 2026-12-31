@@ -79,7 +79,7 @@ class FixCopyTest(helpers.PluginTest):
         from tests.test_report_and_cli import run_cli
         root = self.messy()
         dest = os.path.join(self.tmp, "fixed")
-        code, out, _ = run_cli(root, "--fix-to", dest)
+        code, out, _ = run_cli(root, "--fix-to", dest, "--verified")
         self.assertEqual(code, 0, out)
         self.assertIn("## Fixed copy", out)
 

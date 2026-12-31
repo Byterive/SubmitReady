@@ -31,8 +31,9 @@ python3 scripts/preflight.py --list-rules
 ```
 
 Add `--verified` if your organization has Verified status in the developer
-portal; command hooks, local servers and pinned packages are then reported as
-allowed or held instead of blocking.
+portal. Command hooks, local servers and pinned packages are then reported as
+allowed or held instead of blocking, and scripts and other restricted files are
+not reported. Without it, those files block.
 
 Exit codes: 0 nothing blocks or holds, 1 a reviewer hold, 2 something blocks,
 stops validation or would be refused, 3 the folder could not be checked.
@@ -47,6 +48,8 @@ import no network modules and install nothing.
 - **scripts/layout.py:** lists the plugin's files (with `git ls-files` in a Git checkout) and reads them without following links out of the folder.
 - **scripts/rules_layout.py:** layout, manifest, name, README, licence, icon and file rules.
 - **scripts/rules_behaviour.py:** hooks, servers, launchers, installs, credentials, network and readable-code rules.
+- **scripts/rules_restricted.py:** files the directory accepts only from Verified organizations.
+- **scripts/rules_config.py:** hook file, server environment and tool-approval rules.
 - **scripts/images.py:** reads image sizes and checks that images are whole files.
 - **scripts/report.py:** writes the Markdown, text or JSON report.
 - **scripts/fixcopy.py:** writes the fixed copy to a new folder.
@@ -77,6 +80,18 @@ The rules follow these pages, read on 31 December 2026, summarised in our own wo
   servers from organizations without Verified status. The published checklist
   doesn't list that rule, so the report says it is reported.
 
+The rule about files accepted only from Verified organizations (L28) is not on
+those pages. It comes from a report the portal's Validate button showed on
+31 December 2026. SubmitReady doesn't check these parts of it: files named in a
+shell or interpreter command, code outside fenced blocks, settings inside JSON
+files, command and agent Markdown with hooks or tool grants, unread
+`hooks.json`, `.lsp.json`, `monitors.json` or `.mcp.json` files, `egress/` and
+`output-styles/`, images that hide a zip archive, `@` marks and lines the
+warnings ask you to remove.
+
+SubmitReady itself is made of Python scripts, so only a Verified organization can
+publish it.
+
 Two checks are house rules rather than directory rules: a square listing icon,
 and a README line for every script.
 
@@ -93,6 +108,10 @@ python3 -m unittest discover -s tests -t .
 The tests build small dummy plugins in temporary folders, including ones shaped
 like plugins the directory has sent back, and check that SubmitReady passes its
 own check.
+
+## Submitting SubmitReady
+
+[docs/submission.md](docs/submission.md) lists what the portal asks for.
 
 ## Live tests
 

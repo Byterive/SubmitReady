@@ -9,7 +9,8 @@ class SelfCheckTest(helpers.PluginTest):
     @unittest.skipUnless(helpers.has_git() and os.path.isdir(os.path.join(helpers.ROOT, ".git")),
                          "needs a Git checkout of submitready")
     def test_submitready_passes_its_own_check(self):
-        res = self.run_rules(helpers.ROOT)
+        # SubmitReady ships Python scripts, so it has to be published by a Verified organization.
+        res = self.run_rules(helpers.ROOT, verified=True)
         serious = [(f.rule.id, f.severity, f.path, f.detail) for f in res.findings
                    if f.severity in ("stops", "block", "refused", "hold", "warning")]
         self.assertEqual(serious, [])
