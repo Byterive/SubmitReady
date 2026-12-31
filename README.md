@@ -1,11 +1,24 @@
 # SubmitReady
 
-SubmitReady checks a Claude plugin against the Claude plugin directory's submission rules before you submit it, and gives you a findings table with a fix step for each finding. It is being built in stages, one pull request per stage. This stage adds the folder layout, the safe writer that every later output goes through, and the code that lists and reads a plugin's files without following links. Nothing is published to the directory yet.
+SubmitReady checks a Claude plugin against the Claude plugin directory's submission rules before you submit it, and gives you a findings table with a fix step for each finding. It is being built in stages, one pull request per stage. This stage adds the rule engine: every rule has an id, a result (Validation stops, Blocks, Will be refused, Held for review, Warning or Note), the page it comes from and the date that page was read. Nothing is published to the directory yet.
+
+## Try it
+
+The checker needs Python 3.11 or later and uses only the standard library.
+
+```bash
+python3 scripts/preflight.py path/to/your-plugin --format text
+python3 scripts/preflight.py --list-rules
+```
+
+Exit codes: 0 nothing blocks or holds, 1 a reviewer hold, 2 something blocks, stops validation or would be refused, 3 the folder could not be checked.
 
 ## What it runs, reads and writes
 
 Everything runs on your computer and nothing is sent anywhere. These scripts import no network modules and install nothing.
 
+- **scripts/preflight.py:** the command line. Finds the plugin folder, runs every rule and prints or writes the report.
+- **scripts/engine.py:** the rule engine: rule ids, results, sources and the date each source was read.
 - **scripts/layout.py:** lists the plugin's files (with `git ls-files` in a Git checkout) and reads them without following links out of the folder.
 - **scripts/safe_write.py:** every write goes to a temporary file and is renamed into place; it never writes inside the plugin being checked, over an input, or through a link.
 
