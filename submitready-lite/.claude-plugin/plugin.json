@@ -1,0 +1,16 @@
+{
+  "name": "submitready-lite",
+  "displayName": "SubmitReady Lite",
+  "version": "0.1.0",
+  "description": "Check a Claude plugin against the plugin directory's submission rules before you submit it: Claude reads the files, follows written checklists and lists what would block, be refused or be held. Text-only edition of SubmitReady, without scripts.",
+  "author": {
+    "name": "Byterive",
+    "url": "https://byterive.com"
+  },
+  "homepage": "https://byterive.com",
+  "supportUrl": "https://github.com/Byterive/submitready/issues",
+  "privacyPolicyUrl": "https://github.com/Byterive/submitready/blob/directory/submitready-lite/PRIVACY.md",
+  "repository": "https://github.com/Byterive/submitready",
+  "license": "MIT",
+  "keywords": ["plugins", "directory", "submission", "checklist", "review"]
+}
