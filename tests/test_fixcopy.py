@@ -38,7 +38,7 @@ class FixCopyTest(helpers.PluginTest):
             self.assertIn("/scripts/tool.sh", fh.read())
         with open(os.path.join(dest, ".claude-plugin", "plugin.json"), encoding="utf-8") as fh:
             manifest = json.load(fh)
-        self.assertEqual(manifest["icon"], "./.claude-plugin/icon.png")
+        self.assertNotIn("icon", manifest)
         self.assertNotIn("hooks", manifest)
         self.assertTrue(os.path.isfile(os.path.join(dest, ".claude-plugin", "icon.png")))
         self.assertTrue(any("moved bin/tool.sh" in c for c in changes))

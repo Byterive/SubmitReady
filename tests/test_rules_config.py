@@ -43,6 +43,13 @@ class ConfigRulesTest(helpers.PluginTest):
                                     files={".claude-plugin/icon.png": helpers.png(64, 64)})
         self.assertNoRule(root, "L17")
 
+    def test_icon_in_claude_plugin_needs_no_field(self):
+        m = helpers.good_manifest()
+        del m["icon"]
+        root = self.plugin(manifest=m, icon=False, files={".claude-plugin/icon.png": helpers.png(64, 64)})
+        self.assertNoRule(root, "L17")
+        self.assertNoRule(root, "L30")
+
 
 if __name__ == "__main__":
     unittest.main()

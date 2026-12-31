@@ -315,6 +315,15 @@ def icon(ctx):
         return
     value = m.get("icon")
     if not value:
+        # The directory picks up this file without an icon field.
+        for rel in (".claude-plugin/icon.png", ".claude-plugin/icon.jpg"):
+            if rel in ctx.files:
+                dims = images.size(ctx.data(rel) or b"")
+                if not dims:
+                    yield "icon %s is not an image we can read" % rel, rel
+                elif dims[0] != dims[1]:
+                    yield "icon is %d by %d pixels; make it square (%s)" % (dims[0], dims[1], SRC_HOUSE), rel
+                return
         yield "plugin.json has no icon, so the listing has none; earlier Byterive submissions were sent back for this", \
             ".claude-plugin/plugin.json"
         return

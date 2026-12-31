@@ -5,7 +5,7 @@ Only fixes that can't change what the plugin does are made:
 - symbolic links and submodules are left out (and reported);
 - export-ignore, export-subst and filter lines are removed from .gitattributes;
 - a top-level bin/ folder moves to scripts/, and ${CLAUDE_PLUGIN_ROOT}/bin/ paths are updated;
-- the icon is copied to .claude-plugin/ and the icon field points at it, and plugin.json loses a
+- the icon is copied to .claude-plugin/, an existing icon field is pointed at it, and plugin.json loses a
   hooks entry that names hooks/hooks.json.
 Everything else in the report needs a person to decide.
 """
@@ -107,8 +107,10 @@ def plan(root):
         if isinstance(manifest, dict):
             changed = False
             value = manifest.get("icon")
+            has_default = any(c in entries for c in (".claude-plugin/icon.png", ".claude-plugin/icon.jpg"))
             if not value:
-                candidates = ICON_CANDIDATES
+                # An icon already in .claude-plugin/ needs no field.
+                candidates = () if has_default else ICON_CANDIDATES
             elif isinstance(value, str) and value.startswith("./") and ".." not in value.split("/"):
                 candidates = (value[2:],)
             else:
@@ -129,7 +131,7 @@ def plan(root):
                     target = wanted
                 elif layout.read_bytes(root, entries[wanted][0]) == img:
                     target = wanted
-                if value != "./" + target:
+                if value and value != "./" + target:
                     manifest["icon"] = "./" + target
                     changes.append("set icon to ./%s in plugin.json" % target)
                     changed = True
