@@ -1,14 +1,16 @@
-"""Hook file, server environment and tool-approval rules. Standard library only.
+"""Hook file, server environment, tool-approval and manifest field rules. Standard library only.
 
 In our own words, from the pre-submission checklist read on 2026-12-31.
 """
 import re
 
-from engine import SRC_CHECKLIST, rule
+from engine import SRC_CHECKLIST, SRC_VALIDATE, rule
 from rules_behaviour import LOCKFILES, mcp_servers
+from rules_layout import COMPONENT_KEYS, KNOWN_KEYS
 
 ENV_PREFIXES = ("NODE_", "NPM_CONFIG_", "BUN_", "UV_", "PYTHON")
 READ_ONLY_TOOLS = {"Read", "Grep", "Glob", "LS"}
+LISTING_ONLY = {"documentationUrl", "supportUrl", "privacyPolicyUrl", "termsOfServiceUrl"}
 
 
 @rule("B18", "hooks.json is invalid", "block", SRC_CHECKLIST,
@@ -62,3 +64,23 @@ def approved_tools(ctx):
         other = [t for t in tools if t not in READ_ONLY_TOOLS]
         if other:
             yield "%s pre-approves %s" % (rel, ", ".join(other)), rel
+
+
+@rule("L29", "Unrecognized field in plugin.json", "warning", SRC_VALIDATE,
+      "Check the spelling against the plugins reference, or remove the field. A listing field that only the "
+      "directory reads, such as privacyPolicyUrl, can stay.")
+def unrecognized_fields(ctx):
+    squash = lambda k: re.sub(r"[^a-z]", "", k.lower())
+    components = {squash(k) for k in COMPONENT_KEYS}
+    for key in ctx.manifest or {}:
+        if key in LISTING_ONLY:
+            yield "%s is a listing field that only the directory reads" % key, ".claude-plugin/plugin.json"
+        elif key not in KNOWN_KEYS and squash(key) not in components:
+            yield "plugin.json has an unrecognized field: %s" % key, ".claude-plugin/plugin.json"
+
+
+@rule("L30", "Field from another tool's manifest", "warning", SRC_VALIDATE,
+      "No action needed: the directory reads icon for the listing, and Claude Code ignores it.")
+def directory_icon_field(ctx):
+    if "icon" in (ctx.manifest or {}):
+        yield "the directory reads icon for the listing; Claude Code ignores it", ".claude-plugin/plugin.json"

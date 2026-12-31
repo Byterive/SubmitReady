@@ -67,7 +67,7 @@ class RejectedShapesTest(helpers.PluginTest):
                 self.assertEqual(helpers.snapshot(root), before)
                 self.assertNoRule(dest, "L17")
                 with open(os.path.join(dest, ".claude-plugin", "plugin.json"), encoding="utf-8") as fh:
-                    self.assertEqual(json.load(fh)["icon"], "./assets/icon.png")
+                    self.assertEqual(json.load(fh)["icon"], "./.claude-plugin/icon.png")
 
     def test_fixed_kickoff_still_needs_its_hooks_removed_by_hand(self):
         root = self.build("kickoff")

@@ -1,4 +1,4 @@
-"""B18 to B20: hook file, server environment and tool approvals."""
+"""B18 to B20, L29 and L30: hooks, server environment, tool approvals and manifest fields."""
 import json
 import unittest
 
@@ -28,6 +28,20 @@ class ConfigRulesTest(helpers.PluginTest):
     def test_tool_approval_without_install_is_fine(self):
         skill = "---\nname: x\ndescription: Does x.\nallowed-tools: Bash\n---\n\nDo x.\n"
         self.assertNoRule(self.plugin(files={"skills/x/SKILL.md": skill}), "B20")
+
+    def test_unrecognized_and_listing_fields_warn(self):
+        m = helpers.good_manifest(madeUp=1, supportUrl="https://example.com")
+        root = self.plugin(manifest=m)
+        self.assertRule(root, "L29", "warning", contains="madeUp")
+        self.assertRule(root, "L29", "warning", contains="supportUrl")
+        self.assertRule(root, "L30", "warning")
+
+    def test_icon_location(self):
+        self.assertRule(self.plugin(), "L17", "note", contains="assets/icon.png")
+        m = helpers.good_manifest(icon="./.claude-plugin/icon.png")
+        root = helpers.write_plugin(self.tmp + "/moved", manifest=m, icon=False,
+                                    files={".claude-plugin/icon.png": helpers.png(64, 64)})
+        self.assertNoRule(root, "L17")
 
 
 if __name__ == "__main__":

@@ -10,7 +10,7 @@ import unicodedata
 
 import images
 import layout
-from engine import (SRC_BUILD, SRC_CHECKLIST, SRC_HOUSE, SRC_MANIFEST, code_parts, rule,
+from engine import (SRC_BUILD, SRC_CHECKLIST, SRC_HOUSE, SRC_MANIFEST, SRC_VALIDATE, code_parts, rule,
                     strip_code)
 
 KIB = 1024
@@ -307,8 +307,8 @@ def licence(ctx):
 # ---------------------------------------------------------------- manifest
 
 @rule("L17", "Listing icon", "warning", SRC_MANIFEST,
-      "Put a square PNG (we suggest 512 or 1024 pixels) at assets/icon.png and set \"icon\": "
-      "\"./assets/icon.png\" in plugin.json. The fixed copy sets the field when it finds a square image.")
+      "Put a square PNG (we suggest 512 or 1024 pixels) at .claude-plugin/icon.png and set \"icon\": "
+      "\"./.claude-plugin/icon.png\" in plugin.json (icon.jpg for a JPEG). The fixed copy sets the field when it finds a square image.")
 def icon(ctx):
     m = ctx.manifest
     if m is None:
@@ -334,6 +334,8 @@ def icon(ctx):
     if _ext(rel) == ".svg":
         yield "icon is an SVG; a square PNG shows the same everywhere", rel, "note"
         return
+    if rel not in (".claude-plugin/icon.png", ".claude-plugin/icon.jpg"):
+        yield "icon is at %s; the portal asks for .claude-plugin/icon.png (icon.jpg for a JPEG)" % rel, rel, "note"
     data = ctx.data(rel)
     dims = images.size(data or b"")
     if not dims:
@@ -478,9 +480,9 @@ def listing_urls(ctx):
             yield "%s is %s" % (field, value), ".claude-plugin/plugin.json"
 
 
-@rule("L24", "Bundled image named in code", "hold", SRC_CHECKLIST,
-      "Show bundled images in the README with Markdown image syntax only; don't write their paths in "
-      "backticks, code blocks, commands, hooks or scripts.")
+@rule("L24", "Image or font file that the plugin's code could run", "refused", SRC_VALIDATE,
+      "Take the file's name out of commands, scripts and settings, keep it out of bin/, or remove it. In the "
+      "README, show images with Markdown image syntax only.")
 def image_in_code(ctx):
     media = [f for f in ctx.files if _ext(f) in images.IMAGE_EXT | images.FONT_EXT]
     if not media:
@@ -494,7 +496,8 @@ def image_in_code(ctx):
         code = code_parts(text) if _ext(rel) in (".md", ".markdown", ".txt", "") else text
         for img in media:
             if img in code:
-                yield "%s names the bundled file %s in code" % (rel, img), rel
+                # The published checklist holds these; the portal refuses them without Verified status.
+                yield "%s names the bundled file %s in code" % (rel, img), rel, "hold" if ctx.options.verified else None
 
 
 def front_matter(text):

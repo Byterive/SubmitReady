@@ -49,7 +49,7 @@ import no network modules and install nothing.
 - **scripts/rules_layout.py:** layout, manifest, name, README, licence, icon and file rules.
 - **scripts/rules_behaviour.py:** hooks, servers, launchers, installs, credentials, network and readable-code rules.
 - **scripts/rules_restricted.py:** files the directory accepts only from Verified organizations.
-- **scripts/rules_config.py:** hook file, server environment and tool-approval rules.
+- **scripts/rules_config.py:** hook file, server environment, tool-approval and manifest field rules.
 - **scripts/images.py:** reads image sizes and checks that images are whole files.
 - **scripts/report.py:** writes the Markdown, text or JSON report.
 - **scripts/fixcopy.py:** writes the fixed copy to a new folder.
@@ -64,8 +64,8 @@ The copy goes to a folder that must not exist yet, outside the plugin. It only
 makes changes that can't alter what the plugin does: it leaves out macOS and
 Windows system files and links, removes export and filter lines from
 `.gitattributes`, moves a top-level `bin/` folder to `scripts/` and updates
-`${CLAUDE_PLUGIN_ROOT}/bin/` paths, sets the icon field when it finds a square
-image, and removes a hooks entry that names `hooks/hooks.json`. Everything else
+`${CLAUDE_PLUGIN_ROOT}/bin/` paths, copies a square icon to `.claude-plugin/` and points
+the icon field at it, and removes a hooks entry that names `hooks/hooks.json`. Everything else
 needs your decision, and the report says how to fix it.
 
 ## Where the rules come from
@@ -88,6 +88,11 @@ files, command and agent Markdown with hooks or tool grants, unread
 `hooks.json`, `.lsp.json`, `monitors.json` or `.mcp.json` files, `egress/` and
 `output-styles/`, images that hide a zip archive, `@` marks and lines the
 warnings ask you to remove.
+
+One portal finding isn't checked at all: "May use a credential from the user's
+machine" can be raised for a plugin where SubmitReady finds nothing, and what
+triggers it there isn't known. SubmitReady's own credential rule (B14) covers
+only environment variables that are sent or passed to a server.
 
 SubmitReady itself is made of Python scripts, so only a Verified organization can
 publish it.

@@ -5,7 +5,7 @@ Only fixes that can't change what the plugin does are made:
 - symbolic links and submodules are left out (and reported);
 - export-ignore, export-subst and filter lines are removed from .gitattributes;
 - a top-level bin/ folder moves to scripts/, and ${CLAUDE_PLUGIN_ROOT}/bin/ paths are updated;
-- plugin.json gets an icon field when a square image is found, and loses a
+- the icon is copied to .claude-plugin/ and the icon field points at it, and plugin.json loses a
   hooks entry that names hooks/hooks.json.
 Everything else in the report needs a person to decide.
 """
@@ -106,25 +106,34 @@ def plan(root):
             manifest = None
         if isinstance(manifest, dict):
             changed = False
-            if not manifest.get("icon"):
-                for cand in ICON_CANDIDATES:
-                    if cand not in entries:
-                        continue
-                    img = layout.read_bytes(root, entries[cand][0])
-                    dims = images.size(img or b"")
-                    if dims and dims[0] == dims[1] and images.is_complete(img):
-                        target = cand
-                        if cand.startswith(".claude-plugin/"):
-                            target = "assets/" + cand.split("/")[-1]
-                            if target not in entries:
-                                entries[target] = (entries[cand][0], None)
-                                changes.append("copied %s to %s" % (cand, target))
-                            else:
-                                target = cand
-                        manifest["icon"] = "./" + target
-                        changes.append("set icon to ./%s in plugin.json" % target)
-                        changed = True
-                        break
+            value = manifest.get("icon")
+            if not value:
+                candidates = ICON_CANDIDATES
+            elif isinstance(value, str) and value.startswith("./") and ".." not in value.split("/"):
+                candidates = (value[2:],)
+            else:
+                candidates = ()
+            for cand in candidates:
+                if cand not in entries:
+                    continue
+                img = layout.read_bytes(root, entries[cand][0])
+                dims = images.size(img or b"")
+                if not (dims and dims[0] == dims[1] and images.is_complete(img)):
+                    continue
+                target = cand
+                suffix = {"png": ".png", "jpeg": ".jpg"}.get(images.kind(img))
+                wanted = ".claude-plugin/icon%s" % suffix if suffix else cand
+                if wanted not in entries:
+                    entries[wanted] = (entries[cand][0], None)
+                    changes.append("copied %s to %s" % (cand, wanted))
+                    target = wanted
+                elif layout.read_bytes(root, entries[wanted][0]) == img:
+                    target = wanted
+                if value != "./" + target:
+                    manifest["icon"] = "./" + target
+                    changes.append("set icon to ./%s in plugin.json" % target)
+                    changed = True
+                break
             hooks = manifest.get("hooks")
             if isinstance(hooks, str) and hooks.lstrip("./") == "hooks/hooks.json":
                 del manifest["hooks"]
