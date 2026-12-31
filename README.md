@@ -1,21 +1,46 @@
 # SubmitReady
 
-SubmitReady checks a Claude plugin against the Claude plugin directory's submission rules before you submit it, and gives you a findings table with a fix step for each finding. It is being built in stages, one pull request per stage. This stage adds the behaviour rules: hooks, local servers, package launchers and installs, credentials (masked in the report), network use the README doesn't mention, and code the scan can't read. Nothing is published to the directory yet.
+SubmitReady checks a Claude plugin against the Claude plugin directory's
+submission rules before you submit it, so the developer portal's Validate step
+and the scan after it hold no surprises. It gives you a findings table where each
+finding is marked the way the portal marks it (Validation stops, Blocks, Will be
+refused, Held for review, Warning or Note), with a fix step for each, and it can
+write a fixed copy of the plugin to a new folder without touching the original.
 
-## Try it
+Existing tools such as `claude plugin validate` check that the manifest and
+files are well-formed. SubmitReady checks the directory's own checklist on top of
+that: folder layout, system files, `.gitattributes`, file size and count, binary
+files, README length, licence, the listing icon, name rules, hooks, local
+servers, package launchers, credentials and network use the README doesn't
+mention.
 
-The checker needs Python 3.11 or later and uses only the standard library.
+## Use it
+
+Install the plugin and ask Claude something like "is my plugin ready to submit?"
+or "why did the portal hold my plugin?". The `plugin-preflight` skill runs the
+check and walks you through the fixes.
+
+You can also run the checker yourself with Python 3.11 or later. It uses only
+the standard library, so there is nothing to install.
 
 ```bash
-python3 scripts/preflight.py path/to/your-plugin --format text
+python3 scripts/preflight.py path/to/your-plugin
+python3 scripts/preflight.py path/to/your-plugin --format json --out report.json
+python3 scripts/preflight.py path/to/your-plugin --fix-to path/to/new-folder
 python3 scripts/preflight.py --list-rules
 ```
 
-Exit codes: 0 nothing blocks or holds, 1 a reviewer hold, 2 something blocks, stops validation or would be refused, 3 the folder could not be checked.
+Add `--verified` if your organization has Verified status in the developer
+portal; command hooks, local servers and pinned packages are then reported as
+allowed or held instead of blocking.
+
+Exit codes: 0 nothing blocks or holds, 1 a reviewer hold, 2 something blocks,
+stops validation or would be refused, 3 the folder could not be checked.
 
 ## What it runs, reads and writes
 
-Everything runs on your computer and nothing is sent anywhere. These scripts import no network modules and install nothing.
+Everything runs on your computer and nothing is sent anywhere. These scripts
+import no network modules and install nothing.
 
 - **scripts/preflight.py:** the command line. Finds the plugin folder, runs every rule and prints or writes the report.
 - **scripts/engine.py:** the rule engine: rule ids, results, sources and the date each source was read.
@@ -23,13 +48,51 @@ Everything runs on your computer and nothing is sent anywhere. These scripts imp
 - **scripts/rules_layout.py:** layout, manifest, name, README, licence, icon and file rules.
 - **scripts/rules_behaviour.py:** hooks, servers, launchers, installs, credentials, network and readable-code rules.
 - **scripts/images.py:** reads image sizes and checks that images are whole files.
+- **scripts/report.py:** writes the Markdown, text or JSON report.
+- **scripts/fixcopy.py:** writes the fixed copy to a new folder.
 - **scripts/safe_write.py:** every write goes to a temporary file and is renamed into place; it never writes inside the plugin being checked, over an input, or through a link.
+
+The report masks anything that looks like a credential: it shows only the first
+four characters and the length.
+
+## What the fixed copy changes
+
+The copy goes to a folder that must not exist yet, outside the plugin. It only
+makes changes that can't alter what the plugin does: it leaves out macOS and
+Windows system files and links, removes export and filter lines from
+`.gitattributes`, moves a top-level `bin/` folder to `scripts/` and updates
+`${CLAUDE_PLUGIN_ROOT}/bin/` paths, sets the icon field when it finds a square
+image, and removes a hooks entry that names `hooks/hooks.json`. Everything else
+needs your decision, and the report says how to fix it.
+
+## Where the rules come from
+
+The rules follow these pages, read on 31 December 2026, summarised in our own words:
+
+- [Plugin pre-submission checklist](https://claude.com/docs/plugins/pre-submission-checklist)
+- [Plugins reference: manifest fields](https://code.claude.com/docs/en/plugins/manifest-reference)
+- [Build a plugin: top-level bin/ folder](https://claude.com/docs/plugins/build)
+- [Plugin directory issue 7024](https://github.com/anthropics/claude-plugins-official/issues/7024),
+  where plugin authors report the portal refusing command hooks and local MCP
+  servers from organizations without Verified status. The published checklist
+  doesn't list that rule, so the report says it is reported.
+
+Two checks are house rules rather than directory rules: a square listing icon,
+and a README line for every script.
+
+SubmitReady is a local copy of the directory's checks, not a replacement for
+them. The portal's Validate button has the final word, and the security scan
+after you submit is not covered. Run Validate before you submit.
 
 ## Tests
 
 ```bash
 python3 -m unittest discover -s tests -t .
 ```
+
+The tests build small dummy plugins in temporary folders, including ones shaped
+like plugins the directory has sent back, and check that SubmitReady passes its
+own check.
 
 ## Licence
 
