@@ -22,3 +22,5 @@ jobs:
         env:
           PYTHONDONTWRITEBYTECODE: "1"
         run: python -m unittest discover -s tests -t . -v
+      - name: SubmitReady checks itself
+        run: python -I scripts/preflight.py . --format text
