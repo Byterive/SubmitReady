@@ -24,7 +24,7 @@ import engine  # noqa: E402
 import layout  # noqa: E402
 import safe_write  # noqa: E402
 
-RULE_MODULES = ()
+RULE_MODULES = ("rules_layout",)
 
 
 def load_rules():
