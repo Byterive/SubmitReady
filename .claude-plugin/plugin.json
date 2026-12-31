@@ -1,0 +1,18 @@
+{
+  "name": "submitready",
+  "displayName": "SubmitReady",
+  "version": "0.1.0",
+  "description": "Checks a Claude plugin against the plugin directory's submission rules before you submit: folder layout, manifest and name, README and licence, file limits, hooks, local servers, package launchers, credentials and undisclosed network use. Gives a findings table with a fix for each, and can write a fixed copy to a new folder without touching the original.",
+  "author": {
+    "name": "Byterive",
+    "url": "https://byterive.com"
+  },
+  "homepage": "https://byterive.com",
+  "repository": "https://github.com/Byterive/submitready",
+  "documentationUrl": "https://github.com/Byterive/submitready#readme",
+  "supportUrl": "https://github.com/Byterive/submitready/issues",
+  "privacyPolicyUrl": "https://github.com/Byterive/submitready/blob/main/PRIVACY.md",
+  "icon": "./assets/submitready-icon.png",
+  "license": "MIT",
+  "keywords": ["plugins", "directory", "submission", "validation", "checklist", "linter"]
+}
