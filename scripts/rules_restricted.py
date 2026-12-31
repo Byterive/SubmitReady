@@ -19,7 +19,8 @@ NAMED = 10
 
 PLAIN_EXT = {".md", ".markdown", ".txt", ".json", ".yaml", ".yml"}
 IMAGE_EXT = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".ico"}
-PLAIN_NAMES = {"license", "licence", "copying", "notice", "readme", ".gitignore", ".gitattributes"}
+PLAIN_NAMES = {"license", "licence", "copying", "readme", ".gitignore"}
+PACKAGE_CONFIG = {".npmrc", ".yarnrc", ".yarnrc.yml", "pip.conf", "uv.toml", "bunfig.toml", ".pypirc"}
 CODE_EXT = {".sh", ".bash", ".zsh", ".py", ".js", ".mjs", ".cjs", ".ts", ".tsx", ".jsx", ".rb", ".pl",
             ".ps1", ".bat", ".cmd", ".php", ".go", ".rs", ".lua", ".java", ".c", ".cpp", ".h", ".cs",
             ".swift", ".kt", ".html", ".htm", ".css"}
@@ -42,7 +43,7 @@ def _problem(ctx, rel):
     folders = parts[:-1]
     if name in INSTRUCTION_FILES:
         return "instruction files (put instructions in skills/)", None
-    if name in PACKAGE_FILES or (ext == ".txt" and "requirements" in [f.lower() for f in folders]):
+    if name in PACKAGE_FILES or name in PACKAGE_CONFIG or (ext == ".txt" and "requirements" in [f.lower() for f in folders]):
         return "package manager files", None
     if name in BUILD_FILES or rel.endswith(".vscode/tasks.json"):
         return "build files", None
@@ -51,6 +52,8 @@ def _problem(ctx, rel):
     if "node_modules" in folders or any(
             a == ".claude" and b in CLAUDE_FOLDERS for a, b in zip(folders, folders[1:])):
         return "files in node_modules or .claude folders", None
+    if ".claude" in folders and ext == ".json":
+        return "settings files in a .claude folder", None
     if ".claude-plugin" in folders:
         own = folders == [".claude-plugin"] and (name in ("plugin.json", "marketplace.json") or ext in IMAGE_EXT)
         if not own:

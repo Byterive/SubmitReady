@@ -49,6 +49,7 @@ import no network modules and install nothing.
 - **scripts/rules_layout.py:** layout, manifest, name, README, licence, icon and file rules.
 - **scripts/rules_behaviour.py:** hooks, servers, launchers, installs, credentials, network and readable-code rules.
 - **scripts/rules_restricted.py:** files the directory accepts only from Verified organizations.
+- **scripts/rules_config.py:** hook file, server environment and tool-approval rules.
 - **scripts/images.py:** reads image sizes and checks that images are whole files.
 - **scripts/report.py:** writes the Markdown, text or JSON report.
 - **scripts/fixcopy.py:** writes the fixed copy to a new folder.
@@ -107,6 +108,10 @@ python3 -m unittest discover -s tests -t .
 The tests build small dummy plugins in temporary folders, including ones shaped
 like plugins the directory has sent back, and check that SubmitReady passes its
 own check.
+
+## Submitting SubmitReady
+
+[docs/submission.md](docs/submission.md) lists what the portal asks for.
 
 ## Live tests
 

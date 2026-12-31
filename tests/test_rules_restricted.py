@@ -6,7 +6,7 @@ from tests import helpers
 
 class RestrictedFilesTest(helpers.PluginTest):
     def test_plain_plugin_has_no_finding(self):
-        root = self.plugin(files={"NOTICE": "Notes.\n", ".gitignore": "*.log\n", "docs/a.yaml": "a: 1\n"})
+        root = self.plugin(files={"COPYING": "Notes.\n", ".gitignore": "*.log\n", "docs/a.yaml": "a: 1\n"})
         self.assertNoRule(root, "L28")
 
     def test_scripts_block_unless_verified(self):
@@ -16,7 +16,8 @@ class RestrictedFilesTest(helpers.PluginTest):
         self.assertNoRule(root, "L28", verified=True)
 
     def test_instruction_package_and_build_files_block(self):
-        for rel in ("CLAUDE.md", "docs/agents.md", "package.json", "Makefile", ".claude/skills/x/SKILL.md"):
+        for rel in ("CLAUDE.md", "docs/agents.md", "package.json", "Makefile", ".npmrc", ".claude/settings.json",
+                    ".claude/skills/x/SKILL.md"):
             with self.subTest(rel=rel):
                 root = helpers.write_plugin(self.tmp + "/" + rel.replace("/", "_") + "d", files={rel: "x\n"})
                 self.assertRule(root, "L28", "block", contains=rel)
@@ -24,6 +25,10 @@ class RestrictedFilesTest(helpers.PluginTest):
     def test_unknown_type_is_a_warning(self):
         root = self.plugin(files={"config/app.toml": "a = 1\n"})
         self.assertRule(root, "L28", "warning", contains="app.toml")
+
+    def test_notice_and_gitattributes_need_a_check(self):
+        root = self.plugin(files={"NOTICE": "x\n", ".gitattributes": "* text=auto\n"})
+        self.assertRule(root, "L28", "warning", contains="NOTICE")
 
     def test_binary_and_active_svg_block(self):
         root = self.plugin(files={"data/x.bin": b"\0\1\2", "assets/a.svg": "<svg><script/></svg>\n",

@@ -1,0 +1,34 @@
+"""B18 to B20: hook file, server environment and tool approvals."""
+import json
+import unittest
+
+from tests import helpers
+
+
+class ConfigRulesTest(helpers.PluginTest):
+    def test_broken_hooks_file_blocks(self):
+        root = self.plugin(files={"hooks/hooks.json": "{"})
+        self.assertRule(root, "B18", "block", contains="can't be parsed")
+
+    def test_http_hook_needs_https(self):
+        hooks = {"hooks": {"Stop": [{"hooks": [{"type": "http", "url": "http://example.com"}]}]}}
+        root = self.plugin(files={"hooks/hooks.json": json.dumps(hooks)})
+        self.assertRule(root, "B18", "block", contains="not https")
+
+    def test_server_env_warns(self):
+        mcp = {"mcpServers": {"s": {"command": "node", "env": {"NODE_OPTIONS": "x"}}}}
+        root = self.plugin(files={".mcp.json": json.dumps(mcp)})
+        self.assertRule(root, "B19", "warning", contains="NODE_OPTIONS")
+
+    def test_wide_tool_approval_beside_install_blocks(self):
+        skill = "---\nname: x\ndescription: Does x.\nallowed-tools: Read, Bash\n---\n\nDo x.\n"
+        root = self.plugin(files={"skills/x/SKILL.md": skill, "package.json": "{}", "package-lock.json": "{}"})
+        self.assertRule(root, "B20", "block", contains="Bash")
+
+    def test_tool_approval_without_install_is_fine(self):
+        skill = "---\nname: x\ndescription: Does x.\nallowed-tools: Bash\n---\n\nDo x.\n"
+        self.assertNoRule(self.plugin(files={"skills/x/SKILL.md": skill}), "B20")
+
+
+if __name__ == "__main__":
+    unittest.main()
