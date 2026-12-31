@@ -44,6 +44,8 @@ them. The checker only reads the plugin. It never changes the original folder.
 
 ## Things to keep straight
 
+- Without Verified status the portal doesn't accept scripts, programs and some other files (L28).
+  That comes from a portal report, not the published checklist, and SubmitReady checks only part of it.
 - Credentials are masked in the report. Never print a full credential, and tell
   the person to revoke any real credential the report finds, because removing it
   from the files doesn't undo the leak.
