@@ -64,8 +64,8 @@ The copy goes to a folder that must not exist yet, outside the plugin. It only
 makes changes that can't alter what the plugin does: it leaves out macOS and
 Windows system files and links, removes export and filter lines from
 `.gitattributes`, moves a top-level `bin/` folder to `scripts/` and updates
-`${CLAUDE_PLUGIN_ROOT}/bin/` paths, copies a square icon to `.claude-plugin/` and points
-the icon field at it, and removes a hooks entry that names `hooks/hooks.json`. Everything else
+`${CLAUDE_PLUGIN_ROOT}/bin/` paths, copies a square icon to `.claude-plugin/` (pointing
+an existing icon field at it), and removes a hooks entry that names `hooks/hooks.json`. Everything else
 needs your decision, and the report says how to fix it.
 
 ## Where the rules come from

@@ -42,10 +42,12 @@ class RejectedShapesTest(helpers.PluginTest):
     def build(self, name):
         return shaped(self.tmp, name, **SHAPES[name])
 
-    def test_every_shape_is_told_about_the_missing_icon(self):
+    def test_no_shape_is_warned_about_its_icon(self):
+        # Sent back before for the icon, but on 31 December 2026 the portal took
+        # .claude-plugin/icon.png without an icon field.
         for name in SHAPES:
             with self.subTest(plugin=name):
-                self.assertRule(self.build(name), "L17", "warning", contains="no icon")
+                self.assertNoRule(self.build(name), "L17")
 
     def test_kickoff_command_hooks_block(self):
         root = self.build("kickoff")
@@ -57,7 +59,7 @@ class RejectedShapesTest(helpers.PluginTest):
             with self.subTest(plugin=name):
                 self.assertEqual(self.run_rules(self.build(name)).exit_code(), 0)
 
-    def test_fixed_copies_get_the_icon_field(self):
+    def test_fixed_copies_need_no_icon_field(self):
         for name in SHAPES:
             with self.subTest(plugin=name):
                 root = self.build(name)
@@ -67,7 +69,7 @@ class RejectedShapesTest(helpers.PluginTest):
                 self.assertEqual(helpers.snapshot(root), before)
                 self.assertNoRule(dest, "L17")
                 with open(os.path.join(dest, ".claude-plugin", "plugin.json"), encoding="utf-8") as fh:
-                    self.assertEqual(json.load(fh)["icon"], "./.claude-plugin/icon.png")
+                    self.assertNotIn("icon", json.load(fh))
 
     def test_fixed_kickoff_still_needs_its_hooks_removed_by_hand(self):
         root = self.build("kickoff")
