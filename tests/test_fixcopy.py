@@ -38,9 +38,9 @@ class FixCopyTest(helpers.PluginTest):
             self.assertIn("/scripts/tool.sh", fh.read())
         with open(os.path.join(dest, ".claude-plugin", "plugin.json"), encoding="utf-8") as fh:
             manifest = json.load(fh)
-        self.assertEqual(manifest["icon"], "./assets/icon.png")
+        self.assertEqual(manifest["icon"], "./.claude-plugin/icon.png")
         self.assertNotIn("hooks", manifest)
-        self.assertTrue(os.path.isfile(os.path.join(dest, "assets", "icon.png")))
+        self.assertTrue(os.path.isfile(os.path.join(dest, ".claude-plugin", "icon.png")))
         self.assertTrue(any("moved bin/tool.sh" in c for c in changes))
         for rule_id in ("L03", "L04", "L08", "L17", "L27"):
             self.assertNoRule(dest, rule_id)
@@ -71,7 +71,9 @@ class FixCopyTest(helpers.PluginTest):
         self.assertTrue(any("link notes.txt" in c for c in changes))
 
     def test_clean_plugin_copy_says_nothing_to_fix(self):
-        changes = fixcopy.write_copy(self.plugin(), os.path.join(self.tmp, "fixed"))
+        m = helpers.good_manifest(icon="./.claude-plugin/icon.png")
+        root = self.plugin(manifest=m, icon=False, files={".claude-plugin/icon.png": helpers.png(64, 64)})
+        changes = fixcopy.write_copy(root, os.path.join(self.tmp, "fixed"))
         self.assertEqual(len(changes), 1)
         self.assertIn("nothing could be fixed", changes[0])
 

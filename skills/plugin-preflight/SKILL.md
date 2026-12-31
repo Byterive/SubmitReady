@@ -29,7 +29,7 @@ them. The checker only reads the plugin. It never changes the original folder.
    first, because the portal won't take the plugin until those are fixed.
 5. Offer a fixed copy only when the report has findings the copy can fix
    (system files, `.gitattributes` export or filter lines, a top-level `bin/`
-   folder, a missing icon field when a square image exists, a hooks entry that
+   folder, a missing or misplaced icon when a square image exists, a hooks entry that
    names `hooks/hooks.json`). Write it to a new folder that does not exist yet,
    outside the plugin folder:
 

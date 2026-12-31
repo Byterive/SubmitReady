@@ -8,7 +8,8 @@ from tests import helpers
 class CleanPluginTest(helpers.PluginTest):
     def test_a_clean_plugin_has_no_findings(self):
         root = self.plugin()
-        self.assertEqual([(f.rule.id, f.detail) for f in self.findings(root)], [])
+        # The portal warns about every icon field (L30), and the dummy icon sits in assets/ (L17 note).
+        self.assertEqual([(f.rule.id, f.detail) for f in self.findings(root) if f.rule.id not in ("L17", "L30")], [])
         self.assertEqual(self.run_rules(root).exit_code(), 0)
 
 
@@ -196,7 +197,9 @@ class ManifestFieldTest(helpers.PluginTest):
 
     def test_L24_image_in_code(self):
         readme = helpers.GOOD_README + "\n![icon](assets/icon.png)\n\nRun `open assets/icon.png`.\n"
-        self.assertRule(self.plugin(readme=readme), "L24", "hold", count=1)
+        root = self.plugin(readme=readme)
+        self.assertRule(root, "L24", "refused", count=1)
+        self.assertRule(root, "L24", "hold", verified=True)
 
     def test_L24_markdown_image_is_fine(self):
         self.assertNoRule(self.plugin(readme=helpers.GOOD_README + "\n![icon](assets/icon.png)\n"), "L24")

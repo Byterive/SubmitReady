@@ -49,7 +49,7 @@ import no network modules and install nothing.
 - **scripts/rules_layout.py:** layout, manifest, name, README, licence, icon and file rules.
 - **scripts/rules_behaviour.py:** hooks, servers, launchers, installs, credentials, network and readable-code rules.
 - **scripts/rules_restricted.py:** files the directory accepts only from Verified organizations.
-- **scripts/rules_config.py:** hook file, server environment and tool-approval rules.
+- **scripts/rules_config.py:** hook file, server environment, tool-approval and manifest field rules.
 - **scripts/images.py:** reads image sizes and checks that images are whole files.
 - **scripts/report.py:** writes the Markdown, text or JSON report.
 - **scripts/fixcopy.py:** writes the fixed copy to a new folder.
@@ -64,8 +64,8 @@ The copy goes to a folder that must not exist yet, outside the plugin. It only
 makes changes that can't alter what the plugin does: it leaves out macOS and
 Windows system files and links, removes export and filter lines from
 `.gitattributes`, moves a top-level `bin/` folder to `scripts/` and updates
-`${CLAUDE_PLUGIN_ROOT}/bin/` paths, sets the icon field when it finds a square
-image, and removes a hooks entry that names `hooks/hooks.json`. Everything else
+`${CLAUDE_PLUGIN_ROOT}/bin/` paths, copies a square icon to `.claude-plugin/` and points
+the icon field at it, and removes a hooks entry that names `hooks/hooks.json`. Everything else
 needs your decision, and the report says how to fix it.
 
 ## Where the rules come from

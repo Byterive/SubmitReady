@@ -50,7 +50,7 @@ class ReportTest(helpers.PluginTest):
 
     def test_json_report_parses(self):
         data = json.loads(report.as_json(self.run_rules(self.plugin())))
-        self.assertEqual(data["findings"], [])
+        self.assertEqual([f["rule"] for f in data["findings"]], ["L30", "L17"])
         self.assertEqual(data["checked"], engine.CHECKED)
 
 
