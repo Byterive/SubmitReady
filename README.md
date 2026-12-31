@@ -89,6 +89,11 @@ files, command and agent Markdown with hooks or tool grants, unread
 `output-styles/`, images that hide a zip archive, `@` marks and lines the
 warnings ask you to remove.
 
+One portal finding isn't checked at all: "May use a credential from the user's
+machine" can be raised for a plugin where SubmitReady finds nothing, and what
+triggers it there isn't known. SubmitReady's own credential rule (B14) covers
+only environment variables that are sent or passed to a server.
+
 SubmitReady itself is made of Python scripts, so only a Verified organization can
 publish it.
 
