@@ -4,10 +4,10 @@ Run on 2027-01-02 against commit 46b2cf4, the last code commit. The install life
 
 | environment | tests | result |
 |-|-|-|
-| Windows 11, Python 3.14.6 | 252 | OK, 5 skipped |
-| Windows 11, Python 3.13.17 | 252 | OK, 5 skipped |
-| Windows 11, Python 3.11.9 | 252 | OK, 5 skipped |
-| Linux (WSL Ubuntu), Python 3.14.4 | 252 | OK, 4 skipped |
+| Windows 11, Python 3.14.6 | 255 | OK, 5 skipped |
+| Windows 11, Python 3.13.17 | 255 | OK, 5 skipped |
+| Windows 11, Python 3.11.9 | 255 | OK, 5 skipped |
+| Linux (WSL Ubuntu), Python 3.14.4 | 255 | OK, 4 skipped |
 
 Command: `python -m unittest discover -s tests -t .`
 
@@ -21,7 +21,8 @@ Skipped on Windows: two case-sensitivity tests, the POSIX permission test, the P
 | after main was merged (6afd5a5) | 204 |
 | after the field fixes (5fd9e61) | 216 |
 | after the contract (50c1223) | 231 |
-| end of Phase 2 (3363ab2) | 252 |
+| before the review fixes (3363ab2) | 252 |
+| end of Phase 2 (46b2cf4) | 255 |
 
 ## Existing tests that changed
 
