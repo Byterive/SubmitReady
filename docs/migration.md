@@ -10,18 +10,26 @@ updated: 2027-01-02
 
 ## Rule set 2027.01.02.1
 
+Coming from schema 1.0 ids: migrate through rule set 2027.01.02 first (see below). This release rewords L09 and L15 messages, so matching a 1.0 report straight against a newer one leaves those unmatched.
+
 The schema stays 1.1. Finding ids of findings that are still reported do not change, except the ones listed here.
 
 ### A run can now exit lower
 
-| Rule | Before | Now |
+Measured against rule set 2027.01.02. Treating only exit 2 as a failure lets all of these through that it used to stop.
+
+| Rule | Was 2, now | Case |
 | - | - | - |
-| L09 | every link, submodule and LFS pointer blocked | blocks only where the plugin loads the entry; elsewhere a warning. Where the content was not inspected the run exits 4 |
-| L15 | inline code did not count as words | it counts. Japanese or Chinese text without spaces can be held instead of blocked |
-| L19 | Japanese names (kanji with kana) and other one-language names blocked | not reported; Latin beside such a name is a warning with a new id (`mixed-latin`) |
-| L21 | an https:// bundle in mcpServers was also reported here | reported by B06 only, which still blocks it |
-| B19 | any server with PATH, NODE_ and the like in env | only servers started with npx or uv run |
-| L29 | listing fields and top-level themes and monitors warned | notes |
+| L09 | 0 | a link whose relative target is a file of the plugin, and that nothing loads |
+| L09 | 0 | a .gitmodules file that names no folder |
+| L09 | 4 | an unused link pointing outside the plugin or by an absolute path, an unused submodule, an unused Git LFS pointer |
+| L15 | 0 | a README that reaches 40 words with inline code |
+| L15 | 1 | a README that is long enough only when Japanese or Chinese characters are counted |
+| L19 | 0 | a name in one language (kanji with kana, hangul with hanja), ordinal signs, and Latin beside a Japanese, Chinese or Korean name (now a warning) |
+
+L21 no longer reports an https:// address ending .mcpb or .dxt; B06 still blocks it. L29 listing fields, themes and monitors are notes instead of warnings, and B19 warns about fewer servers: neither changes an exit code.
+
+With --fix-to, a copy made from a plugin with an unused outside link or submodule can exit 0: the copy holds neither. An LFS pointer is copied, so the copy still exits 4.
 
 ### A run can now report more
 

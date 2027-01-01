@@ -18,10 +18,11 @@ Rule set 2027.01.02.1, schema 1.1 (unchanged). 59 rules (was 53). B01 and B02 re
 | c0591de | Rule changes and six provisional advisories. |
 | 310d14c | Piped-download advisory reads scripts the way the package rules do (a false positive found on a real plugin). |
 | 869f9dc | User documents outside docs/multiplatform, page generator. |
+| next | Six gaps found in review: L09 fixed copy, absolute links and .gitmodules; L21 limited to bundle addresses; L33 unreadable and named hook files; L19 fullwidth. |
 
 ## Judgement calls to check
 
-1. **L09 exits 4 for content it did not see.** A link pointing outside the plugin's own files, a submodule or an LFS pointer that nothing loads is a warning, and the check is marked not_checked. A link to a file of the plugin only warns.
+1. **L09 exits 4 for content it did not see.** A link pointing outside the plugin's own files, a submodule or an LFS pointer that nothing loads is a warning, and the check is marked not_checked. A link with a relative target to a file of the plugin only warns; an absolute target never counts as inside. The fixed copy leaves links and submodules out, so that status is not carried over to it.
 2. **"Loaded" is SubmitReady's definition:** component folders and default files, README and licence, paths plugin.json names, and paths read through CLAUDE_PLUGIN_ROOT. A file a running script imports by itself is not followed.
 3. **L15 holds, not blocks,** a short README that is long enough once Japanese or Chinese characters are counted (two per word). The directory's method is unknown.
 4. **L19 warns** on Latin beside Japanese, Chinese or Korean, where the checklist says one writing system.
@@ -64,4 +65,4 @@ layout.py (L01-L14), manifest.py (L15-L23), components.py (L24-L27), behaviour.p
 
 ## Rollback
 
-`git revert` of the four commits in reverse order returns the rule set to 2027.01.02. Callers who saved ids of new rules lose them.
+`git revert` of the Phase 4A commits in reverse order returns the rule set to 2027.01.02. Callers who saved ids of new rules lose them.

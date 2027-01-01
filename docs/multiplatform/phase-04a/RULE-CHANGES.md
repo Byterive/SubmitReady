@@ -14,7 +14,7 @@ updated: 2027-01-02
 | L09 | blocks where loaded, else warns | fall (2 to 0 or 4) | official |
 | L15 | inline code counts; hidden-only words warn; unspaced text holds | fall | inferred for the last two |
 | L19 | one-language names pass; Latin beside East Asian warns | fall | official rule, inferred warning |
-| L21 | https bundle in mcpServers allowed | no (B06 blocks it) | official |
+| L21 | an https address ending .mcpb or .dxt in mcpServers allowed | no (B06 blocks it) | official |
 | L29 | themes, monitors, listing fields are notes | no | official |
 | L17, L30 | wording; conflict recorded; fixed copy leaves the icon field | no | conflicting |
 | B05 | own message for streamable-http | no | official, medium |
@@ -29,6 +29,20 @@ updated: 2027-01-02
 | L34 new | workflows | no | community |
 
 B22, B23, L33 and L34 do not run with --verified.
+
+## Runs that can now exit lower (measured)
+
+220 runs: the Phase 3 rule fixtures and the changed cases, each with and without --verified, plain and with --fix-to.
+
+| Case | Check | --fix-to |
+| - | - | - |
+| unused relative link to a plugin file | 2 to 0 | 0, as before |
+| .gitmodules naming no folder | 2 to 0 | 2 to 0 |
+| unused link outside, or absolute | 2 to 4 | 0, as before |
+| unused submodule or LFS pointer | 2 to 4 | 2 to 4 |
+| README long enough with inline code | 2 to 0 | 2 to 0 |
+| README long enough only counting Japanese | 2 to 1 | 2 to 1 |
+| one-language name, ordinal sign, Latin beside East Asian | 2 to 0 | 2 to 0 |
 
 ## Ids
 

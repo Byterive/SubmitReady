@@ -3,6 +3,7 @@ import json
 import os
 import unittest
 
+from submitready import api
 from submitready.core import engine, fixcopy
 from submitready.rules import load, readers
 from tests import helpers
@@ -52,6 +53,8 @@ class ManifestPathTest(Case):
         self.assertEqual(self.keys(mcpServers=url), [])
         self.assertEqual(self.keys(mcpServers=[url, "./servers.json"]), [])
         self.assertEqual(self.keys(skills=url), ["no-dot-slash"])
+        for other in ("https://example.com/servers.json", url + "?v=2"):
+            self.assertEqual(self.keys(mcpServers=other), ["no-dot-slash"], other)
         self.assertEqual(self.keys(mcpServers="http://example.com/server.mcpb"), ["no-dot-slash"])
 
     def test_the_bundle_is_still_blocked(self):
@@ -81,7 +84,7 @@ class NamesTest(Case):
             self.assertEqual(self.keys(author={"name": name}), [("warning", "mixed-latin")], name)
 
     def test_look_alikes_still_block(self):
-        for name in ("Аnthropic", "Αlpha", "Ａnthropic", "山田 Аlex"):
+        for name in ("Аnthropic", "Αlpha", "Ａnthropic", "山田 Аlex", "Ａnthropic 山田"):
             self.assertEqual(self.keys(displayName=name), [("block", "mixed-scripts")], name)
 
 
@@ -154,11 +157,12 @@ class LinkTest(Case):
         helpers.put(self.tmp, "outside.txt", "secret words")
         cases = (("notes.txt", "README.md", ["warning"], "failed"),
                  ("notes.txt", outside, ["warning"], "not_checked"),
-                 ("skills/release-notes/extra.md", outside, ["block"], "failed"))
+                 ("skills/release-notes/extra.md", outside, ["block"], "failed"),
+                 ("abs.md", "ABSOLUTE", ["warning"], "not_checked"))
         for number, (name, target, severities, status) in enumerate(cases):
             root = helpers.write_plugin(os.path.join(self.tmp, "l%d" % number))
-            if not os.path.isabs(target):
-                target = os.path.join(root, target)
+            if target == "ABSOLUTE":  # inside this checkout, and broken in any other one
+                target = os.path.join(root, "README.md")
             try:
                 os.symlink(target, os.path.join(root, name))
             except OSError as exc:
@@ -166,6 +170,28 @@ class LinkTest(Case):
             res = engine.run(root, rules=[load()["L09"]])
             self.assertEqual(([f.severity for f in res.findings], res.checks[0]["status"]), (severities, status), name)
             self.assertNotIn("secret words", json.dumps(res.as_dict()))
+
+
+    def test_gitmodules_outside_a_checkout(self):
+        for number, (path, severities, status) in enumerate((("skills/x", ["block", "warning"], "failed"),
+                                                             ("vendor/x", ["warning", "warning"], "not_checked"))):
+            res = self.result("L09", {".gitmodules": '[submodule "x"]\n\tpath = %s\n' % path})
+            self.assertEqual(([f.severity for f in res.findings], res.checks[0]["status"]), (severities, status), number)
+
+    @unittest.skipUnless(hasattr(os, "symlink"), "needs symbolic links")
+    def test_the_fixed_copy_of_an_unused_outside_link_passes(self):
+        helpers.put(self.tmp, "outside.txt", "x")
+        root = self.plugin()
+        try:
+            os.symlink(os.path.join(self.tmp, "outside.txt"), os.path.join(root, "notes.txt"))
+        except OSError as exc:
+            self.skipTest("can't make a link: %s" % exc)
+        report = api.check(root, fix_to=os.path.join(self.tmp, "copy"))
+        self.assertEqual((report.exit_code, report.original["exit_code"]), (0, 4))
+
+    def test_a_pointer_stays_unchecked_in_the_fixed_copy(self):
+        report = api.check(self.plugin(files={"data/model.bin": POINTER}), fix_to=os.path.join(self.tmp, "copy"))
+        self.assertEqual(report.exit_code, 4)
 
 
 class PackageTest(Case):
@@ -220,6 +246,11 @@ class AdvisoryTest(Case):
         self.assertEqual({f.severity for f in res.findings}, {"warning"})
         self.assertEqual({f.rule.id for f in res.findings}, {"B22", "B23", "B24", "B25", "L34"})
         self.assertEqual(res.exit_code(), 0)
+
+    def test_mods_in_a_named_file_and_in_a_broken_one(self):
+        named = self.got("L33", {"m.json": '{"modules": ["./r.ts"]}'}, manifest=helpers.good_manifest(hooks="./m.json"))
+        self.assertEqual(named, [("warning", "hooks-file:m.json")])
+        self.assertEqual(self.result("L33", {"hooks/hooks.json": "{"}).checks[0]["status"], "not_checked")
 
     def test_runtime_fetch_boundaries(self):
         def count(body):

@@ -44,18 +44,18 @@ Fail the job on any non-zero code. Treating only 2 as failure lets held and unch
 `python examples/fix_loop.py` makes a faulty plugin in a temporary folder, reads the findings, corrects three itself, asks for a fixed copy for the fourth, and checks again:
 
     round 1: blocked, exit 2, 6 findings
-      L04-76204f24ec44  block   this is a macOS or Windows system file (automatic: yes)
-      L15-60378888e9ce  block   README has 2 words outside code; it needs 40 (automatic: no)
-      L16-a8d3a3994c2b  block   no LICENSE file and no license in plugin.json (automatic: no)
-      L17-d33ce7b823bb  warning plugin.json has no icon, so the listing has none; earlier Byterive submissions were sent back for this (automatic: conditional)
-      L22-e94132b9e3d7  warning plugin.json has no description (automatic: no)
-      L28-a1dcea3aa2f2  warning 1 other file types, which may be restricted (check by hand): .DS_Store (automatic: no)
+      L04-9290bd744309  block   this is a macOS or Windows system file (automatic: yes)
+      L15-485012281113  block   README has 2 words outside code blocks; it needs 40 (automatic: no)
+      L16-4864da0740da  block   no LICENSE file and no license in plugin.json (automatic: no)
+      L17-77028a721579  warning plugin.json has no icon, so the listing has none; earlier Byterive submissions were sent back for this (automatic: conditional)
+      L22-2091ef85fb5a  warning plugin.json has no description (automatic: no)
+      L28-eee50ad5e97c  warning 1 other file types, which may be restricted (check by hand): .DS_Store (automatic: no)
       correcting L15
       correcting L16
       correcting L22
       asking SubmitReady for a fixed copy
     round 2: passed, exit 0, 1 findings
-      L17-d33ce7b823bb  warning plugin.json has no icon, so the listing has none; earlier Byterive submissions were sent back for this (automatic: conditional)
+      L17-77028a721579  warning plugin.json has no icon, so the listing has none; earlier Byterive submissions were sent back for this (automatic: conditional)
     publishing eligibility: unknown
 
 The remaining warning needs a square image that the plugin does not have.

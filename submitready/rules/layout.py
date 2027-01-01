@@ -199,13 +199,15 @@ def _loaded(rel, named):
 
 
 def _inside(ctx, rel):
-    """Where a link points, read from the link itself without following it: is that a file of the plugin?"""
+    """Where a link points, read from the link itself without following it: is that a file of the plugin?
+
+    Only a relative target counts. An absolute one names this machine's checkout and breaks everywhere else."""
     try:
         target = os.readlink(os.path.join(ctx.root, rel))
     except OSError:
         return False
-    if target.startswith(("\\\\?\\", "\\??\\")):
-        target = target[4:]
+    if os.path.isabs(target) or os.path.splitdrive(target)[0]:
+        return False
     base = os.path.dirname(os.path.join(ctx.root, rel))
     full = os.path.normcase(os.path.normpath(os.path.join(base, target)))
     root = os.path.normcase(os.path.normpath(ctx.root))
@@ -215,6 +217,13 @@ def _inside(ctx, rel):
     inner = os.path.normcase(inner).replace(os.sep, "/")
     held = [os.path.normcase(f).replace(os.sep, "/") for f in ctx.files if f not in ctx.layout.links]
     return any(f == inner or f.startswith(inner + "/") for f in held)
+
+
+def _gitmodule_paths(ctx):
+    """The submodule folders .gitmodules names: all that shows of them outside a Git checkout."""
+    text = ctx.text(".gitmodules") if ctx.exists(".gitmodules") else None
+    found_paths = re.findall(r"(?m)^[ \t]*path[ \t]*=[ \t]*(.+?)[ \t]*$", text or "")
+    return [posixpath.normpath(p.strip('"')) for p in found_paths]
 
 
 @rule("L09", "Link, submodule or Git LFS pointer", "block", SRC_CHECKLIST,
@@ -227,6 +236,8 @@ def links_and_pointers(ctx):
         entries.append(("link", "this is a %s" % ("Windows junction, a kind of link" if junction
                                                   else "symbolic link"), rel))
     entries += [("submodule", "this is a Git submodule", rel) for rel in ctx.layout.submodules]
+    entries += [("submodule", ".gitmodules names this as a Git submodule", rel) for rel in _gitmodule_paths(ctx)
+                if rel not in ctx.layout.submodules]
     for rel in ctx.files:
         if rel in ctx.layout.links:
             continue

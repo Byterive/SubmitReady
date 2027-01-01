@@ -24,9 +24,9 @@ updated: 2027-01-02
 
 Same inputs, both states of --verified: 108 fixtures and 26 installed plugin folders from the local Claude cache, read only. The comparison covered rule, result, key and exit code.
 
-- No exit code changed on any installed plugin.
+- No exit code changed on any installed plugin. That sample holds none of the cases that now exit lower: see RULE-CHANGES.md for those.
 - Differences on them: L08 eol=crlf warnings, B22, B25 and L33 advisories, L29 warning to note.
-- On the fixtures, differences came from the new advisories and L29. L09's fixture was moved into a skill so that it still blocks.
+- That run used the current fixtures, where the L09 and B19 failing examples were rewritten. A second run on the Phase 3 fixtures and the changed cases found the lowered exits.
 
 This says nothing about what the portal would do with those plugins.
 

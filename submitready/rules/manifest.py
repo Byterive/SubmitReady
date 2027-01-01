@@ -4,6 +4,7 @@ import re
 import unicodedata
 
 from ..core import images
+from ..core.configs import BUNDLES
 from ..core.engine import SRC_CHECKLIST, SRC_HOUSE, SRC_MANIFEST, SRC_VALIDATE, found, rule, strip_blocks
 from ..core.evidence import Basis
 from .common import (COMPONENT_KEYS, KNOWN_KEYS, LICENSE_NAMES, LISTING_URLS, README_NAMES, _ext, _norm_key, _paths,
@@ -219,7 +220,8 @@ def lookalikes(ctx):
         east = scripts & set(EAST_ASIAN.values())
         rest = scripts - east - {"LATIN", "FULLWIDTH"}
         named = ", ".join(sorted(scripts))
-        if east and not rest and _one_system(east):
+        # Fullwidth beside ordinary Latin imitates it, whatever else is in the name.
+        if east and not rest and _one_system(east) and not {"LATIN", "FULLWIDTH"} <= scripts:
             # A Latin name beside a Japanese, Chinese or Korean one: two systems, but not look-alike letters.
             yield found("mixed-latin:%s" % field, "%s writes Latin beside another writing system: %s" % (field, named),
                         ".claude-plugin/plugin.json", "warning", basis=Basis(SRC_CHECKLIST, "inferred", "low"))
@@ -262,7 +264,7 @@ def component_paths(ctx):
     where = ".claude-plugin/plugin.json"
     for key in COMPONENT_KEYS:
         for p in _paths(m.get(key)):
-            if key == "mcpServers" and p.startswith("https://"):
+            if key == "mcpServers" and p.startswith("https://") and p.lower().endswith(BUNDLES):
                 continue  # the reference lets mcpServers name a bundle by address; B06 reports it
             if ".." in re.split(r"[\\/]", p):
                 yield found("climbs-out:%s:%s" % (key, p), "%s path %s climbs out of the plugin" % (key, p), where)

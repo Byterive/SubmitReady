@@ -4,6 +4,7 @@ Each rests on a community report, or on a policy sentence that no page turns int
 """
 import re
 
+from ..core import configs
 from ..core.engine import SRC_POLICY, SRC_VERIFIED_ISSUE, found, rule
 from .common import _paths
 from .readers import (LOCKFILES, _run_text, allowed_tools, hook_entries, hook_type, mcp_servers,
@@ -107,12 +108,18 @@ def privacy_policy(ctx):
       applies=_unverified)
 def mods(ctx):
     why = "publishers report that the portal refuses mods without Verified status (the checklist does not say so)"
-    if ctx.exists(HOOKS_FILE):
-        value, error = ctx.json_file(HOOKS_FILE)
-        if error is None and isinstance(value, dict) and value.get("modules"):
-            yield found("hooks-file", "hooks.json loads a hooks module; %s" % why, HOOKS_FILE)
+    configs.mark(ctx, "hooks")  # a hook file that can't be read may name a module
     raw = (ctx.manifest or {}).get("hooks")
-    for item in raw if isinstance(raw, list) else [raw]:
+    items = raw if isinstance(raw, list) else [raw]
+    named = [configs.normalize(i) for i in items if isinstance(i, str) and i.lower().endswith(".json")]
+    for rel in dict.fromkeys([HOOKS_FILE] + [n for n in named if n]):
+        if not ctx.exists(rel):
+            continue
+        value, error = ctx.json_file(rel)
+        if error is None and isinstance(value, dict) and value.get("modules"):
+            yield found("hooks-file" if rel == HOOKS_FILE else "hooks-file:%s" % rel,
+                        "%s loads a hooks module; %s" % (rel, why), rel)
+    for item in items:
         if isinstance(item, dict) and item.get("modules"):
             yield found("manifest", "plugin.json loads a hooks module; %s" % why, MANIFEST)
 

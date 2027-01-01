@@ -208,6 +208,11 @@ class Result:
         missed = {c["rule"]: c for c in original.incomplete()}
         for check in self.checks:
             before = missed.get(check["rule"])
+            # L09 says "what is behind x was not inspected" for entries it saw. The copy holds no link or
+            # submodule, so nothing is behind them there; what the copy does hold, its own run judges.
+            if before and check["rule"] == "L09" and all(
+                    part.startswith("what is behind ") for part in before["reason"].split("; ")):
+                continue
             if before and check["status"] not in INCOMPLETE:
                 check["status"] = before["status"]
                 check["reason"] = "in the original: %s" % before["reason"]
