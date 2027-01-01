@@ -19,7 +19,20 @@ def is_below(path, base):
     """True if path is base or inside it, compared after resolving links."""
     path = os.path.normcase(os.path.realpath(path))
     base = os.path.normcase(os.path.realpath(base))
-    return path == base or path.startswith(base.rstrip(os.sep) + os.sep)
+    if path == base or path.startswith(base.rstrip(os.sep) + os.sep):
+        return True
+    # Two spellings can name one folder, as capitals do on macOS, so compare what is on disk too.
+    while os.path.exists(base):
+        try:
+            if os.path.exists(path) and os.path.samefile(path, base):
+                return True
+        except OSError:
+            pass
+        parent = os.path.dirname(path)
+        if parent == path:
+            break
+        path = parent
+    return False
 
 
 def check_folder(folder):

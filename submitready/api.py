@@ -44,6 +44,15 @@ class Report:
         self.source = source  # the folder that was given, after finding the plugin in it
         self.notes = notes  # things worth telling a person, such as which folder was picked
 
+    def write(self, path, fmt="md", replace=False, eligibility=False):
+        """Write the report to a file. Never inside the checked plugin or its fixed copy."""
+        protected = [self.source, self._result.root]
+        try:
+            safe_write.write_text(os.fspath(path), self.render(fmt, eligibility), read_only=protected,
+                                  replace_ok=replace)
+        except (OSError, safe_write.RefusedWrite) as exc:
+            raise InputError(redact("error: %s" % exc)) from None
+
     @property
     def exit_code(self):
         return self._result.exit_code()
@@ -98,12 +107,15 @@ def _pick_plugin(path, notes):
     return path
 
 
-def _check(path, verified, fix_to, notes):
+def _check(path, verified, fix_to, notes, out, replace):
     _load_rules()
     try:
         root = _pick_plugin(path, notes)
     except ValueError as exc:
         raise InputError(redact(str(exc))) from None
+    if out is not None:
+        # Before the copy is made, so that a refused run leaves nothing behind.
+        safe_write.check_target(out, read_only=[root] + ([fix_to] if fix_to else []), replace_ok=replace)
     options = engine.Options(verified=verified)
     result = engine.run(root, options)
     changes = original = None
@@ -112,28 +124,31 @@ def _check(path, verified, fix_to, notes):
         original = reports.original_summary(before)
         skipped = []
         changes = fixcopy.write_copy(root, fix_to, skipped)
-        result = engine.run(os.path.abspath(fix_to), options)
+        result = engine.run(os.path.abspath(fix_to), options, walk=True)
         result.carry_over(before, [redact(s) for s in skipped])
         changes.append("the fixed copy has %d finding%s left (the original had %d)" % (
             len(result.findings), "" if len(result.findings) == 1 else "s", len(before.findings)))
         changes = [redact(c) for c in changes]
-    manifest = engine.Context(layout.read_layout(result.root), options).manifest
+    manifest = engine.Context(layout.read_layout(result.root, walk=bool(fix_to)), options).manifest
     notes[:] = [redact(n) for n in notes]
     return Report(result, manifest, verified, changes, original, root, notes)
 
 
-def check(path=".", target="claude", verified=False, fix_to=None):
+def check(path=".", target="claude", verified=False, fix_to=None, report_path=None, replace=False):
     """Check a plugin folder, or a repository that holds one plugin, and return a Report.
 
     verified: the caller states that the publishing organization has Verified status.
     fix_to: a folder that does not exist yet; a fixed copy is written there and checked.
+    report_path, replace: where Report.write() will be asked to write, so that a place it would
+    refuse is refused before any copy is made.
     """
     if target not in TARGETS:
         raise UnsupportedTarget(redact("target %r is not supported yet; supported: %s" % (target, ", ".join(TARGETS))))
     try:
         path = os.fspath(path)
         fix_to = None if fix_to is None else os.fspath(fix_to)
-        return _check(path, verified, fix_to, [])
+        out = None if report_path is None else os.fspath(report_path)
+        return _check(path, verified, fix_to, [], out, replace)
     except InputError:
         raise
     except (OSError, safe_write.RefusedWrite) as exc:

@@ -33,13 +33,22 @@ def _is_system(rel):
 
 def _clean_gitattributes(data):
     out, removed = [], 0
-    for line in data.decode("utf-8", "replace").splitlines(keepends=True):
+    # surrogateescape writes back the very bytes that were read, even ones that are not UTF-8.
+    for line in data.decode("utf-8", "surrogateescape").splitlines(keepends=True):
         code = line.split("#", 1)[0]
         if re.search(r"(^|\s)[-!]?(export-ignore|export-subst)(\s|$|=)", code) or re.search(r"(^|\s)filter=", code):
             removed += 1
             continue
         out.append(line)
-    return "".join(out).encode("utf-8"), removed
+    return "".join(out).encode("utf-8", "surrogateescape"), removed
+
+
+def _json_bytes(value):
+    text = json.dumps(value, indent=2, ensure_ascii=False)
+    try:
+        return (text + "\n").encode("utf-8")
+    except UnicodeEncodeError:  # half a surrogate pair: keep it as the \u escape it was written as
+        return (json.dumps(value, indent=2) + "\n").encode("ascii")
 
 
 def _read(root, rel):
@@ -105,10 +114,10 @@ def plan(root):
                 raw = data if data is not None else _read(root, src)
                 if raw is None or b"\0" in raw[:8192]:
                     continue
-                txt = raw.decode("utf-8", "replace")
+                txt = raw.decode("utf-8", "surrogateescape")
                 new = re.sub(r"(\$\{CLAUDE_PLUGIN_ROOT\}|\$CLAUDE_PLUGIN_ROOT)/bin/", r"\1/scripts/", txt)
                 if new != txt:
-                    entries[target] = (src, new.encode("utf-8"))
+                    entries[target] = (src, new.encode("utf-8", "surrogateescape"))
                     changes.append("changed bin/ paths to scripts/ in %s" % target)
 
     # plugin.json
@@ -168,7 +177,7 @@ def plan(root):
                     changes.append("removed hooks/hooks.json from the hooks list")
                     changed = True
             if changed:
-                entries[mpath] = (src, (json.dumps(manifest, indent=2, ensure_ascii=False) + "\n").encode("utf-8"))
+                entries[mpath] = (src, _json_bytes(manifest))
     return entries, changes, manifest
 
 

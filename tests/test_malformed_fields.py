@@ -125,7 +125,7 @@ class ParentGitattributesTest(helpers.PluginTest):
                 raise PermissionError(13, "denied", str(path))
             return real(path, *args, **kwargs)
         lay = layout.read_layout(root)
-        with mock.patch("os.lstat", fake), mock.patch.object(layout, "read_layout", lambda r: lay):
+        with mock.patch("os.lstat", fake), mock.patch.object(layout, "read_layout", lambda root, walk=False: lay):
             res = self.run_rules(root)
         self.assertEqual(status(res, "L08"), "not_checked")
 

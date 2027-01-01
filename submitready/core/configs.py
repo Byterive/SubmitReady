@@ -64,6 +64,8 @@ def _server_errors(servers):
         for field in ("headers", "env"):
             if cfg.get(field) is not None and not isinstance(cfg[field], dict):
                 yield field, "has a server whose %s is not an object" % field
+        if "command" in cfg and not isinstance(cfg["command"], str):
+            yield "mcpServers", "has a server whose command is not text"
         args = cfg.get("args")
         if args is not None and not (isinstance(args, list) and all(isinstance(a, (str, int, float)) for a in args)):
             yield "mcpServers", "has a server whose args are not a list of text values"

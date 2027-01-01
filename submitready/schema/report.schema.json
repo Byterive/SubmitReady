@@ -414,7 +414,10 @@
           ]
         },
         "confidence": {
-          "type": "null"
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "remediation": {
           "type": "object",

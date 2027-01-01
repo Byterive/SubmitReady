@@ -92,15 +92,14 @@ def _guarded(run, argv):
 
 
 def _run_check(args, eligibility):
-    report = api.check(args.plugin, args.target, args.verified, args.fix_to)
+    report = api.check(args.plugin, args.target, args.verified, args.fix_to, args.out, args.replace)
     for note in report.notes:
         print(note, file=sys.stderr)
-    out = report.render(args.format, eligibility=eligibility)
     if args.out:
-        safe_write.write_text(args.out, out, read_only=[report.source], replace_ok=args.replace)
-        print("report written to %s" % os.path.abspath(args.out), file=sys.stderr)
+        report.write(args.out, args.format, args.replace, eligibility)
+        print("report written to %s" % redact(os.path.abspath(args.out)), file=sys.stderr)
     else:
-        _emit(out, utf8=args.format == "json")
+        _emit(report.render(args.format, eligibility=eligibility), utf8=args.format == "json")
     return report.exit_code
 
 

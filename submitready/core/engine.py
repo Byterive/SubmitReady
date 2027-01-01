@@ -137,6 +137,7 @@ class Result:
         self.checks = list(checks)
         self.problems = list(problems)
         self.target = "claude"
+        self.ignored = False  # Git ignores the whole folder
 
     def worst(self):
         return self.findings[0].severity if self.findings else None
@@ -169,7 +170,7 @@ class Result:
             return 2
         if worst == "hold":
             return 1
-        if self.incomplete() or self.unreadable():
+        if self.incomplete() or self.unreadable() or self.ignored:
             return 4
         return 0
 
@@ -182,7 +183,7 @@ class Result:
 
     def as_dict(self):
         return {
-            "plugin": self.root,
+            "plugin": redact(self.root),
             "files": self.file_count,
             "rules": self.rules_run,
             "checked": CHECKED,
@@ -255,9 +256,9 @@ def _run_rule(ctx, r):
     return found, "passed", None
 
 
-def run(root, options=None, rules=None):
+def run(root, options=None, rules=None, walk=False):
     options = options or Options()
-    lay = layout.read_layout(root)
+    lay = layout.read_layout(root, walk)
     ctx = Context(lay, options)
     if rules is None:
         rules = REGISTRY.values()
@@ -276,9 +277,14 @@ def run(root, options=None, rules=None):
     contract.assign_ids(findings)
     for path, reason in lay.unreadable:
         ctx.problem(path, "unreadable", reason)
+    if lay.ignored:
+        ctx.problem(".", "excluded", "Git ignores this folder: its files were read from disk, and the repository "
+                    "would not hold them")
     problems = [{"path": redact(path), "state": state, "reason": redact(reason)}
                 for (path, state), reason in sorted(ctx.problems.items())]
-    return Result(lay.root, findings, len(lay.files), len(chosen), checks, problems)
+    result = Result(lay.root, findings, len(lay.files), len(chosen), checks, problems)
+    result.ignored = lay.ignored
+    return result
 
 
 # Small helpers shared by rule modules.

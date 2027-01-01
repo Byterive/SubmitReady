@@ -82,9 +82,11 @@ class Layout:
     from_git    True when the list came from git (ignored files left out)
     unreadable  (path, reason) for each folder or entry that could not be listed
     git_unused  True for a Git checkout that git could not list, so Git-only facts are unknown
+    ignored     True when Git ignores every file here, so they were listed from the disk
     """
 
-    def __init__(self, root, files, links, submodules, repo_root, from_git, unreadable=(), git_unused=False):
+    def __init__(self, root, files, links, submodules, repo_root, from_git, unreadable=(), git_unused=False,
+                 ignored=False):
         self.root = root
         self.files = files
         self.links = links
@@ -93,6 +95,7 @@ class Layout:
         self.from_git = from_git
         self.unreadable = list(unreadable)
         self.git_unused = git_unused
+        self.ignored = ignored
 
 
 def find_plugins(path, depth=3, failed=None):
@@ -152,7 +155,8 @@ def run_git(args, cwd):
         raise OSError("git was not found")
     done = subprocess.run([git] + SAFE_GIT + args, cwd=cwd, env=_git_env(), stdout=subprocess.PIPE,
                           stderr=subprocess.PIPE, check=True, timeout=60)
-    return done.stdout.decode("utf-8", "replace"), done.stderr.decode("utf-8", "replace")
+    # A file name need not be UTF-8. Replacing its bytes would make the file look deleted.
+    return done.stdout.decode("utf-8", "surrogateescape"), done.stderr.decode("utf-8", "replace")
 
 
 def git_top(root):
@@ -252,7 +256,12 @@ def _in_checkout(root):
         root = parent
 
 
-def read_layout(root):
+def read_layout(root, walk=False):
+    """The files of the plugin at root.
+
+    Git says which files a repository would hold. walk lists every file on disk instead,
+    for a fixed copy: it is checked as written, whatever ignores apply where it was put.
+    """
     root = os.path.abspath(root)
     if not os.path.isdir(root):
         raise OSError("not a folder: %s" % root)
@@ -260,9 +269,17 @@ def read_layout(root):
     if top is not None:
         try:
             files, links, subs, unreadable = _from_git(root)
-            return Layout(root, files, links, subs, top, True, unreadable)
         except (OSError, subprocess.SubprocessError):
             pass
+        else:
+            ignored = False
+            if walk or not (files or subs):
+                on_disk = _from_walk(root)
+                # Files are there and Git lists none of them: it ignores them all.
+                ignored = not walk and bool(on_disk[0])
+                if walk or ignored:
+                    files, links, _, unreadable = on_disk
+            return Layout(root, files, links, subs, top, True, unreadable, ignored=ignored)
     files, links, subs, unreadable = _from_walk(root)
     return Layout(root, files, links, subs, None, False, unreadable, _in_checkout(root))
 

@@ -18,7 +18,9 @@ def counts(result):
 
 
 def gaps(result):
-    """How many checks, or else files, were not covered: "" when everything was."""
+    """What was not covered: "" when everything was."""
+    if result.ignored:
+        return "Git ignores this folder and the repository would not hold its files"
     n = len(result.incomplete())
     if n:
         return "%d check%s could not run to the end" % (n, "" if n == 1 else "s")
@@ -79,7 +81,7 @@ def markdown(result, manifest=None, changes=None, original=None, eligibility=Fal
     c = counts(result)
     lines = ["# submitready report for %s" % _cell(_name(manifest)), ""]
     lines.append("Checked %d files in `%s` against the plugin directory rules read on %s." % (
-        result.file_count, result.root, CHECKED))
+        result.file_count, redact(result.root), CHECKED))
     lines.append("")
     if original is None:
         lines.append("**%s**" % verdict(result))
@@ -134,7 +136,8 @@ def markdown(result, manifest=None, changes=None, original=None, eligibility=Fal
 
 
 def text(result, manifest=None, changes=None, original=None, eligibility=False):
-    lines = ["submitready: %s" % _name(manifest), "Checked %d files in %s" % (result.file_count, result.root)]
+    lines = ["submitready: %s" % _name(manifest),
+             "Checked %d files in %s" % (result.file_count, redact(result.root))]
     if original is None:
         lines.append(verdict(result))
     else:
@@ -154,7 +157,7 @@ def text(result, manifest=None, changes=None, original=None, eligibility=False):
 
 def original_summary(result):
     """What the source folder got, kept apart from what the fixed copy gets."""
-    return {"path": result.root, "verdict": verdict(result),
+    return {"path": redact(result.root), "verdict": verdict(result),
             "technical_verdict": contract.BY_EXIT_CODE[result.exit_code()], "exit_code": result.exit_code(),
             "findings": len(result.findings), "summary": contract.summary(result.check_counts())}
 

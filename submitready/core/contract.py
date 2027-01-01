@@ -85,16 +85,19 @@ def document(result, manifest, verified):
         version = redact(manifest.get("version")) if isinstance(manifest.get("version"), str) else None
     data = envelope()
     data.update(result.as_dict())
-    command = ["submitready", "check", result.root, "--target", result.target]
+    shown = redact(result.root)
+    note = "Run this again after changing the files. It does not replace the portal's Validate."
+    if shown != result.root:
+        note += " The path is masked because part of it looks like a credential: use your own path."
+    command = ["submitready", "check", shown, "--target", result.target]
     data.update({
         "target": result.target,
-        "package": {"path": result.root, "name": name, "version": version, "files": result.file_count},
+        "package": {"path": shown, "name": name, "version": version, "files": result.file_count},
         "technical_verdict": BY_EXIT_CODE[result.exit_code()],
         "eligibility": eligibility(),
         # What the caller told SubmitReady. Not checked, and not evidence of eligibility.
         "assumptions": [{"name": "verified_status", "stated_by": "caller"}] if verified else [],
         "summary": summary(result.check_counts()),
-        "revalidate": {"command": command + (["--verified"] if verified else []),
-                       "note": "Run this again after changing the files. It does not replace the portal's Validate."},
+        "revalidate": {"command": command + (["--verified"] if verified else []), "note": note},
     })
     return data
