@@ -13,6 +13,7 @@ import os
 import re
 import traceback
 
+from . import contract
 from . import layout
 from .context import Context
 from .redact import mask, redact  # noqa: F401  (rules import mask from here)
@@ -41,6 +42,16 @@ SRC_ORG_SYNC = "https://claude.com/docs/plugins/org-sync"
 SRC_VERIFIED_ISSUE = "https://github.com/anthropics/claude-plugins-official/issues/7024"
 SRC_HOUSE = "submitready house rule"
 SRC_VALIDATE = "developer portal Validate report"
+# What kind of evidence stands behind a rule, by its source.
+EVIDENCE = {
+    SRC_CHECKLIST: "official_documentation",
+    SRC_MANIFEST: "official_documentation",
+    SRC_BUILD: "official_documentation",
+    SRC_ORG_SYNC: "official_documentation",
+    SRC_VALIDATE: "portal_observed",
+    SRC_VERIFIED_ISSUE: "community_report",
+    SRC_HOUSE: "submitready_rule",
+}
 
 
 class Rule:
@@ -58,14 +69,25 @@ class Rule:
 
 
 class Finding:
-    def __init__(self, rule, severity, path, detail):
+    def __init__(self, rule, severity, path, detail, line=None, key=None):
         self.rule = rule
         self.severity = severity
         self.path = path
         self.detail = detail
+        self.line = line  # only when the rule knows it
+        self.key = key  # what tells this finding apart, when the detail's wording can vary
+        self.id = None
 
     def as_dict(self):
+        evidence = EVIDENCE.get(self.rule.source, "unknown")
         return {
+            "id": self.id,
+            "severity": self.severity,
+            "line": self.line,
+            "evidence_type": evidence,
+            "official_source": self.rule.source if evidence == "official_documentation" else None,
+            "confidence": None,  # no rule states one yet
+            "remediation": {"action": contract.action(self.rule.id), "automatic": AUTOMATIC.get(self.rule.id, "no")},
             "rule": self.rule.id,
             "title": self.rule.title,
             "result": self.severity,
@@ -79,6 +101,9 @@ class Finding:
 
 
 REGISTRY = {}
+# Which rules the fixed copy settles: "yes" always, "conditional" in some cases. fixcopy.py does the work.
+AUTOMATIC = {"L04": "yes", "L31": "yes", "L03": "conditional", "L08": "conditional", "L09": "conditional",
+             "L17": "conditional", "L27": "conditional"}
 
 
 def rule(rule_id, title, severity, source, fix, applies=None):
@@ -108,6 +133,7 @@ class Result:
         self.rules_run = rules_run
         self.checks = list(checks)
         self.problems = list(problems)
+        self.target = "claude"
 
     def worst(self):
         return self.findings[0].severity if self.findings else None
@@ -186,7 +212,9 @@ def _finding(r, item):
     severity = item[2] if len(item) > 2 and item[2] else r.severity
     if severity not in RANK:
         raise UnknownResult("rule %s gave unknown result %r" % (r.id, severity))
-    return Finding(r, severity, redact(path), redact(str(detail)))
+    line = item[3] if len(item) > 3 else None
+    key = item[4] if len(item) > 4 else None
+    return Finding(r, severity, redact(path), redact(str(detail)), line, key)
 
 
 def _run_rule(ctx, r):
@@ -208,7 +236,7 @@ def _run_rule(ctx, r):
     except Exception as exc:  # a rule that trips on an odd plugin must not hide the other findings
         crashed = where(exc)
         found.append(Finding(r, "warning", None,
-                             "this rule could not finish (%s); check this part by hand" % crashed))
+                             "this rule could not finish (%s); check this part by hand" % crashed, key="crashed"))
     reasons = ctx.end()
     if crashed:
         return found, "error", crashed
@@ -240,6 +268,7 @@ def run(root, options=None, rules=None):
                 seen.add(key)
                 findings.append(f)
     findings.sort(key=lambda f: (RANK[f.severity], f.rule.id, f.path or ""))
+    contract.assign_ids(findings)
     for path, reason in lay.unreadable:
         ctx.problem(path, "unreadable", reason)
     problems = [{"path": redact(path), "state": state, "reason": redact(reason)}

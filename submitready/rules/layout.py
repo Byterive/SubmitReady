@@ -88,7 +88,7 @@ def no_manifest(ctx):
 def bad_manifest(ctx):
     err = ctx.manifest_error
     if ctx.manifest_state == "invalid":
-        yield ("plugin.json can't be read: %s" % err, ".claude-plugin/plugin.json")
+        yield ("plugin.json can't be read: %s" % err, ".claude-plugin/plugin.json", None, None, "unread")
 
 
 @rule("L03", "Top-level bin/ folder", "block", SRC_BUILD,
@@ -204,9 +204,9 @@ def gitattributes(ctx):
     for where, n, code, _ in _gitattributes_lines(ctx):
         for attr in ("export-ignore", "export-subst"):
             if re.search(r"(^|\s)[-!]?%s(\s|$|=)" % attr, code):
-                yield "line %d sets %s" % (n, attr), where
+                yield "line %d sets %s" % (n, attr), where, None, n
         if re.search(r"(^|\s)filter=", code):
-            yield "line %d sets a filter, which rewrites file contents" % n, where
+            yield "line %d sets a filter, which rewrites file contents" % n, where, None, n
 
 
 @rule("L09", "Link, submodule or Git LFS pointer", "block", SRC_CHECKLIST,
@@ -569,7 +569,9 @@ def front_matter(text):
             continue
         if ":" not in line:
             # The line itself is not shown: it could hold a secret.
-            raise ValueError("front matter line %d has no colon" % number)
+            error = ValueError("front matter line %d has no colon" % number)
+            error.line = number
+            raise error
         key, _, value = line.partition(":")
         key = key.strip()
         data[key] = value.strip()
@@ -592,7 +594,7 @@ def front_matters(ctx):
         try:
             fm = front_matter(text)
         except ValueError as exc:
-            yield "%s" % exc, rel
+            yield "%s" % exc, rel, None, getattr(exc, "line", None)
             continue
         if fm is None:
             yield "no front matter", rel, "warning"

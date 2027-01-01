@@ -28,4 +28,4 @@ def broken_configuration(ctx):
         if p.state == "unreadable":
             ctx.incomplete("%s %s" % (p.path, p.reason))
         if p.report:
-            yield "%s %s" % (p.path, p.reason), p.path
+            yield "%s %s" % (p.path, p.reason), p.path, None, None, p.state

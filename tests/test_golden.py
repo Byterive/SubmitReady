@@ -57,6 +57,9 @@ class GoldenTest(helpers.PluginTest):
             saved = fh.read()
         if fmt == "json":
             old, new = json.loads(saved), json.loads(text)
+            # Findings gained keys in Phase 2; the saved ones must be unchanged, in the same order.
+            new["findings"] = [{k: f[k] for k in old_f} for f, old_f in zip(new["findings"], old["findings"])] \
+                if len(new["findings"]) == len(old["findings"]) else new["findings"]
             for key in OLD_KEYS:
                 self.assertEqual(new[key], old[key], key)
             self.assertIsInstance(new["rules"], int)

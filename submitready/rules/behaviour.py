@@ -296,7 +296,7 @@ def mcp_config(ctx):
     if ctx.exists(".mcp.json") and ctx.required(".mcp.json") is not None:
         value, err = ctx.json_file(".mcp.json")
         if err is not None:
-            yield ".mcp.json can't be parsed: %s" % err, ".mcp.json"
+            yield ".mcp.json can't be parsed: %s" % err, ".mcp.json", None, None, "unparsed"
             return
     for src, name, cfg in mcp_servers(ctx):
         if not isinstance(cfg, dict):
@@ -514,15 +514,16 @@ def credentials(ctx):
                 value = m.group(0).splitlines()[0]
                 if KNOWN_EXAMPLES.search(m.group(0)):
                     yield ("line %d has a published example %s: %s; the scan may still ask about it"
-                           % (line, label, mask(value)), rel, "warning")
+                           % (line, label, mask(value)), rel, "warning", line)
                 else:
-                    yield "line %d has what looks like a %s: %s" % (line, label, mask(value)), rel
+                    yield "line %d has what looks like a %s: %s" % (line, label, mask(value)), rel, None, line
         for m in GENERIC_SECRET.finditer(text):
             value = m.group(2)
             if PLACEHOLDER.search(value) or len(set(value)) < 6:
                 continue
             line = text.count("\n", 0, m.start()) + 1
-            yield "line %d sets %s to what may be a real secret: %s" % (line, m.group(1), mask(value)), rel, "warning"
+            yield ("line %d sets %s to what may be a real secret: %s" % (line, m.group(1), mask(value)), rel,
+                   "warning", line)
     configs.mark(ctx, "headers")
     for src, name, cfg in mcp_servers(ctx):
         headers = cfg.get("headers") if isinstance(cfg, dict) else None
@@ -563,7 +564,7 @@ def env_credentials(ctx):
         for n, line in enumerate(text.splitlines(), 1):
             m = ENV_SECRET.search(line)
             if m and SENDING.search(line) and "user_config" not in line:
-                yield "line %d sends $%s" % (n, m.group(1)), rel
+                yield "line %d sends $%s" % (n, m.group(1)), rel, None, n
 
 
 # ---------------------------------------------------------------- disclosure and readable code

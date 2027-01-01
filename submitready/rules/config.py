@@ -24,7 +24,7 @@ def hooks_file(ctx):
         return
     value, error = ctx.json_file(rel)
     if error:
-        yield "hooks.json can't be parsed: %s" % error, rel
+        yield "hooks.json can't be parsed: %s" % error, rel, None, None, "unparsed"
         return
     if not isinstance(value, dict) or not (isinstance(value.get("hooks"), dict)
                                            or isinstance(value.get("modules"), list)):

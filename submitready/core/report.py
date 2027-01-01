@@ -1,6 +1,7 @@
 """Turn a submitready result into a Markdown, plain-text or JSON report. Standard library only."""
 import json
 
+from . import contract
 from .engine import CHECKED, LABELS, SEVERITIES, SRC_HOUSE
 from .redact import redact
 
@@ -132,11 +133,20 @@ def text(result, manifest=None, changes=None):
     return "\n".join(lines) + "\n"
 
 
-def as_json(result, manifest=None, changes=None):
-    data = result.as_dict()
+def original_summary(result):
+    """What the source folder got, kept apart from what the fixed copy gets."""
+    return {"path": result.root, "verdict": verdict(result),
+            "technical_verdict": contract.BY_EXIT_CODE[result.exit_code()], "exit_code": result.exit_code(),
+            "findings": len(result.findings), "summary": contract.summary(result.check_counts())}
+
+
+def as_json(result, manifest=None, changes=None, verified=False, original=None):
+    data = contract.document(result, manifest, verified)
     data["verdict"] = verdict(result)
     if changes is not None:
         data["fixed_copy"] = changes
+    if original is not None:
+        data["original"] = original
     return json.dumps(data, indent=2, ensure_ascii=False) + "\n"
 
 
