@@ -1,0 +1,86 @@
+{
+  "plugin": "<PLUGIN>",
+  "files": 6,
+  "rules": 50,
+  "checked": "2026-12-31",
+  "findings": [
+    {
+      "rule": "L03",
+      "title": "Top-level bin/ folder",
+      "result": "block",
+      "label": "Blocks",
+      "path": "bin/",
+      "detail": "claude.ai and Cowork don't install a plugin with a top-level bin/ folder",
+      "fix": "Move the files to scripts/ and call them as ${CLAUDE_PLUGIN_ROOT}/scripts/<name>. The fixed copy does the move and updates bin/ paths that start from ${CLAUDE_PLUGIN_ROOT}.",
+      "source": "https://claude.com/docs/plugins/build",
+      "checked": "2026-12-31"
+    },
+    {
+      "rule": "L04",
+      "title": "macOS or Windows system file",
+      "result": "block",
+      "label": "Blocks",
+      "path": ".DS_Store",
+      "detail": "this is a macOS or Windows system file",
+      "fix": "Delete the file and add it to .gitignore. The fixed copy leaves these files out.",
+      "source": "https://claude.com/docs/plugins/pre-submission-checklist",
+      "checked": "2026-12-31"
+    },
+    {
+      "rule": "L15",
+      "title": "README missing or too short",
+      "result": "block",
+      "label": "Blocks",
+      "path": null,
+      "detail": "README missing",
+      "fix": "Add README.md to the plugin folder with at least 40 words outside code blocks.",
+      "source": "https://claude.com/docs/plugins/pre-submission-checklist",
+      "checked": "2026-12-31"
+    },
+    {
+      "rule": "L18",
+      "title": "Plugin name",
+      "result": "block",
+      "label": "Blocks",
+      "path": ".claude-plugin/plugin.json",
+      "detail": "Name is taken: test is reserved for Anthropic",
+      "fix": "Build the name from your own product name in lowercase letters, digits and hyphens, up to 64 characters. Don't use claude, anthropic, official, plugin, mcp or test as the whole name or as a prefix.",
+      "source": "https://claude.com/docs/plugins/pre-submission-checklist",
+      "checked": "2026-12-31"
+    },
+    {
+      "rule": "L28",
+      "title": "File accepted only from Verified organizations",
+      "result": "warning",
+      "label": "Warning",
+      "path": ".DS_Store",
+      "detail": "1 other file types, which may be restricted (check by hand): .DS_Store",
+      "fix": "Remove these files or move them out of the plugin folder, or ask for Verified status in the developer portal and run with --verified.",
+      "source": "developer portal Validate report",
+      "checked": "2026-12-31"
+    },
+    {
+      "rule": "L30",
+      "title": "Field from another tool's manifest",
+      "result": "warning",
+      "label": "Warning",
+      "path": ".claude-plugin/plugin.json",
+      "detail": "the directory reads icon for the listing; Claude Code ignores it",
+      "fix": "No action needed: the directory reads icon for the listing, and Claude Code ignores it.",
+      "source": "developer portal Validate report",
+      "checked": "2026-12-31"
+    },
+    {
+      "rule": "L17",
+      "title": "Listing icon",
+      "result": "note",
+      "label": "Note",
+      "path": "assets/icon.png",
+      "detail": "icon is at assets/icon.png; the portal asks for .claude-plugin/icon.png (icon.jpg for a JPEG)",
+      "fix": "Put a square PNG (we suggest 512 or 1024 pixels) at .claude-plugin/icon.png and set \"icon\": \"./.claude-plugin/icon.png\" in plugin.json (icon.jpg for a JPEG). The fixed copy sets the field when it finds a square image.",
+      "source": "https://code.claude.com/docs/en/plugins/manifest-reference",
+      "checked": "2026-12-31"
+    }
+  ],
+  "verdict": "Not ready: fix the 4 findings marked Validation stops or Blocks, then check again."
+}

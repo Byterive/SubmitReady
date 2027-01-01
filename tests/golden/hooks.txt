@@ -1,0 +1,23 @@
+submitready: Release Notes Dummy 1.0.0
+Checked 9 files in <PLUGIN>
+Not ready: fix the 4 findings marked Validation stops or Blocks, then check again.
+Blocks            B01 hooks/hooks.json                         Stop hook runs ${CLAUDE_PLUGIN_ROOT}/scripts/a.sh; the portal has refused command hooks from organizations without Verified status since about November 2026 (reported, not in the checklist)
+                      fix: Without Verified status, remove command hooks from hooks/hooks.json and plugin.json, and turn each one into a skill step or an opt-in script the README explains. With Verified status, run with --verified.
+Blocks            B02 .mcp.json                                server local-notes runs on the user's machine; the portal has refused these from organizations without Verified status (reported, not in the checklist)
+                      fix: Without Verified status, use a remote server (type http, sse or ws with an https:// url) or leave the server out. With Verified status, run with --verified.
+Blocks            L28 scripts/a.sh                             1 scripts (start with #!): scripts/a.sh
+                      fix: Remove these files or move them out of the plugin folder, or ask for Verified status in the developer portal and run with --verified.
+Blocks            L28 server.js                                1 scripts and programs: server.js
+                      fix: Remove these files or move them out of the plugin folder, or ask for Verified status in the developer portal and run with --verified.
+Held for review   B08 .mcp.json                                .mcp.json runs server.js, which isn't a shell script
+                      fix: Keep the logic a hook or server runs in plain shell scripts that name each path as ${CLAUDE_PLUGIN_ROOT}/<file>, with no launchers, installs or other variables inside them.
+Warning           B17 .mcp.json                                README does not mention the server local-notes
+                      fix: Give the README one line for each script, hook and server: what it runs, reads, writes and sends.
+Warning           B17 hooks/hooks.json                         the plugin has hooks and the README does not mention them
+                      fix: Give the README one line for each script, hook and server: what it runs, reads, writes and sends.
+Warning           B17 scripts/a.sh                             README does not name 2 scripts: scripts/a.sh, server.js (submitready house rule)
+                      fix: Give the README one line for each script, hook and server: what it runs, reads, writes and sends.
+Warning           L30 .claude-plugin/plugin.json               the directory reads icon for the listing; Claude Code ignores it
+                      fix: No action needed: the directory reads icon for the listing, and Claude Code ignores it.
+Note              L17 assets/icon.png                          icon is at assets/icon.png; the portal asks for .claude-plugin/icon.png (icon.jpg for a JPEG)
+                      fix: Put a square PNG (we suggest 512 or 1024 pixels) at .claude-plugin/icon.png and set "icon": "./.claude-plugin/icon.png" in plugin.json (icon.jpg for a JPEG). The fixed copy sets the field when it finds a square image.

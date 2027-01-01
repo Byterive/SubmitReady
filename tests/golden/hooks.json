@@ -1,0 +1,119 @@
+{
+  "plugin": "<PLUGIN>",
+  "files": 9,
+  "rules": 50,
+  "checked": "2026-12-31",
+  "findings": [
+    {
+      "rule": "B01",
+      "title": "Command hook",
+      "result": "block",
+      "label": "Blocks",
+      "path": "hooks/hooks.json",
+      "detail": "Stop hook runs ${CLAUDE_PLUGIN_ROOT}/scripts/a.sh; the portal has refused command hooks from organizations without Verified status since about November 2026 (reported, not in the checklist)",
+      "fix": "Without Verified status, remove command hooks from hooks/hooks.json and plugin.json, and turn each one into a skill step or an opt-in script the README explains. With Verified status, run with --verified.",
+      "source": "https://github.com/anthropics/claude-plugins-official/issues/7024",
+      "checked": "2026-12-31"
+    },
+    {
+      "rule": "B02",
+      "title": "Local MCP server",
+      "result": "block",
+      "label": "Blocks",
+      "path": ".mcp.json",
+      "detail": "server local-notes runs on the user's machine; the portal has refused these from organizations without Verified status (reported, not in the checklist)",
+      "fix": "Without Verified status, use a remote server (type http, sse or ws with an https:// url) or leave the server out. With Verified status, run with --verified.",
+      "source": "https://github.com/anthropics/claude-plugins-official/issues/7024",
+      "checked": "2026-12-31"
+    },
+    {
+      "rule": "L28",
+      "title": "File accepted only from Verified organizations",
+      "result": "block",
+      "label": "Blocks",
+      "path": "scripts/a.sh",
+      "detail": "1 scripts (start with #!): scripts/a.sh",
+      "fix": "Remove these files or move them out of the plugin folder, or ask for Verified status in the developer portal and run with --verified.",
+      "source": "developer portal Validate report",
+      "checked": "2026-12-31"
+    },
+    {
+      "rule": "L28",
+      "title": "File accepted only from Verified organizations",
+      "result": "block",
+      "label": "Blocks",
+      "path": "server.js",
+      "detail": "1 scripts and programs: server.js",
+      "fix": "Remove these files or move them out of the plugin folder, or ask for Verified status in the developer portal and run with --verified.",
+      "source": "developer portal Validate report",
+      "checked": "2026-12-31"
+    },
+    {
+      "rule": "B08",
+      "title": "Scripts the validator couldn't follow",
+      "result": "hold",
+      "label": "Held for review",
+      "path": ".mcp.json",
+      "detail": ".mcp.json runs server.js, which isn't a shell script",
+      "fix": "Keep the logic a hook or server runs in plain shell scripts that name each path as ${CLAUDE_PLUGIN_ROOT}/<file>, with no launchers, installs or other variables inside them.",
+      "source": "https://claude.com/docs/plugins/pre-submission-checklist",
+      "checked": "2026-12-31"
+    },
+    {
+      "rule": "B17",
+      "title": "README doesn't name what the plugin runs",
+      "result": "warning",
+      "label": "Warning",
+      "path": ".mcp.json",
+      "detail": "README does not mention the server local-notes",
+      "fix": "Give the README one line for each script, hook and server: what it runs, reads, writes and sends.",
+      "source": "https://claude.com/docs/plugins/pre-submission-checklist",
+      "checked": "2026-12-31"
+    },
+    {
+      "rule": "B17",
+      "title": "README doesn't name what the plugin runs",
+      "result": "warning",
+      "label": "Warning",
+      "path": "hooks/hooks.json",
+      "detail": "the plugin has hooks and the README does not mention them",
+      "fix": "Give the README one line for each script, hook and server: what it runs, reads, writes and sends.",
+      "source": "https://claude.com/docs/plugins/pre-submission-checklist",
+      "checked": "2026-12-31"
+    },
+    {
+      "rule": "B17",
+      "title": "README doesn't name what the plugin runs",
+      "result": "warning",
+      "label": "Warning",
+      "path": "scripts/a.sh",
+      "detail": "README does not name 2 scripts: scripts/a.sh, server.js (submitready house rule)",
+      "fix": "Give the README one line for each script, hook and server: what it runs, reads, writes and sends.",
+      "source": "https://claude.com/docs/plugins/pre-submission-checklist",
+      "checked": "2026-12-31"
+    },
+    {
+      "rule": "L30",
+      "title": "Field from another tool's manifest",
+      "result": "warning",
+      "label": "Warning",
+      "path": ".claude-plugin/plugin.json",
+      "detail": "the directory reads icon for the listing; Claude Code ignores it",
+      "fix": "No action needed: the directory reads icon for the listing, and Claude Code ignores it.",
+      "source": "developer portal Validate report",
+      "checked": "2026-12-31"
+    },
+    {
+      "rule": "L17",
+      "title": "Listing icon",
+      "result": "note",
+      "label": "Note",
+      "path": "assets/icon.png",
+      "detail": "icon is at assets/icon.png; the portal asks for .claude-plugin/icon.png (icon.jpg for a JPEG)",
+      "fix": "Put a square PNG (we suggest 512 or 1024 pixels) at .claude-plugin/icon.png and set \"icon\": \"./.claude-plugin/icon.png\" in plugin.json (icon.jpg for a JPEG). The fixed copy sets the field when it finds a square image.",
+      "source": "https://code.claude.com/docs/en/plugins/manifest-reference",
+      "checked": "2026-12-31"
+    }
+  ],
+  "verdict": "Not ready: fix the 4 findings marked Validation stops or Blocks, then check again."
+}

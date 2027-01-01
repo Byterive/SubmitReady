@@ -1,0 +1,42 @@
+{
+  "plugin": "<PLUGIN>",
+  "files": 7,
+  "rules": 50,
+  "checked": "2026-12-31",
+  "findings": [
+    {
+      "rule": "L30",
+      "title": "Field from another tool's manifest",
+      "result": "warning",
+      "label": "Warning",
+      "path": ".claude-plugin/plugin.json",
+      "detail": "the directory reads icon for the listing; Claude Code ignores it",
+      "fix": "No action needed: the directory reads icon for the listing, and Claude Code ignores it.",
+      "source": "developer portal Validate report",
+      "checked": "2026-12-31"
+    },
+    {
+      "rule": "B01",
+      "title": "Command hook",
+      "result": "note",
+      "label": "Note",
+      "path": "hooks/hooks.json",
+      "detail": "Stop hook runs ${CLAUDE_PLUGIN_ROOT}/scripts/a.sh; allowed for Verified organizations",
+      "fix": "Without Verified status, remove command hooks from hooks/hooks.json and plugin.json, and turn each one into a skill step or an opt-in script the README explains. With Verified status, run with --verified.",
+      "source": "https://github.com/anthropics/claude-plugins-official/issues/7024",
+      "checked": "2026-12-31"
+    },
+    {
+      "rule": "L17",
+      "title": "Listing icon",
+      "result": "note",
+      "label": "Note",
+      "path": "assets/icon.png",
+      "detail": "icon is at assets/icon.png; the portal asks for .claude-plugin/icon.png (icon.jpg for a JPEG)",
+      "fix": "Put a square PNG (we suggest 512 or 1024 pixels) at .claude-plugin/icon.png and set \"icon\": \"./.claude-plugin/icon.png\" in plugin.json (icon.jpg for a JPEG). The fixed copy sets the field when it finds a square image.",
+      "source": "https://code.claude.com/docs/en/plugins/manifest-reference",
+      "checked": "2026-12-31"
+    }
+  ],
+  "verdict": "Ready to validate in the portal: nothing blocks or holds."
+}
