@@ -84,6 +84,10 @@ run is Git, looked up by full path on your PATH and never inside the folder
 being checked.
 
 - **scripts/preflight.py:** runs the package from this folder, with nothing to install.
+- **scripts/build_pyz.py:** makes one file, submitready.pyz, holding the package.
+- **submitready/api.py:** the Python API that the command line and other programs use.
+- **submitready/core/contract.py:** versions, finding ids and the shape of the JSON report; the schema is in submitready/schema/.
+- **examples/:** check_plugin.py, check_plugin.js, check_plugin.sh and fix_loop.py show other projects calling SubmitReady. Nothing runs them on its own.
 - **submitready/cli.py:** the command line. Finds the plugin folder, runs every rule and prints or writes the report.
 - **submitready/core/engine.py:** the rule engine: rule ids, results, sources and the date each source was read.
 - **submitready/core/context.py:** reads files for the rules and records anything that could not be read.
