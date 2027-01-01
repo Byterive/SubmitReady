@@ -6,7 +6,7 @@
 
 ## Shipping
 
-- The repository root is the plugin, so every committed file ships with it. Files other than images were 180 KiB on main, 514 KiB at the end of Phase 1 and 596 KiB before these documents; the directory's limit without Verified status is 500 KiB. I did not report this at the end of Phase 1. It matters only if this branch is merged and the full plugin submitted without Verified status, which its scripts already rule out. The documents under docs/multiplatform are the largest part.
+- The repository root is the plugin, so every committed file ships with it. Files other than images were 180 KiB on main, 514 KiB at the end of Phase 1 and 596 KiB before these documents and 773 KiB with them; the directory's limit without Verified status is 500 KiB. I did not report this at the end of Phase 1. It matters only if this branch is merged and the full plugin submitted without Verified status, which its scripts already rule out. The documents under docs/multiplatform are the largest part.
 - Nothing is on PyPI, and the name there is not checked. The single-file build is not signed.
 - README.md has no install instructions for the package, to keep the text the policy check reads short. They are in [CLI-REFERENCE.md](CLI-REFERENCE.md).
 
