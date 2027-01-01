@@ -64,6 +64,9 @@ Criteria marked with a question number depend on that answer.
 - AC24 The report keeps publishing eligibility apart from the technical verdict
   and never implies approval.
 
+AC21 to AC24 were met in Phase 2 (2027-01-02), pipx on Windows only; evidence in
+phase-02/TEST-RESULTS.md.
+
 ## 7. Phase 0
 
 | required by the brief | where |

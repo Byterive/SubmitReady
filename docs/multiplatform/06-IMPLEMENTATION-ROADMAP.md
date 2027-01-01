@@ -44,6 +44,8 @@ platforms.
 
 ## Phase 2: standalone CLI, Python API and automation contract
 
+**Implemented 2027-01-02, waiting for review:** [phase-02](phase-02/IMPLEMENTATION-REPORT.md). The engine moved into submitready/ and preflight.py became a wrapper.
+
 - **Needs:** Phase 1.
 - **Tasks:** an importable `submitready` package; `check`, `rules list` and
   `version` commands; `preflight.py` kept as it is; installation by pip and

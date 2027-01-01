@@ -18,6 +18,14 @@
 - Exit code 4 means incomplete. Usage errors and failures inside the checker exit
   3 (they were 2 and 1).
 - Environment files are flagged by name (L31) and never opened or copied.
+- Installable with pip or pipx: a `submitready` command (check, rules list,
+  version), a Python API, and a single-file build. `scripts/preflight.py` still
+  runs with nothing installed.
+- Versioned JSON report with a schema, stable finding ids, the technical
+  verdict kept apart from publishing eligibility, evidence type and fix
+  information. `--fix-to` shows the original's verdict and the copy's.
+- HTTP hook headers, and server headers, env and args, of the wrong type are
+  reported instead of crashing a rule or passing unread.
 - Broken, missing or unusable configuration files are reported (L32).
 - Git is run by its full path, never from the folder being checked, and `GIT_*`
   variables from the caller are ignored.
