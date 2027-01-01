@@ -110,7 +110,10 @@ def installs(ctx):
         body = _run_text(where, text)
         for m in INSTALL_RE.finditer(body):
             command = re.sub(r"\s+", " ", m.group(0))
-            yield found("install:%s:%s" % (tag, command), "%s runs %s" % (where, command), where.split(" (")[0])
+            # The checklist states this refusal for Verified organizations. Without the status it is our reading.
+            basis = None if ctx.options.verified else Basis(SRC_CHECKLIST, "inferred", "medium")
+            yield found("install:%s:%s" % (tag, command), "%s runs %s" % (where, command), where.split(" (")[0],
+                        basis=basis)
     for rel in ctx.files:
         if "node_modules/" in "/" + rel + "/" and not rel.startswith("."):
             if "package-lock.json" in ctx.files:

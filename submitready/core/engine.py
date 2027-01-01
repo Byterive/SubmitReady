@@ -42,6 +42,12 @@ SRC_MANIFEST = "https://code.claude.com/docs/en/plugins/manifest-reference"
 SRC_BUILD = "https://claude.com/docs/plugins/build"
 SRC_ORG_SYNC = "https://claude.com/docs/plugins/org-sync"
 SRC_VERIFIED_ISSUE = "https://github.com/anthropics/claude-plugins-official/issues/7024"
+SRC_MCP = "https://code.claude.com/docs/en/mcp"
+SRC_MODS = "https://code.claude.com/docs/en/plugins/mods/reference"
+SRC_LOADING = "https://code.claude.com/docs/en/plugins/loading"
+SRC_COMPONENTS = "https://code.claude.com/docs/en/plugins/components"
+SRC_POLICY = "https://support.claude.com/en/articles/13145358-anthropic-software-directory-policy"
+SRC_GIT_ATTRIBUTES = "https://git-scm.com/docs/gitattributes"
 SRC_HOUSE = "submitready house rule"
 SRC_VALIDATE = "developer portal Validate report"
 # Rule id -> metadata. rules/__init__.py fills it before a rule registers.
@@ -336,9 +342,14 @@ def run(root, options=None, rules=None, walk=False):
 
 # Small helpers shared by rule modules.
 
-def strip_code(md):
+def strip_blocks(md):
+    """Markdown without its fenced code blocks. Inline code stays."""
     md = re.sub(r"```.*?```", " ", md, flags=re.S)
-    md = re.sub(r"~~~.*?~~~", " ", md, flags=re.S)
+    return re.sub(r"~~~.*?~~~", " ", md, flags=re.S)
+
+
+def strip_code(md):
+    md = strip_blocks(md)
     return re.sub(r"`[^`\n]*`", " ", md)
 
 

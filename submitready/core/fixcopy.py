@@ -6,8 +6,8 @@ Only fixes that can't change what the plugin does are made:
 - environment files are left out without being opened;
 - export-ignore, export-subst and filter lines are removed from .gitattributes;
 - a top-level bin/ folder moves to scripts/, and ${CLAUDE_PLUGIN_ROOT}/bin/ paths are updated;
-- the icon is copied to .claude-plugin/, an existing icon field is pointed at it, and plugin.json loses a
-  hooks entry that names hooks/hooks.json.
+- a square icon is copied to .claude-plugin/ (the icon field is never added or changed: sources disagree
+  on it), and plugin.json loses a hooks entry that names hooks/hooks.json.
 Everything else in the report needs a person to decide.
 """
 import json
@@ -148,19 +148,11 @@ def plan(root):
                 dims = images.size(img or b"")
                 if not (dims and dims[0] == dims[1] and images.is_complete(img)):
                     continue
-                target = cand
                 suffix = {"png": ".png", "jpeg": ".jpg"}.get(images.kind(img))
                 wanted = ".claude-plugin/icon%s" % suffix if suffix else cand
                 if wanted not in entries:
                     entries[wanted] = (entries[cand][0], None)
                     changes.append("copied %s to %s" % (cand, wanted))
-                    target = wanted
-                elif _read(root, entries[wanted][0]) == img:
-                    target = wanted
-                if value and value != "./" + target:
-                    manifest["icon"] = "./" + target
-                    changes.append("set icon to ./%s in plugin.json" % target)
-                    changed = True
                 break
             hooks = manifest.get("hooks")
             if isinstance(hooks, str) and hooks.lstrip("./") == "hooks/hooks.json":

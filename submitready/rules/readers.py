@@ -20,6 +20,14 @@ def _json_paths(value):
     return []
 
 
+# The hook types the hooks reference names. A hook with no type is read as a command hook.
+HOOK_TYPES = ("command", "http", "mcp_tool", "prompt", "agent")
+
+
+def hook_type(hook):
+    return hook.get("type", "command")
+
+
 def hook_entries(ctx):
     """Every hook as (source file, event, hook dict)."""
     configs.mark(ctx, "hooks")
@@ -115,7 +123,7 @@ def run_sources(ctx):
     where is for people; tag names the same thing in finding keys and never changes with the wording."""
     out = []
     for src, event, h in hook_entries(ctx):
-        if h.get("type", "command") == "command" and h.get("command"):
+        if hook_type(h) == "command" and h.get("command"):
             out.append(("%s (%s hook)" % (src, event), str(h["command"]), "hook:%s:%s" % (src, event)))
     for src, name, cfg in mcp_servers(ctx):
         cmd = server_command(cfg)
@@ -131,6 +139,27 @@ def run_sources(ctx):
             for line in bang_lines(text):
                 out.append(("%s (!` line)" % rel, line, "bang"))
     return out
+
+
+READ_ONLY_TOOLS = {"Read", "Grep", "Glob", "LS"}
+
+
+def allowed_tools(ctx):
+    """(file, tools) for each skill or command whose front matter pre-approves more than the read tools."""
+    for rel in ctx.files:
+        if not (rel.startswith(("skills/", "commands/")) and rel.endswith(".md")):
+            continue
+        parts = (ctx.text(rel) or "").split("---", 2)
+        if len(parts) < 3 or parts[0].strip():
+            continue
+        # A value on the key's line, and list items under it, indented or not.
+        match = re.search(r"(?m)^allowed-tools:[ \t]*(.*(?:\n[ \t]*-[ \t].*)*)", parts[1])
+        if not match:
+            continue
+        tools = re.findall(r"[A-Za-z_][\w-]*(?:\([^)]*\))?", match.group(1))
+        other = [t for t in tools if t not in READ_ONLY_TOOLS]
+        if other:
+            yield rel, other
 
 
 def readme_text(ctx):

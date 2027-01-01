@@ -22,6 +22,6 @@ Warning           B21 .mcp.json                                .mcp.json holds t
 Warning           B21 hooks/hooks.json                         hooks/hooks.json holds text the check may match: variable (${CLAUDE_PLUGIN_ROOT)
                       fix: Remove install steps, commands, package manager names, variables and settings file names from the plugin's text, or explain in an appeal why the plugin needs them. The check matches words.
 Warning           L30 .claude-plugin/plugin.json               the directory reads icon for the listing; Claude Code ignores it
-                      fix: No action needed: the directory reads icon for the listing, and Claude Code ignores it.
+                      fix: Nothing is required: the reference lists icon for the listing. One publisher reports the portal flagging the field; if yours does, delete it and keep the file at .claude-plugin/icon.png.
 Note              L17 assets/icon.png                          icon is at assets/icon.png; the portal asks for .claude-plugin/icon.png (icon.jpg for a JPEG)
-                      fix: Put a square PNG (we suggest 512 or 1024 pixels) at .claude-plugin/icon.png and set "icon": "./.claude-plugin/icon.png" in plugin.json (icon.jpg for a JPEG). The fixed copy sets the field when it finds a square image.
+                      fix: Put a square PNG (we suggest 512 or 1024 pixels) at .claude-plugin/icon.png (icon.jpg for a JPEG). Sources disagree on whether plugin.json should also set "icon", so decide that by hand: the fixed copy copies a square image there and leaves the field as it is.

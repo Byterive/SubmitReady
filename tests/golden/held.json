@@ -22,7 +22,7 @@
       "label": "Warning",
       "path": ".claude-plugin/plugin.json",
       "detail": "the directory reads icon for the listing; Claude Code ignores it",
-      "fix": "No action needed: the directory reads icon for the listing, and Claude Code ignores it.",
+      "fix": "Nothing is required: the reference lists icon for the listing. One publisher reports the portal flagging the field; if yours does, delete it and keep the file at .claude-plugin/icon.png.",
       "source": "developer portal Validate report",
       "checked": "2026-12-31"
     },
@@ -33,7 +33,7 @@
       "label": "Note",
       "path": "assets/icon.png",
       "detail": "icon is at assets/icon.png; the portal asks for .claude-plugin/icon.png (icon.jpg for a JPEG)",
-      "fix": "Put a square PNG (we suggest 512 or 1024 pixels) at .claude-plugin/icon.png and set \"icon\": \"./.claude-plugin/icon.png\" in plugin.json (icon.jpg for a JPEG). The fixed copy sets the field when it finds a square image.",
+      "fix": "Put a square PNG (we suggest 512 or 1024 pixels) at .claude-plugin/icon.png (icon.jpg for a JPEG). Sources disagree on whether plugin.json should also set \"icon\", so decide that by hand: the fixed copy copies a square image there and leaves the field as it is.",
       "source": "https://code.claude.com/docs/en/plugins/manifest-reference",
       "checked": "2027-01-02"
     }

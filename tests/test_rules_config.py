@@ -16,7 +16,7 @@ class ConfigRulesTest(helpers.PluginTest):
         self.assertRule(root, "B18", "block", contains="not https")
 
     def test_server_env_warns(self):
-        mcp = {"mcpServers": {"s": {"command": "node", "env": {"NODE_OPTIONS": "x"}}}}
+        mcp = {"mcpServers": {"s": {"command": helpers.NPX, "env": {"NODE_OPTIONS": "x"}}}}
         root = self.plugin(files={".mcp.json": json.dumps(mcp)})
         self.assertRule(root, "B19", "warning", contains="NODE_OPTIONS")
 
@@ -29,11 +29,11 @@ class ConfigRulesTest(helpers.PluginTest):
         skill = "---\nname: x\ndescription: Does x.\nallowed-tools: Bash\n---\n\nDo x.\n"
         self.assertNoRule(self.plugin(files={"skills/x/SKILL.md": skill}), "B20")
 
-    def test_unrecognized_and_listing_fields_warn(self):
+    def test_unrecognized_fields_warn_and_listing_fields_are_noted(self):
         m = helpers.good_manifest(madeUp=1, supportUrl="https://example.com")
         root = self.plugin(manifest=m)
         self.assertRule(root, "L29", "warning", contains="madeUp")
-        self.assertRule(root, "L29", "warning", contains="supportUrl")
+        self.assertRule(root, "L29", "note", contains="supportUrl")
         self.assertRule(root, "L30", "warning")
 
     def test_icon_location(self):

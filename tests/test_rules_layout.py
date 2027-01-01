@@ -70,7 +70,7 @@ class FolderLayoutTest(helpers.PluginTest):
             self.skipTest("needs symbolic links")
         root = self.plugin()
         os.symlink(os.path.join(root, "README.md"), os.path.join(root, "README-link.md"))
-        self.assertRule(root, "L09", "block", contains="symbolic link")
+        self.assertRule(root, "L09", "warning", contains="symbolic link")
 
     def test_L09_lfs_pointer(self):
         pointer = "version https://git-lfs.github.com/spec/v1\noid sha256:%s\nsize 123\n" % ("a" * 64)

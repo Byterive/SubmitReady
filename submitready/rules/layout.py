@@ -4,6 +4,7 @@ Each rule says what the plugin directory checks before it lists a plugin, in
 our own words, with the page it comes from.
 """
 import os
+import posixpath
 import re
 import stat
 import subprocess
@@ -15,7 +16,8 @@ from ..core.evidence import Basis
 # The shared names are also importable from here, where they used to be defined.
 from .common import (COMPONENT_DIRS, COMPONENT_KEYS, EXPERIMENTAL_KEYS, KIB, KNOWN_KEYS, LFS_POINTER, LICENSE_NAMES,
                      LISTING_URLS, MAX_ANY_FILE, MAX_TEXT_FILE, MIB, README_NAMES, SYSTEM_DIRS, SYSTEM_FILES, _ext,
-                     _needs_git)
+                     _needs_git, _paths)
+from .readers import run_sources
 
 MAX_FILES = 512
 MAX_REPO_PACKED = 50 * MIB      # GitHub archive size; we can only estimate it from file sizes
@@ -157,25 +159,93 @@ def gitattributes(ctx):
                 yield found(attr, "line %d sets %s" % (n, attr), where, line=n)
         if re.search(r"(^|\s)filter=", code):
             yield found("filter", "line %d sets a filter, which rewrites file contents" % n, where, line=n)
+        # The checklist says "other attributes that rewrite file contents" without naming them. These are the
+        # ones Git's documentation describes as rewriting. Unset forms, text=auto and eol=lf are not reported.
+        for token in code.split()[1:]:
+            if token == "ident" or token.startswith("working-tree-encoding="):
+                attr = token.split("=")[0]
+                yield found(attr, "line %d sets %s, which rewrites file contents" % (n, attr), where, line=n,
+                            basis=Basis(SRC_CHECKLIST, "inferred", "low"))
+            elif token == "eol=crlf":
+                yield found("eol-crlf", "line %d sets eol=crlf, which changes line endings on the way out" % n, where,
+                            line=n, severity="warning", basis=Basis(SRC_CHECKLIST, "inferred", "low"))
+
+
+LOADED_FOLDERS = tuple(COMPONENT_DIRS) + (".claude-plugin",)
+LOADED_FILES = (".mcp.json", ".lsp.json", "SKILL.md") + README_NAMES + LICENSE_NAMES
+ROOT_USE_RE = re.compile(r"\$\{?CLAUDE_PLUGIN_ROOT\}?/([^\s\"'`)\]]+)")
+
+
+def _named_paths(ctx):
+    """Paths plugin.json names as components, and paths that commands, skills and scripts read from the plugin."""
+    m = ctx.manifest or {}
+    exp = m.get("experimental") if isinstance(m.get("experimental"), dict) else {}
+    values = [m.get(k) for k in COMPONENT_KEYS + ("icon", "themes", "monitors")]
+    values += [exp.get("themes"), exp.get("monitors")]
+    named = [p for v in values for p in _paths(v) if "://" not in p]
+    texts = [text for _, text, _ in run_sources(ctx)]
+    for rel in ctx.files:
+        if rel.startswith(("skills/", "commands/", "agents/")) and rel.endswith(".md"):
+            texts.append(ctx.text(rel) or "")
+    named += [p for text in texts for p in ROOT_USE_RE.findall(text)]
+    return {posixpath.normpath(p.replace("\\", "/")).rstrip(".,:;") for p in named} - {".", ""}
+
+
+def _loaded(rel, named):
+    """Would Claude Code load or run what is at rel?"""
+    if rel in LOADED_FILES or any(rel == d or rel.startswith(d + "/") for d in LOADED_FOLDERS):
+        return True
+    return any(rel == p or rel.startswith(p + "/") or p.startswith(rel + "/") for p in named)
+
+
+def _inside(ctx, rel):
+    """Where a link points, read from the link itself without following it: is that a file of the plugin?"""
+    try:
+        target = os.readlink(os.path.join(ctx.root, rel))
+    except OSError:
+        return False
+    if target.startswith(("\\\\?\\", "\\??\\")):
+        target = target[4:]
+    base = os.path.dirname(os.path.join(ctx.root, rel))
+    full = os.path.normcase(os.path.normpath(os.path.join(base, target)))
+    root = os.path.normcase(os.path.normpath(ctx.root))
+    if not full.startswith(root + os.sep):
+        return False
+    inner = os.path.relpath(full, root).replace(os.sep, "/")
+    inner = os.path.normcase(inner).replace(os.sep, "/")
+    held = [os.path.normcase(f).replace(os.sep, "/") for f in ctx.files if f not in ctx.layout.links]
+    return any(f == inner or f.startswith(inner + "/") for f in held)
 
 
 @rule("L09", "Link, submodule or Git LFS pointer", "block", SRC_CHECKLIST,
       "Commit the real file or folder in its place. The fixed copy skips links and reports them.")
 def links_and_pointers(ctx):
     _needs_git(ctx)  # submodules are only found through git
+    entries = []
     for rel in sorted(ctx.layout.links):
         junction = layout.is_junction(os.path.join(ctx.root, rel))
-        yield found("link", "this is a %s" % ("Windows junction, a kind of link" if junction else "symbolic link"), rel)
-    for rel in ctx.layout.submodules:
-        yield found("submodule", "this is a Git submodule", rel)
-    if ctx.exists(".gitmodules"):
-        yield found("gitmodules", "the plugin has a .gitmodules file", ".gitmodules")
+        entries.append(("link", "this is a %s" % ("Windows junction, a kind of link" if junction
+                                                  else "symbolic link"), rel))
+    entries += [("submodule", "this is a Git submodule", rel) for rel in ctx.layout.submodules]
     for rel in ctx.files:
         if rel in ctx.layout.links:
             continue
         data = ctx.data(rel)
         if data is not None and len(data) < 1024 and data.startswith(LFS_POINTER):
-            yield found("lfs-pointer", "this is a Git LFS pointer, not the file", rel)
+            entries.append(("lfs-pointer", "this is a Git LFS pointer, not the file", rel))
+    named = _named_paths(ctx) if entries else set()
+    for key, what, rel in entries:
+        if _loaded(rel, named):
+            yield found(key, "%s, and the plugin loads it" % what, rel)
+        elif key == "link" and _inside(ctx, rel):
+            yield found(key, "%s to a file of the plugin; nothing listed as loaded uses it" % what, rel,
+                        severity="warning")
+        else:
+            ctx.incomplete("what is behind %s was not inspected" % rel)
+            yield found(key, "%s; nothing listed as loaded uses it, and what is behind it was not inspected" % what,
+                        rel, severity="warning")
+    if ctx.exists(".gitmodules"):
+        yield found("gitmodules", "the plugin has a .gitmodules file", ".gitmodules", severity="warning")
 
 
 @rule("L10", "Repository too large to validate: file over 5 MiB", "stops", SRC_CHECKLIST,

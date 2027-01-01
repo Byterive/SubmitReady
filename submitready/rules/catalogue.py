@@ -7,7 +7,8 @@ with its sources. "publisher" is not_verified where the result is only for publi
 status; "verified_effect" says what a Verified publisher gets where that differs.
 """
 from ..core.evidence import Basis
-from ..core.engine import SRC_CHECKLIST, SRC_MANIFEST, SRC_ORG_SYNC, SRC_VALIDATE, SRC_VERIFIED_ISSUE
+from ..core.engine import (SRC_CHECKLIST, SRC_COMPONENTS, SRC_GIT_ATTRIBUTES, SRC_LOADING, SRC_MANIFEST, SRC_MCP,
+                           SRC_MODS, SRC_ORG_SYNC, SRC_VALIDATE, SRC_VERIFIED_ISSUE)
 
 READ = "2027-01-02"  # compared with the official pages and the community issue as read that day
 SEEN = "2026-12-31"  # rests on the portal report of that day, not seen again since
@@ -39,36 +40,45 @@ _meta("L05", "layout", "high", "rename", "A file name is not valid on both Windo
 _meta("L06", "layout", "high", "rename", "Two names differ only by capital letters.")
 _meta("L07", "layout", "high", "move", "A folder on the path to the plugin has characters outside letters, digits, "
       "dots, hyphens and underscores.", notes="The portal path's capitals are not checked.")
-_meta("L08", "layout", "high", "edit", "A .gitattributes file sets export-ignore, export-subst or a filter.",
-      automatic="conditional", notes="Other attributes that rewrite contents are not checked.")
+_meta("L08", "layout", "high", "edit", "A .gitattributes file sets export-ignore, export-subst, a filter or another "
+      "attribute that rewrites contents.", automatic="conditional", also=[Basis(SRC_GIT_ATTRIBUTES)],
+      notes="The checklist names export-ignore, export-subst and filter. That ident, working-tree-encoding (stops) and "
+            "eol=crlf (warning) count as rewriting is read from Git's documentation and rated low. text=auto and eol=lf "
+            "are not reported. The fixed copy removes only export and filter lines.")
 _meta("L09", "files", "medium", "replace", "A symbolic link, junction, submodule or Git LFS pointer is committed.",
-      automatic="conditional",
-      notes="The checklist blocks only where the plugin loads the entry and warns elsewhere; SubmitReady blocks every "
-            "one.")
+      automatic="conditional", also=[Basis(SRC_LOADING)],
+      notes="Blocks where the plugin loads the entry: component folders and files, paths plugin.json names and paths "
+            "read through CLAUDE_PLUGIN_ROOT. Warns elsewhere. Which entries load is SubmitReady's reading, and a file "
+            "that a running script imports by itself is not followed. Where the content was not inspected, the check "
+            "counts as incomplete. Links are read, never followed.")
 _meta("L10", "files", "high", "remove", "A file is 5 MiB or larger.")
 _meta("L11", "files", "high", "remove", "The repository is too large or holds too many files and folders.",
       notes="The 50 MiB archive limit is estimated from unpacked size.")
 _meta("L12", "files", "high", "review", "A file that is not an image or font is 256 KiB or larger.")
 _meta("L13", "files", "high", "remove", "The plugin has more than 512 files.")
 _meta("L14", "files", "high", "remove", "A file is not text, a whole PNG, JPEG, GIF or WebP image, or a font.",
-      notes="Portal text quoted in the community issue lists ICO among accepted images; the checklist holds .ico, so "
-            "that finding is rated medium.")
-_meta("L15", "documentation", "medium", "edit", "There is no README of at least 40 words outside code.",
-      notes="SubmitReady also leaves out inline code, which the checklist does not mention.")
+      notes="The checklist holds .ico. Portal text quoted in the community issue lists ICO among images in its rule for "
+            "publishers without Verified status, which is another rule, so .ico is still held and rated medium.")
+_meta("L15", "documentation", "medium", "edit", "There is no README of at least 40 words outside code blocks.",
+      notes="Inline code counts: the checklist leaves out only code blocks. Comments and link addresses are counted, and "
+            "a README that reaches 40 only with them gets a warning. Japanese or Chinese text without spaces that "
+            "would pass at two characters a word is held, because the counting method is not documented.")
 _meta("L16", "documentation", "high", "add", "There is no LICENSE file and no license field.")
 _meta("L17", "manifest", "medium", "edit", "The listing icon is missing, unreadable, not square or not where "
-      "expected.", automatic="conditional", also=[Basis(SRC_VALIDATE)],
+      "expected.", automatic="conditional", also=[Basis(SRC_VALIDATE), Basis(SRC_VERIFIED_ISSUE, conflicts=True)],
+      conflicts="The reference lists icon as a listing field; one publisher reports the portal flagging the field itself.",
       notes="The reference asks for an image path. That a missing or non-square icon matters is Byterive's advice; the "
-            "expected location comes from one portal report. One publisher reports that the portal flagged the icon "
-            "field itself and accepted only .claude-plugin/icon.png with no field.")
+            "expected location comes from one portal report. The fixed copy copies the image there and never adds or "
+            "changes the icon field.")
 _meta("L18", "manifest", "medium", "edit", "The plugin name breaks the pattern, is reserved or is only generic words.",
       also=[Basis(SRC_MANIFEST)], notes="The list of generic words is SubmitReady's own.")
 _meta("L19", "manifest", "medium", "edit", "displayName or author.name holds invisible characters or mixes writing "
-      "systems.", notes="Mixed scripts are judged by Unicode names, so a name in Japanese can be flagged.")
+      "systems.", notes="Writing systems are judged by Unicode names. Han with kana, hangul or bopomofo counts as one "
+            "system. Latin beside one of those is a warning, our reading of one writing system.")
 _meta("L20", "manifest", "high", "edit", "A component key is misspelled or sits inside experimental.")
 _meta("L21", "manifest", "high", "edit", "A component path climbs out, is absolute or does not start with ./.",
       also=[Basis(SRC_MANIFEST)],
-      notes="The reference lets mcpServers name an https:// bundle; SubmitReady still reports it, rated medium.")
+      notes="An https:// bundle in mcpServers is allowed here, as the reference allows it; B06 reports the bundle.")
 _meta("L22", "manifest", "high", "edit", "description, version or author is not set.")
 _meta("L23", "manifest", "medium", "edit", "A listing link is not https.",
       notes="The reference asks for https in four fields; homepage is SubmitReady's addition. The warning is our "
@@ -87,12 +97,13 @@ _meta("L28", "files", "medium", "remove", "A file type or size the portal accept
       "organizations.", also=[Basis(SRC_CHECKLIST, conflicts=True), Basis(SRC_VERIFIED_ISSUE)], publisher="not_verified",
       verified=SEEN, verified_effect="the rule is not run", conflicts=REFUSED_NOT_HELD,
       notes="The categories are rebuilt from one report; portal text quoted in the community issue matches them.")
-_meta("L29", "manifest", "high", "review", "plugin.json has a field Claude Code does not recognize.",
-      also=[Basis(SRC_MANIFEST)])
+_meta("L29", "manifest", "high", "review", "plugin.json has a field Claude Code does not recognize, or one in a place "
+      "it no longer belongs.", also=[Basis(SRC_MANIFEST)],
+      notes="Listing fields and top-level themes and monitors are notes.")
 _meta("L30", "manifest", "medium", "review", "plugin.json has the icon field, which only the directory reads.",
-      also=[Basis(SRC_MANIFEST)], verified=SEEN,
+      also=[Basis(SRC_MANIFEST), Basis(SRC_VERIFIED_ISSUE, conflicts=True)], verified=SEEN, conflicts="The reference lists icon as a listing field; one publisher reports the portal flagging the field itself.",
       notes="The reference says claude plugin validate (2.1.281 on) does not report this field, so the warning rests "
-            "on the portal report alone.")
+            "on reports.")
 _meta("L31", "files", "high", "remove", "An environment file, found by its name and never opened.", automatic="yes")
 _meta("L32", "configuration", "high", "edit", "A configuration file the plugin names is missing, unreadable, "
       "unsupported or invalid.")
@@ -109,7 +120,10 @@ _meta("B02", "mcp", "low", "replace", "The plugin has an MCP server that runs on
 _meta("B03", "hooks", "medium", "edit", "A hook or server command uses another variable, a substitution, a wildcard "
       "or an inline program.", notes="Wildcards are found by pattern, so an argument holding ? or * can be flagged.")
 _meta("B04", "hooks", "high", "edit", "A command or script climbs above ${CLAUDE_PLUGIN_ROOT}.")
-_meta("B05", "mcp", "high", "edit", "An MCP server entry is invalid or its remote address is not https.")
+_meta("B05", "mcp", "high", "edit", "An MCP server entry is invalid or its remote address is not https.",
+      also=[Basis(SRC_MCP)],
+      notes="The checklist lists the types http, sse and ws. Claude Code also loads streamable-http, which is still "
+            "reported, rated medium. Entries of type sdk, which Claude Code skips, are not treated specially.")
 _meta("B06", "mcp", "high", "replace", "An MCP server is declared as a .mcpb or .dxt bundle.")
 _meta("B07", "mcp", "high", "edit", "An MCP server starts through a shell or a package script.")
 _meta("B08", "hooks", "medium", "edit", "A hook or server runs something the validator may not follow.",
@@ -120,7 +134,8 @@ _meta("B09", "packages", "medium", "edit", "A launcher runs a package that is un
       "status.", verified_effect="a pinned package is held instead of blocked",
       notes="That a pinned package blocks without Verified status is inferred. Launchers are found by pattern.")
 _meta("B10", "packages", "medium", "remove", "Something the plugin runs installs packages or fetches code.",
-      notes="The checklist states the refusal for Verified organizations; applying it to all is our reading.")
+      notes="The checklist states the refusal for Verified organizations. Without Verified status the same result is "
+            "marked inferred: only Verified organizations may run packages at all.")
 _meta("B11", "packages", "medium", "review", "A root lockfile makes Claude Code install packages.",
       also=[Basis(SRC_VERIFIED_ISSUE, conflicts=True)], conflicts=REFUSED_NOT_HELD)
 _meta("B12", "packages", "medium", "remove", "A package-manager settings file is in the plugin.",
@@ -138,8 +153,27 @@ _meta("B17", "disclosure", "low", "edit", "The README does not name a script, ho
       notes="Naming each script file is Byterive's advice; the checklist asks to describe what runs.")
 _meta("B18", "hooks", "high", "edit", "hooks/hooks.json is invalid or an HTTP hook is not https.",
       notes="Hook event and type names are not checked.")
-_meta("B19", "mcp", "medium", "edit", "A server sets an environment variable that changes how packages run.",
-      notes="The checklist says this for pinned lockfile servers; SubmitReady warns for every server.")
-_meta("B20", "packages", "high", "edit", "A skill or command pre-approves more than read tools beside an install.")
+_meta("B19", "mcp", "medium", "edit", "A server started with npx or uv run sets an environment variable that changes "
+      "how packages run.", notes="The checklist states this for those two forms. Other servers are not reported.")
+_meta("B20", "packages", "high", "edit", "A skill or command pre-approves more than read tools beside an install.",
+      notes="The checklist states this for npm lockfiles; for a bun lockfile it is marked inferred. The wider claim, "
+            "that it applies without an install, is rule B22.")
 _meta("B21", "policy", "low", "edit", "Text holds words the directory's policy check may match.",
       verified=SEEN, notes="The word patterns are rebuilt from one report.")
+
+# ---- provisional advisories
+_meta("B22", "packages", "low", "review", "A skill or command pre-approves more than read tools, with no install.",
+      publisher="not_verified", verified_effect="the rule is not run", notes="Publisher reports only. Provisional.")
+_meta("B23", "configuration", "low", "review", "The plugin declares a monitor.", also=[Basis(SRC_COMPONENTS)], publisher="not_verified", verified_effect="the rule is not run",
+      notes="One publisher report. Provisional.")
+_meta("B24", "disclosure", "low", "edit", "A skill or command fetches instructions, or a download is piped into an "
+      "interpreter.", notes="From the directory policy, found by pattern: it misses most rewordings and can flag an "
+      "example. Data downloads are not reported. Provisional.")
+_meta("B25", "disclosure", "medium", "add", "A remote server or HTTP hook, and no privacy policy link.",
+      notes="The policy asks for the link; that no link is visible to a local check is not proof there is none. "
+            "Scripts that use the network are not counted. Provisional.")
+_meta("L33", "hooks", "low", "review", "The plugin ships a mod.",
+      also=[Basis(SRC_MODS), Basis(SRC_CHECKLIST, conflicts=True)], publisher="not_verified", verified_effect="the rule is not run",
+      conflicts="The checklist accepts a modules array in hooks.json; publishers report mods refused without Verified "
+                "status.", notes="Provisional.")
+_meta("L34", "layout", "low", "review", "The plugin has workflows.", publisher="not_verified", verified_effect="the rule is not run", notes="One publisher report. Provisional.")

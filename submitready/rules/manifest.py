@@ -4,7 +4,7 @@ import re
 import unicodedata
 
 from ..core import images
-from ..core.engine import SRC_CHECKLIST, SRC_HOUSE, SRC_MANIFEST, SRC_VALIDATE, found, rule, strip_code
+from ..core.engine import SRC_CHECKLIST, SRC_HOUSE, SRC_MANIFEST, SRC_VALIDATE, found, rule, strip_blocks
 from ..core.evidence import Basis
 from .common import (COMPONENT_KEYS, KNOWN_KEYS, LICENSE_NAMES, LISTING_URLS, README_NAMES, _ext, _norm_key, _paths,
                      _top_name)
@@ -30,6 +30,15 @@ INVISIBLE = set("\u00ad\u061c\u180e\u200b\u200c\u200d\u200e\u200f\u202a\u202b\u2
                 "\u2060\u2061\u2062\u2063\u2064\u2066\u2067\u2068\u2069\ufeff")
 
 
+# Comments, HTML tags, link and image addresses and bare addresses: text a reader does not see as prose.
+HIDDEN = re.compile(r"<!--.*?-->|<[^>\n]*>|(?<=\])\([^)\n]*\)|https?://\S+", re.S)
+UNSPACED = re.compile("[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uff66-\uff9f]")
+
+
+def _count(text):
+    return len(re.findall(r"[^\W_][\w'\-]*", text))
+
+
 @rule("L15", "README missing or too short", "block", SRC_CHECKLIST,
       "Add README.md to the plugin folder with at least 40 words outside code blocks.")
 def readme(ctx):
@@ -40,9 +49,23 @@ def readme(ctx):
     if ctx.data(name) is None and ctx.state(name) == "unreadable":
         return
     text = ctx.text(name) or ""
-    words = len(re.findall(r"[^\W_][\w'\-]*", strip_code(text)))
-    if words < MIN_README_WORDS:
-        yield found("too-short", "README has %d words outside code; it needs %d" % (words, MIN_README_WORDS), name)
+    prose = strip_blocks(text)
+    words = _count(prose)
+    if words >= MIN_README_WORDS:
+        visible = _count(HIDDEN.sub(" ", prose))
+        if visible < MIN_README_WORDS:
+            yield found("mostly-hidden", "README has %d words outside code blocks, but only %d once comments and link "
+                        "addresses are left out" % (words, visible), name, severity="warning",
+                        basis=Basis(SRC_CHECKLIST, "inferred", "low"))
+        return
+    unspaced = len(UNSPACED.findall(prose))
+    if words + unspaced // 2 >= MIN_README_WORDS:
+        # Japanese and Chinese are written without spaces. How the directory counts them is not documented.
+        yield found("unspaced", "README has %d spaced words and %d Japanese or Chinese characters; the checklist does "
+                    "not say how these are counted" % (words, unspaced), name, severity="hold",
+                    basis=Basis(SRC_CHECKLIST, "inferred", "low"))
+        return
+    yield found("too-short", "README has %d words outside code blocks; it needs %d" % (words, MIN_README_WORDS), name)
 
 
 @rule("L16", "License missing", "block", SRC_CHECKLIST,
@@ -54,8 +77,9 @@ def licence(ctx):
 
 
 @rule("L17", "Listing icon", "warning", SRC_MANIFEST,
-      "Put a square PNG (we suggest 512 or 1024 pixels) at .claude-plugin/icon.png and set \"icon\": "
-      "\"./.claude-plugin/icon.png\" in plugin.json (icon.jpg for a JPEG). The fixed copy sets the field when it finds a square image.")
+      "Put a square PNG (we suggest 512 or 1024 pixels) at .claude-plugin/icon.png (icon.jpg for a JPEG). Sources "
+      "disagree on whether plugin.json should also set \"icon\", so decide that by hand: the fixed copy copies a "
+      "square image there and leaves the field as it is.")
 def icon(ctx):
     m = ctx.manifest
     if m is None:
@@ -142,16 +166,34 @@ def name_rules(ctx):
                     "hold")
 
 
+# Unicode names that start with a word which is not a writing system of its own.
+EAST_ASIAN = {"CJK": "Han", "IDEOGRAPHIC": "Han", "HIRAGANA": "Kana", "KATAKANA": "Kana",
+              "KATAKANA-HIRAGANA": "Kana", "HANGUL": "Hangul", "BOPOMOFO": "Bopomofo"}
+COMMON_NAMES = {"MODIFIER", "FEMININE", "MASCULINE", "MICRO", "VERTICAL", "COMBINING"}
+# Writing systems that one language writes together.
+TOGETHER = ({"Han", "Kana"}, {"Han", "Hangul"}, {"Han", "Bopomofo"})
+
+
 def _scripts(text):
-    found = set()
+    seen = set()
     for ch in text:
         if not ch.isalpha():
             continue
         try:
-            found.add(unicodedata.name(ch).split(" ")[0])
+            words = unicodedata.name(ch).split(" ")
         except ValueError:
-            found.add("UNKNOWN")
-    return found
+            seen.add("UNKNOWN")
+            continue
+        # Halfwidth kana and hangul are the same system. Fullwidth Latin stays apart: it imitates ASCII.
+        if words[0] == "HALFWIDTH":
+            words = words[1:]
+        if words[0] not in COMMON_NAMES:
+            seen.add(EAST_ASIAN.get(words[0], words[0]))
+    return seen
+
+
+def _one_system(scripts):
+    return len(scripts) <= 1 or any(scripts <= group for group in TOGETHER)
 
 
 @rule("L19", "Look-alike or invisible characters", "block", SRC_CHECKLIST,
@@ -172,8 +214,17 @@ def lookalikes(ctx):
             yield found("invisible:%s" % field, "%s has invisible characters (%s)"
                         % (field, ", ".join("U+%04X" % ord(c) for c in hidden)), ".claude-plugin/plugin.json")
         scripts = _scripts(value)
-        if len(scripts) > 1:
-            yield found("mixed-scripts:%s" % field, "%s mixes writing systems: %s" % (field, ", ".join(sorted(scripts))),
+        if _one_system(scripts):
+            continue
+        east = scripts & set(EAST_ASIAN.values())
+        rest = scripts - east - {"LATIN", "FULLWIDTH"}
+        named = ", ".join(sorted(scripts))
+        if east and not rest and _one_system(east):
+            # A Latin name beside a Japanese, Chinese or Korean one: two systems, but not look-alike letters.
+            yield found("mixed-latin:%s" % field, "%s writes Latin beside another writing system: %s" % (field, named),
+                        ".claude-plugin/plugin.json", "warning", basis=Basis(SRC_CHECKLIST, "inferred", "low"))
+        else:
+            yield found("mixed-scripts:%s" % field, "%s mixes writing systems: %s" % (field, named),
                         ".claude-plugin/plugin.json")
 
 
@@ -211,14 +262,15 @@ def component_paths(ctx):
     where = ".claude-plugin/plugin.json"
     for key in COMPONENT_KEYS:
         for p in _paths(m.get(key)):
+            if key == "mcpServers" and p.startswith("https://"):
+                continue  # the reference lets mcpServers name a bundle by address; B06 reports it
             if ".." in re.split(r"[\\/]", p):
                 yield found("climbs-out:%s:%s" % (key, p), "%s path %s climbs out of the plugin" % (key, p), where)
             elif os.path.isabs(p) or re.match(r"^[A-Za-z]:", p):
                 yield found("absolute:%s:%s" % (key, p), "%s path %s is absolute" % (key, p), where)
             elif not (p.startswith("./") or p == "."):
                 yield found("no-dot-slash:%s:%s" % (key, p), "%s path %s must start with ./" % (key, p), where,
-                            basis=Basis(SRC_MANIFEST, None, "medium" if key == "mcpServers" and p.startswith("https://")
-                                        else None))
+                            basis=SRC_MANIFEST)
 
 
 @rule("L22", "description, author or version not set", "warning", SRC_CHECKLIST,

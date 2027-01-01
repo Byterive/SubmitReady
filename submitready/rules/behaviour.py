@@ -8,10 +8,11 @@ import posixpath
 import re
 
 from ..core.engine import SRC_CHECKLIST, SRC_VERIFIED_ISSUE, found, rule
+from ..core.evidence import Basis
 from ..core.redact import redact
 # The readers are also importable from here, where they used to be defined.
-from .readers import (LOCKFILES, SCRIPT_EXT, SHELL_EXT, _code_lines, _run_text, bang_lines, has_servers,
-                      hook_entries, mcp_servers, readme_text, run_sources, script_files, server_args,
+from .readers import (HOOK_TYPES, LOCKFILES, SCRIPT_EXT, SHELL_EXT, _code_lines, _run_text, bang_lines, has_servers,
+                      hook_entries, hook_type, mcp_servers, readme_text, run_sources, script_files, server_args,
                       server_command)
 from .packages import INSTALL_RE, LAUNCHER_RE
 
@@ -24,7 +25,7 @@ ALLOWED_VARS = re.compile(r"^\$\{(CLAUDE_PLUGIN_ROOT|user_config\.[A-Za-z0-9_]+)
       "a skill step or an opt-in script the README explains. With Verified status, run with --verified.")
 def command_hooks(ctx):
     for src, event, h in hook_entries(ctx):
-        if h.get("type", "command") == "command":
+        if hook_type(h) == "command":
             cmd = redact(str(h.get("command", "")))[:80]
             if ctx.options.verified:
                 yield found("hook:%s:%s" % (event, cmd), "%s hook runs %s; allowed for Verified organizations" % (event, cmd),
@@ -55,7 +56,7 @@ def local_servers(ctx):
 def command_paths(ctx):
     commands = []
     for src, event, h in hook_entries(ctx):
-        if h.get("type", "command") == "command" and h.get("command"):
+        if hook_type(h) == "command" and h.get("command"):
             commands.append((src, str(h["command"])))
     for src, name, cfg in mcp_servers(ctx):
         cmd = server_command(cfg)
@@ -106,7 +107,11 @@ def mcp_config(ctx):
         if url is None:
             yield found("no-command-or-url:%s" % name, "server %s has neither command nor url" % name, src)
             continue
-        if cfg.get("type") not in ("http", "sse", "ws"):
+        if cfg.get("type") == "streamable-http":
+            yield found("type:%s" % name, "server %s has type streamable-http, which Claude Code accepts as another name "
+                        "for http; the checklist lists only http, sse and ws, so write http" % name, src,
+                        basis=Basis(SRC_CHECKLIST, None, "medium"))
+        elif cfg.get("type") not in ("http", "sse", "ws"):
             yield found("type:%s" % name, "server %s needs a type of http, sse or ws" % name, src)
         if not (url == "" or str(url).startswith(("https://", "wss://"))
                 or re.fullmatch(r"\$\{user_config\.[A-Za-z0-9_]+\}", str(url))):
@@ -146,7 +151,7 @@ def server_through_shell(ctx):
 def not_followed(ctx):
     commands = []
     for src, event, h in hook_entries(ctx):
-        if h.get("type", "command") == "command" and h.get("command"):
+        if hook_type(h) == "command" and h.get("command"):
             commands.append((src, str(h["command"])))
     for src, name, cfg in mcp_servers(ctx):
         cmd = server_command(cfg)

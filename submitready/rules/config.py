@@ -6,13 +6,12 @@ import os
 import re
 
 from ..core import configs
-from ..core.engine import SRC_CHECKLIST, SRC_VALIDATE, found, rule
+from ..core.engine import SRC_CHECKLIST, SRC_MANIFEST, SRC_VALIDATE, found, rule
 from ..core.evidence import Basis
-from .behaviour import LOCKFILES, has_servers, mcp_servers
-from .layout import COMPONENT_KEYS, KNOWN_KEYS
+from .common import COMPONENT_KEYS, KNOWN_KEYS
+from .readers import LOCKFILES, allowed_tools, has_servers, mcp_servers, server_args
 
 ENV_PREFIXES = ("NODE_", "NPM_CONFIG_", "BUN_", "UV_", "PYTHON")
-READ_ONLY_TOOLS = {"Read", "Grep", "Glob", "LS"}
 LISTING_ONLY = {"documentationUrl", "supportUrl", "privacyPolicyUrl", "termsOfServiceUrl"}
 
 
@@ -40,13 +39,24 @@ def hooks_file(ctx):
                     yield found("http-url:%s" % event, "%s HTTP hook URL is not https" % event, rel)
 
 
+def _runs_a_package(cfg):
+    """A server started with npx or uv run: the two forms the checklist's env rule is written for."""
+    if not isinstance(cfg, dict):
+        return False
+    name = str(cfg.get("command", "")).replace("\\", "/").split("/")[-1].lower()
+    return name in ("npx", "npx.cmd") or (name in ("uv", "uv.exe") and server_args(cfg)[:1] == ["run"])
+
+
 @rule("B19", "Server environment changes how packages run", "warning", SRC_CHECKLIST,
-      "Keep PATH and variables starting with NODE_, NPM_CONFIG_, BUN_, UV_ or PYTHON out of the server's env.",
+      "For a server started with npx or uv run, keep PATH and variables starting with NODE_, NPM_CONFIG_, BUN_, "
+      "UV_ or PYTHON out of its env.",
       applies=has_servers)
 def server_env(ctx):
     configs.mark(ctx, "env")
     for src, name, cfg in mcp_servers(ctx):
-        env = cfg.get("env") if isinstance(cfg, dict) else None
+        if not _runs_a_package(cfg):
+            continue
+        env = cfg.get("env")
         for key in env if isinstance(env, dict) else ():
             if key == "PATH" or key.startswith(ENV_PREFIXES):
                 yield found("env:%s:%s" % (name, key), "server %s sets %s" % (name, key), src)
@@ -58,19 +68,11 @@ def server_env(ctx):
 def approved_tools(ctx):
     if not (ctx.exists("package.json") and any(ctx.exists(l) for l in LOCKFILES)):
         return
-    for rel in ctx.files:
-        if not (rel.startswith(("skills/", "commands/")) and rel.endswith(".md")):
-            continue
-        parts = (ctx.text(rel) or "").split("---", 2)
-        if len(parts) < 3 or parts[0].strip():
-            continue
-        match = re.search(r"(?m)^allowed-tools:[ \t]*(.*(?:\n[ \t]+-.*)*)", parts[1])
-        if not match:
-            continue
-        tools = re.findall(r"[A-Za-z_][\w-]*(?:\([^)]*\))?", match.group(1))
-        other = [t for t in tools if t not in READ_ONLY_TOOLS]
-        if other:
-            yield found("allowed-tools", "%s pre-approves %s" % (rel, ", ".join(other)), rel)
+    # The checklist states this for npm lockfiles. For a bun lockfile it is our reading.
+    npm = any(ctx.exists(l) for l in ("package-lock.json", "npm-shrinkwrap.json"))
+    basis = None if npm else Basis(SRC_CHECKLIST, "inferred", "low")
+    for rel, other in allowed_tools(ctx):
+        yield found("allowed-tools", "%s pre-approves %s" % (rel, ", ".join(other)), rel, basis=basis)
 
 
 @rule("L29", "Unrecognized field in plugin.json", "warning", SRC_VALIDATE,
@@ -82,13 +84,17 @@ def unrecognized_fields(ctx):
     for key in ctx.manifest or {}:
         if key in LISTING_ONLY:
             yield found("listing:%s" % key, "%s is a listing field that only the directory reads" % key,
-                        ".claude-plugin/plugin.json", basis=Basis(SRC_VALIDATE, None, "medium"))
+                        ".claude-plugin/plugin.json", "note", basis=SRC_MANIFEST)
+        elif key in ("themes", "monitors"):
+            yield found("top-level:%s" % key, "%s belongs under experimental; at the top level it still loads, and "
+                        "claude plugin validate warns" % key, ".claude-plugin/plugin.json", "note", basis=SRC_MANIFEST)
         elif key not in KNOWN_KEYS and squash(key) not in components:
             yield found("unknown:%s" % key, "plugin.json has an unrecognized field: %s" % key, ".claude-plugin/plugin.json")
 
 
 @rule("L30", "Field from another tool's manifest", "warning", SRC_VALIDATE,
-      "No action needed: the directory reads icon for the listing, and Claude Code ignores it.")
+      "Nothing is required: the reference lists icon for the listing. One publisher reports the portal flagging the "
+      "field; if yours does, delete it and keep the file at .claude-plugin/icon.png.")
 def directory_icon_field(ctx):
     if "icon" in (ctx.manifest or {}):
         yield found("icon-field", "the directory reads icon for the listing; Claude Code ignores it",
