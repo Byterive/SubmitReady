@@ -8,7 +8,7 @@ To carry a saved list of accepted findings over, make a 1.0 report (the version 
 
     python examples/migrate_ids.py old.json new.json
 
-It prints `old new` pairs, matched on rule, path, line and message, which did not change in this release. Exit 1 means some old finding had no match. Tried on a plugin with 19 findings: all matched.
+It prints `old new` pairs, matched on rule, path, line and message, which did not change in this release. Exit 1 means some old finding had no match. Tried on a plugin with 18 findings: all matched.
 
 Nearly every id changes. A finding whose key is the same as its old wording, such as some B05 ones, can keep its id.
 
@@ -21,6 +21,7 @@ Nearly every id changes. A finding whose key is the same as its old wording, suc
 | confidence | was always null, now high, medium, low or unknown |
 | checked (per finding) | the rule's last review, mostly 2027-01-02. The top-level `checked` stays 2026-12-31, the oldest. |
 | evidence_type, official_source | house and inferred findings inside official rules are now submitready_rule with no official source: L11 archive estimate, L17 path findings, L20 spelling warning, L23 homepage, L25 name mismatch, B09 pinned, B12 plain warning, B13 example and assigned values, B15 hosts note |
+| evidence entries | each has `conflicts`: true when that source does not agree with the result |
 | verdict | a hold that is Byterive's own is counted by its evidence, not by the rule's source |
 | evidence, stale, freshness | new |
 | Markdown "Sources" | lists every source behind the findings shown |

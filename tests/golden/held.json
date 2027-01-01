@@ -24,7 +24,7 @@
       "detail": "the directory reads icon for the listing; Claude Code ignores it",
       "fix": "No action needed: the directory reads icon for the listing, and Claude Code ignores it.",
       "source": "developer portal Validate report",
-      "checked": "2027-01-02"
+      "checked": "2026-12-31"
     },
     {
       "rule": "L17",

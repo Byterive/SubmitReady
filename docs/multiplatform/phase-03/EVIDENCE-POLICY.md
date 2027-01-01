@@ -24,7 +24,9 @@ Confidence is about SubmitReady's claim: that what the rule reports is what the 
 | low | Only community reports, or a broad word or pattern list. |
 | unknown | No evidence located, or not compared. Also the default for a rule without metadata. |
 
-Enforced by tests: conflicting evidence rules out high; community or inferred evidence alone rules out high.
+A source that does not agree with a rule's result is marked `conflicts` on its evidence link. Findings and `rules list` carry the mark, and Markdown reports list it as "Disagrees with the result of ...", never as support.
+
+Enforced by tests: a conflict must be described and its source marked; it rules out high; community or inferred evidence alone rules out high.
 
 ## The words reports had before 1.1
 
@@ -32,4 +34,8 @@ Enforced by tests: conflicting evidence rules out high; community or inferred ev
 
 ## What was reviewed on 2027-01-02
 
-The Claude pages were downloaded again (identical to the copies of 2027-01-01), the issue thread was read again, and each rule was compared with the passage it rests on. L24, L28 and B21 keep 2026-12-31 because they rest on the portal report, which only a new Validate run can confirm. Reading the official page does not prove what the portal does.
+- The Claude pages were downloaded again; they were identical to the copies of 2027-01-01. The checklist was read whole. Of the manifest reference, the field table, name rules, listing fields and path rules were read and the rest searched. The build and organization pages were searched for the passages used.
+- Issue 7024 has a body and 59 comments; all were read, long ones only for their first 750 to 3000 characters.
+- Each rule was compared with the passage it rests on. L24, L28, L30 and B21 keep 2026-12-31 because they rest on the portal report, which only a new Validate run can confirm.
+
+Reading a page does not prove what the portal does.

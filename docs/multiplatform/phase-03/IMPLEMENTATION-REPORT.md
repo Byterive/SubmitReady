@@ -12,7 +12,7 @@ Date: 2027-01-02. Branch feature/multi-platform-validation.
 
 ## Done
 
-- **Confidence:** high, medium, low, unknown, set by hand on all 53 rules (28, 20, 5, 0). Criteria in EVIDENCE-POLICY.md.
+- **Confidence:** high, medium, low, unknown, set by hand on all 53 rules (26, 22, 5, 0). Criteria in EVIDENCE-POLICY.md.
 - **Evidence:** six types, several links per rule, per-finding override with its own type and confidence.
 - **Sources:** 7 registered, each with the fields asked for; the rule lists are derived from the rules.
 - **Freshness:** 30, 90, 180 days, configurable; visible when stale; no verdict change unless `--strict-freshness`.
@@ -34,13 +34,19 @@ Date: 2027-01-02. Branch feature/multi-platform-validation.
 
 Nothing below was changed in behaviour. It is listed for Phase 4 in PHASE-04-HANDOFF.md.
 
-- Publishers report refusals the checklist does not state (B01, B02, B11, L28), and one says hooks of every type are refused.
+- Publishers report refusals the checklist does not state (B01, B02, B11, L28).
+- **Portal text that publishers quote says the hook rule covers hooks of every type. B01 checks command hooks only, so a plugin with a prompt, HTTP or mcp_tool hook passes B01.** Left as it is, as you instructed, until the probe results.
+- One publisher reports that the portal flagged the `icon` field itself; L17 advises setting it and the fixed copy sets it.
 - SubmitReady is stricter than its source in L09 and B19, and probably looser or silent elsewhere (mods, workflows, allowed-tools).
 - Some findings labelled official were our own or our inference; their labels are corrected (MIGRATION-GUIDE.md).
 
 ## Files
 
 `git diff --stat 34546dc..HEAD` lists them. New: submitready/core/evidence.py, submitready/core/sources.py, submitready/rules/catalogue.py, examples/migrate_ids.py, tests/test_evidence.py, tests/test_rule_examples.py, tests/schema_1_0.json. Changed: engine, contract, report, api, cli, the five rule modules, the schema, README.md, CHANGELOG.md and tests.
+
+## A local copy of the documents
+
+The branch `records/multiplatform-docs` (local, not pushed) points at the last commit of Phase 3, so the documents stay reachable if the feature branch is rewritten.
 
 ## Rollback
 

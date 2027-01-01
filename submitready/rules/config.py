@@ -7,6 +7,7 @@ import re
 
 from ..core import configs
 from ..core.engine import SRC_CHECKLIST, SRC_VALIDATE, found, rule
+from ..core.evidence import Basis
 from .behaviour import LOCKFILES, has_servers, mcp_servers
 from .layout import COMPONENT_KEYS, KNOWN_KEYS
 
@@ -81,7 +82,7 @@ def unrecognized_fields(ctx):
     for key in ctx.manifest or {}:
         if key in LISTING_ONLY:
             yield found("listing:%s" % key, "%s is a listing field that only the directory reads" % key,
-                        ".claude-plugin/plugin.json")
+                        ".claude-plugin/plugin.json", basis=Basis(SRC_VALIDATE, None, "medium"))
         elif key not in KNOWN_KEYS and squash(key) not in components:
             yield found("unknown:%s" % key, "plugin.json has an unrecognized field: %s" % key, ".claude-plugin/plugin.json")
 

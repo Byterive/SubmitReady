@@ -7,6 +7,7 @@
 - The policy checklist falls due 2027-02-01. A CI job with `--strict-freshness` returns 4 from 2027-01-31.
 - The MCP documentation that the checklist points to for B05 was not read.
 - Confidence values are one reviewer's judgement.
+- Until Phase 4, B01 passes hooks that are not commands, against what publishers report.
 
 ## Code
 

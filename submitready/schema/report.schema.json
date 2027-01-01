@@ -716,6 +716,9 @@
         },
         "stale": {
           "type": "boolean"
+        },
+        "conflicts": {
+          "type": "boolean"
         }
       },
       "required": [
@@ -723,7 +726,8 @@
         "type",
         "url",
         "last_checked",
-        "stale"
+        "stale",
+        "conflicts"
       ]
     }
   }

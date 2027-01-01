@@ -20,11 +20,11 @@ Also:
 | Reports checked with the jsonschema library | 7 of 7 valid |
 | A copy from `git archive`, nothing installed | runs |
 | Rollback of 8bb0ce7 | 272 OK |
-| Migration of 19 real findings from 34546dc | all matched |
+| Migration of 18 real findings from 34546dc | all matched |
 | 0893b05 (test only) | 408 OK on Windows 3.14 |
 
 New tests: tests/test_rule_examples.py (106) and tests/test_evidence.py (28), plus frozen-schema, digest and migration tests.
 
-Changed tests: the pinned ids and ruleset digest (expected), the saved reports (only the per-finding `checked` date and added source lines), and two tests of the removed tables, replaced by metadata tests.
+Changed tests: the pinned ids and ruleset digest (expected), the saved reports (only the per-finding `checked` date and added source lines), and one test of the removed tables, replaced by metadata tests.
 
 Not run: macOS; GitHub CI for the Phase 3 commits (not pushed); the Linux install lifecycle; the skill in a live Claude session (its file and the script it calls by name are unchanged); the developer portal.

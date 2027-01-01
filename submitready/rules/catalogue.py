@@ -1,11 +1,13 @@
 """Every rule's metadata. Standard library only.
 
 The id, title, result, first source and fix step stay with the rule's check. Everything else is here.
-"also" adds evidence beside the first source. "conflicts" records sources that disagree, and rules
-out high confidence. "verified" is the day the rule was last compared with its sources.
+"also" adds evidence beside the first source. "conflicts" says how sources disagree, goes with a link
+marked as disagreeing, and rules out high confidence. "verified" is the day the rule was last compared
+with its sources. "publisher" is not_verified where the result is only for publishers without Verified
+status; "verified_effect" says what a Verified publisher gets where that differs.
 """
 from ..core.evidence import Basis
-from ..core.engine import SRC_CHECKLIST, SRC_MANIFEST, SRC_ORG_SYNC, SRC_VALIDATE
+from ..core.engine import SRC_CHECKLIST, SRC_MANIFEST, SRC_ORG_SYNC, SRC_VALIDATE, SRC_VERIFIED_ISSUE
 
 READ = "2027-01-02"  # compared with the official pages and the community issue as read that day
 SEEN = "2026-12-31"  # rests on the portal report of that day, not seen again since
@@ -13,11 +15,12 @@ META = {}
 
 
 def _meta(rule_id, category, confidence, action, description, automatic="no", also=(), conflicts="", notes="",
-          publisher="all", verified=READ):
+          publisher="all", verified=READ, verified_effect=""):
     example = "test_rule_examples.RuleExamples.test_%s_" % rule_id
     META[rule_id] = {"category": category, "confidence": confidence, "action": action, "description": description,
                      "automatic": automatic, "also": tuple(also), "conflicts": conflicts, "notes": notes,
-                     "publisher": publisher, "verified": verified, "manifest_versions": "any",
+                     "publisher": publisher, "verified": verified, "verified_effect": verified_effect,
+                     "manifest_versions": "any",
                      "passing_test": example + "passes", "failing_test": example + "fails"}
 
 
@@ -45,29 +48,34 @@ _meta("L09", "files", "medium", "replace", "A symbolic link, junction, submodule
 _meta("L10", "files", "high", "remove", "A file is 5 MiB or larger.")
 _meta("L11", "files", "high", "remove", "The repository is too large or holds too many files and folders.",
       notes="The 50 MiB archive limit is estimated from unpacked size.")
-_meta("L12", "files", "high", "edit", "A file that is not an image or font is 256 KiB or larger.")
+_meta("L12", "files", "high", "review", "A file that is not an image or font is 256 KiB or larger.")
 _meta("L13", "files", "high", "remove", "The plugin has more than 512 files.")
-_meta("L14", "files", "high", "remove", "A file is not text, a whole PNG, JPEG, GIF or WebP image, or a font.")
+_meta("L14", "files", "high", "remove", "A file is not text, a whole PNG, JPEG, GIF or WebP image, or a font.",
+      notes="Portal text quoted in the community issue lists ICO among accepted images; the checklist holds .ico, so "
+            "that finding is rated medium.")
 _meta("L15", "documentation", "medium", "edit", "There is no README of at least 40 words outside code.",
       notes="SubmitReady also leaves out inline code, which the checklist does not mention.")
 _meta("L16", "documentation", "high", "add", "There is no LICENSE file and no license field.")
 _meta("L17", "manifest", "medium", "edit", "The listing icon is missing, unreadable, not square or not where "
       "expected.", automatic="conditional", also=[Basis(SRC_VALIDATE)],
       notes="The reference asks for an image path. That a missing or non-square icon matters is Byterive's advice; the "
-            "expected location comes from one portal report.")
+            "expected location comes from one portal report. One publisher reports that the portal flagged the icon "
+            "field itself and accepted only .claude-plugin/icon.png with no field.")
 _meta("L18", "manifest", "medium", "edit", "The plugin name breaks the pattern, is reserved or is only generic words.",
       also=[Basis(SRC_MANIFEST)], notes="The list of generic words is SubmitReady's own.")
 _meta("L19", "manifest", "medium", "edit", "displayName or author.name holds invisible characters or mixes writing "
       "systems.", notes="Mixed scripts are judged by Unicode names, so a name in Japanese can be flagged.")
 _meta("L20", "manifest", "high", "edit", "A component key is misspelled or sits inside experimental.")
 _meta("L21", "manifest", "high", "edit", "A component path climbs out, is absolute or does not start with ./.",
-      also=[Basis(SRC_MANIFEST)])
+      also=[Basis(SRC_MANIFEST)],
+      notes="The reference lets mcpServers name an https:// bundle; SubmitReady still reports it, rated medium.")
 _meta("L22", "manifest", "high", "edit", "description, version or author is not set.")
 _meta("L23", "manifest", "medium", "edit", "A listing link is not https.",
       notes="The reference asks for https in four fields; homepage is SubmitReady's addition. The warning is our "
             "choice of result.")
-_meta("L24", "files", "medium", "edit", "Code names a bundled image or font.", also=[Basis(SRC_CHECKLIST)],
-      conflicts="The checklist says held; the portal report refused it without Verified status.", verified=SEEN)
+_meta("L24", "files", "medium", "edit", "Code names a bundled image or font.", also=[Basis(SRC_CHECKLIST, conflicts=True)],
+      conflicts="The checklist says held; the portal report refused it without Verified status.", verified=SEEN,
+      verified_effect="held instead of refused")
 _meta("L25", "manifest", "medium", "edit", "A skill, command or agent has front matter that is missing, broken or "
       "has no text description.", notes="SubmitReady reads a simple subset of YAML.")
 _meta("L26", "layout", "high", "rename", "A component folder or file is not spelled as Claude Code expects.")
@@ -76,23 +84,28 @@ _meta("L27", "manifest", "high", "edit", "plugin.json names hooks/hooks.json, wh
 
 # ---- Verified-only files, policy text, manifest fields
 _meta("L28", "files", "medium", "remove", "A file type or size the portal accepted only from Verified "
-      "organizations.", also=[Basis(SRC_CHECKLIST)], publisher="not_verified", verified=SEEN,
-      conflicts=REFUSED_NOT_HELD, notes="The categories are rebuilt from one report and may not be complete.")
+      "organizations.", also=[Basis(SRC_CHECKLIST, conflicts=True), Basis(SRC_VERIFIED_ISSUE)], publisher="not_verified",
+      verified=SEEN, verified_effect="the rule is not run", conflicts=REFUSED_NOT_HELD,
+      notes="The categories are rebuilt from one report; portal text quoted in the community issue matches them.")
 _meta("L29", "manifest", "high", "review", "plugin.json has a field Claude Code does not recognize.",
       also=[Basis(SRC_MANIFEST)])
-_meta("L30", "manifest", "high", "review", "plugin.json has the icon field, which only the directory reads.",
-      also=[Basis(SRC_MANIFEST)])
+_meta("L30", "manifest", "medium", "review", "plugin.json has the icon field, which only the directory reads.",
+      also=[Basis(SRC_MANIFEST)], verified=SEEN,
+      notes="The reference says claude plugin validate (2.1.281 on) does not report this field, so the warning rests "
+            "on the portal report alone.")
 _meta("L31", "files", "high", "remove", "An environment file, found by its name and never opened.", automatic="yes")
 _meta("L32", "configuration", "high", "edit", "A configuration file the plugin names is missing, unreadable, "
       "unsupported or invalid.")
 
 # ---- hooks and servers
-_meta("B01", "hooks", "low", "remove", "The plugin has a command hook.", also=[Basis(SRC_CHECKLIST, "official")],
+_meta("B01", "hooks", "low", "remove", "The plugin has a command hook.", also=[Basis(SRC_CHECKLIST, conflicts=True)],
       conflicts="The checklist does not list command hooks as refused; publishers report that the portal refuses them.",
-      notes="One publisher reports that hooks of every type are refused. Awaits Byterive's own Validate run.")
+      publisher="not_verified", verified_effect="a note",
+      notes="Portal text that publishers quote says the rule covers hooks of every type. SubmitReady checks command "
+            "hooks only, so a prompt, HTTP or mcp_tool hook passes this rule. Awaits Byterive's own Validate run.")
 _meta("B02", "mcp", "low", "replace", "The plugin has an MCP server that runs on the user's machine.",
-      also=[Basis(SRC_CHECKLIST, "official")], conflicts=REFUSED_NOT_HELD,
-      notes="Awaits Byterive's own Validate run.")
+      also=[Basis(SRC_CHECKLIST, conflicts=True)], conflicts=REFUSED_NOT_HELD, publisher="not_verified",
+      verified_effect="a note", notes="Awaits Byterive's own Validate run.")
 _meta("B03", "hooks", "medium", "edit", "A hook or server command uses another variable, a substitution, a wildcard "
       "or an inline program.", notes="Wildcards are found by pattern, so an argument holding ? or * can be flagged.")
 _meta("B04", "hooks", "high", "edit", "A command or script climbs above ${CLAUDE_PLUGIN_ROOT}.")
@@ -104,18 +117,19 @@ _meta("B08", "hooks", "medium", "edit", "A hook or server runs something the val
 
 # ---- packages
 _meta("B09", "packages", "medium", "edit", "A launcher runs a package that is unpinned, or pinned without Verified "
-      "status.", notes="That a pinned package blocks without Verified status is inferred. Launchers are found by "
-      "pattern.")
+      "status.", verified_effect="a pinned package is held instead of blocked",
+      notes="That a pinned package blocks without Verified status is inferred. Launchers are found by pattern.")
 _meta("B10", "packages", "medium", "remove", "Something the plugin runs installs packages or fetches code.",
       notes="The checklist states the refusal for Verified organizations; applying it to all is our reading.")
 _meta("B11", "packages", "medium", "review", "A root lockfile makes Claude Code install packages.",
-      also=[Basis("https://github.com/anthropics/claude-plugins-official/issues/7024")], conflicts=REFUSED_NOT_HELD)
-_meta("B12", "packages", "high", "remove", "A package-manager settings file names a package source.")
+      also=[Basis(SRC_VERIFIED_ISSUE, conflicts=True)], conflicts=REFUSED_NOT_HELD)
+_meta("B12", "packages", "medium", "remove", "A package-manager settings file is in the plugin.",
+      notes="The file's name decides; its content is not read for a registry or proxy setting.")
 
 # ---- credentials and disclosure
 _meta("B13", "credentials", "medium", "remove", "A file or server header holds what looks like a credential.",
       notes="Found by pattern: it can miss a secret and can flag one that is not real.")
-_meta("B14", "credentials", "medium", "edit", "The plugin reads a credential from the user's environment and sends "
+_meta("B14", "credentials", "medium", "review", "The plugin reads a credential from the user's environment and sends "
       "it.", notes="Found by pattern.")
 _meta("B15", "disclosure", "low", "edit", "Code uses the network and the README does not say so.",
       notes="Judged by a list of words in the README.")

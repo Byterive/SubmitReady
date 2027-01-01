@@ -309,7 +309,8 @@ def binaries(ctx):
                 yield found("partial-image", "%s is not a whole %s image" % (rel, ext.lstrip(".").upper()), rel)
             continue
         if not ctx.is_text(rel):
-            yield found("not-text", "%s is not text, an image or a font" % rel, rel)
+            yield found("not-text", "%s is not text, an image or a font" % rel, rel,
+                        basis=Basis(SRC_CHECKLIST, None, "medium") if ext == ".ico" else None)
 
 
 # ---------------------------------------------------------------- README and licence
@@ -512,7 +513,8 @@ def component_paths(ctx):
                 yield found("absolute:%s:%s" % (key, p), "%s path %s is absolute" % (key, p), where)
             elif not (p.startswith("./") or p == "."):
                 yield found("no-dot-slash:%s:%s" % (key, p), "%s path %s must start with ./" % (key, p), where,
-                            basis=SRC_MANIFEST)
+                            basis=Basis(SRC_MANIFEST, None, "medium" if key == "mcpServers" and p.startswith("https://")
+                                        else None))
 
 
 @rule("L22", "description, author or version not set", "warning", SRC_CHECKLIST,

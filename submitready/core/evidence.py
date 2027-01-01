@@ -21,8 +21,9 @@ LEGACY_TYPE = {"official": "official_documentation", "portal_observed": "portal_
 REVIEW_DAYS = {"policy": 30, "technical": 90, "format": 180}
 
 # source: a source's ref. type and confidence: None means the source's type and the rule's confidence.
-Basis = collections.namedtuple("Basis", "source type confidence")
-Basis.__new__.__defaults__ = (None, None)
+# conflicts: this source does not agree with the rule's result, so it is not shown as support for it.
+Basis = collections.namedtuple("Basis", "source type confidence conflicts")
+Basis.__new__.__defaults__ = (None, None, False)
 
 _BY_ID = {s.id: s for s in SOURCES}
 _BY_REF = {s.ref: s for s in SOURCES}
@@ -91,8 +92,8 @@ class Freshness:
 
 def link_dict(link, freshness):
     src = source(link.source)
-    return {"source_id": src.id, "type": kind_of(link), "url": src.url, "last_checked": src.checked,
-            "stale": freshness.stale(src)}
+    return {"source_id": src.id, "type": kind_of(link), "url": src.url, "conflicts": link.conflicts,
+            "last_checked": src.checked, "stale": freshness.stale(src)}
 
 
 FIELDS = ("category", "description", "confidence", "verified", "action", "automatic", "publisher",
@@ -124,6 +125,10 @@ def metadata_problems(rules):
                 problems.append("%s names a source that is not registered: %s" % (r.id, link.source))
             if link.type is not None and link.type not in TYPES:
                 problems.append("%s has an unknown evidence type: %s" % (r.id, link.type))
+        if bool(meta.get("conflicts")) != any(x.conflicts for x in r.links()):
+            problems.append("%s must say what conflicts and mark the source that does" % r.id)
+        if meta.get("publisher") == "not_verified" and not meta.get("verified_effect"):
+            problems.append("%s does not say what a Verified publisher gets" % r.id)
         if meta.get("conflicts") and meta.get("confidence") == "high":
             problems.append("%s has conflicting evidence, which rules out high confidence" % r.id)
         if meta.get("confidence") == "high" and all(kind_of(x) in ("community", "inferred", "unknown")

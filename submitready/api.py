@@ -177,10 +177,11 @@ def list_rules():
             "remediation": {"action": meta.get("action", "review"), "automatic": meta.get("automatic", "no")},
             "platform": first.platform if first.platform != "submitready" else "claude",
             "category": meta.get("category"), "description": meta.get("description"),
-            "publisher_level": meta.get("publisher"), "manifest_versions": meta.get("manifest_versions"),
+            "publisher_level": meta.get("publisher"),
+            "verified_publisher_effect": meta.get("verified_effect") or None, "manifest_versions": meta.get("manifest_versions"),
             "confidence": r.confidence,
             "evidence": [{"source_id": evidence.source(x.source).id, "type": evidence.kind_of(x),
-                          "url": evidence.source(x.source).url} for x in links],
+                          "url": evidence.source(x.source).url, "conflicts": x.conflicts} for x in links],
             "conflicts": meta.get("conflicts") or None, "notes": meta.get("notes") or None,
             "tests": {"passing": meta.get("passing_test"), "failing": meta.get("failing_test")}})
     return rules

@@ -59,8 +59,8 @@ Generated from submitready/core/sources.py. The rule lists are derived from the 
 | Evidence type | community |
 | Last checked | 2027-01-02 |
 | Review interval | 30 days (policy), due 2027-02-01 |
-| Rules (3) | B01, B02, B11 |
-| Notes and conflicts | Many publishers quote portal refusals that the checklist does not state. One reports that hooks of every type are refused. |
+| Rules (4) | B01, B02, B11, L28 |
+| Notes and conflicts | Publishers quote portal refusals that the checklist does not state, including that the rule on hooks covers hooks of every type. One relays a support reply saying mcp_tool hooks limits are undocumented. Others report verification refused without a registered business. |
 
 ## BR-PORTAL: Byterive's own Validate report
 

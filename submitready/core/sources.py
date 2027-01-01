@@ -28,8 +28,9 @@ SOURCES = (
     Source("CL-ISSUE-7024", CLAUDE, "https://github.com/anthropics/claude-plugins-official/issues/7024",
            "https://github.com/anthropics/claude-plugins-official/issues/7024",
            "Issue 7024: how can an organization become Verified?", "community", "policy", "2027-01-02", None,
-           "Many publishers quote portal refusals that the checklist does not state. One reports that hooks "
-           "of every type are refused."),
+           "Publishers quote portal refusals that the checklist does not state, including that the rule on "
+           "hooks covers hooks of every type. One relays a support reply saying mcp_tool hooks limits are "
+           "undocumented. Others report verification refused without a registered business."),
     Source("BR-PORTAL", CLAUDE, "developer portal Validate report", "https://claude.ai/directory/manage",
            "Byterive's own Validate report", "portal_observed", "policy", "2026-12-31", None,
            "One report, of one plugin, by an organization without Verified status. Needs the portal to "

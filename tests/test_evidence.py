@@ -8,6 +8,7 @@ import json
 import os
 import subprocess
 import sys
+import tempfile
 import unittest
 from unittest import mock
 
@@ -57,16 +58,43 @@ class MetadataTest(unittest.TestCase):
                          ["L01 has an unknown evidence type: rumour"])
 
     def test_conflicting_evidence_rules_out_high(self):
-        self.assertEqual(broken(conflicts="two pages disagree", confidence="high"),
+        against = [evidence.Basis("CL-BUILD", conflicts=True)]
+        self.assertEqual(broken(conflicts="two pages disagree", confidence="high", also=against),
                          ["L01 has conflicting evidence, which rules out high confidence"])
-        self.assertEqual(broken(conflicts="two pages disagree", confidence="medium"), [])
+        self.assertEqual(broken(conflicts="two pages disagree", confidence="medium", also=against), [])
+        for half in ({"conflicts": "two pages disagree"}, {"also": against}):
+            self.assertIn("L01 must say what conflicts and mark the source that does",
+                          broken(confidence="medium", **half))
         for r in load().values():
             if r.meta["conflicts"]:
                 self.assertNotEqual(r.confidence, "high", r.id)
 
+    def test_a_source_that_disagrees_is_not_shown_as_support(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = helpers.write_plugin(tmp, **EXAMPLES["B01"][1])
+            report = api.check(root, as_of="2027-01-02")
+        links = [f for f in report.findings if f["rule"] == "B01"][0]["evidence"]
+        self.assertEqual({x["source_id"]: x["conflicts"] for x in links}, {"CL-ISSUE-7024": False, "CL-CHECK": True})
+        listed = [r for r in api.list_rules() if r["id"] == "B01"][0]["evidence"]
+        self.assertEqual([x["conflicts"] for x in listed], [False, True])
+        md = report.render("md")
+        self.assertRegex(md, "Disagrees with the result of [A-Z0-9, ]*B01")
+
+    def test_what_a_verified_publisher_gets_is_stated_where_it_differs(self):
+        pinned = {"files": {"scripts/run.sh": "#!/bin/sh\n%s -y some-package@1.2.3\n" % helpers.NPX}}
+        differ = set()
+        with tempfile.TemporaryDirectory() as tmp:
+            for rule_id, (_, bad) in EXAMPLES.items():
+                root = helpers.write_plugin(os.path.join(tmp, rule_id), **(pinned if rule_id == "B09" else bad))
+                seen = [[f.severity for f in engine.run(root, engine.Options(v), [load()[rule_id]]).findings]
+                        for v in (False, True)]
+                if seen[0] != seen[1]:
+                    differ.add(rule_id)
+        self.assertEqual(differ, {r.id for r in load().values() if r.meta["verified_effect"]})
+
     def test_community_evidence_alone_is_never_high(self):
         r = copy.copy(load()["B01"])
-        r.meta = dict(r.meta, confidence="high", conflicts="", also=[])
+        r.meta = dict(r.meta, confidence="high", conflicts="", also=[], publisher="all")
         self.assertEqual(evidence.metadata_problems([r]), ["B01 cannot be high on this evidence alone"])
 
     def test_unknown_confidence_is_allowed_and_is_the_default_without_metadata(self):

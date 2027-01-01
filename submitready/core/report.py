@@ -72,6 +72,21 @@ def _not_checked(result):
     return rows
 
 
+def _source_lines(result):
+    """What the findings rest on, and apart from that, what disagrees with them."""
+    support, against = set(), {}
+    for f in result.findings:
+        for link in f.links():
+            ref = evidence.source(link.source).ref or "unknown"
+            if link.conflicts:
+                against.setdefault(ref, set()).add(f.rule.id)
+            else:
+                support.add(ref)
+    return (["- %s" % ref for ref in sorted(support)]
+            + ["- Disagrees with the result of %s: %s" % (", ".join(sorted(ids)), ref)
+               for ref, ids in sorted(against.items())])
+
+
 def _stale_lines(result):
     """One line for each source past its review date."""
     return ["%s, last read %s, was due %s: %s" % (s["source_id"], s["last_checked"] or "never",
@@ -145,12 +160,11 @@ def markdown(result, manifest=None, changes=None, original=None, eligibility=Fal
         lines.append("")
         lines += ["- %s" % line for line in stale]
         lines.append("")
-    sources = sorted({evidence.source(x.source).ref or "unknown" for f in result.findings for x in f.links()})
+    sources = _source_lines(result)
     if sources:
         lines.append("## Sources")
         lines.append("")
-        for s in sources:
-            lines.append("- %s" % s)
+        lines += sources
         lines.append("")
     lines.append("This is a local copy of the directory's checks. The portal's Validate button has the final word, "
                  "and the security scan after you submit is not covered.")

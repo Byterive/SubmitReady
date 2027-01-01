@@ -242,7 +242,7 @@ class AutomaticFixTest(helpers.PluginTest):
 
 
 PINNED = ["L04-9290bd744309", "L16-4864da0740da", "L28-eee50ad5e97c", "L30-979f65a569b9", "L17-926b738fd6ee"]
-PINNED_RULES = ("2027.01.02", "494f26e71f84d593")
+PINNED_RULES = ("2027.01.02", "abf13e0491c8b87b")
 
 if __name__ == "__main__":
     unittest.main()
