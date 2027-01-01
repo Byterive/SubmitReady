@@ -69,9 +69,10 @@ c0a7787 and 61b82a8:
 | e214452 | golden report tests, captured from the unchanged code |
 | 3a127d7 | Phase 1 code, tests, README, PRIVACY, CHANGELOG, skill |
 | 5a03e7d | one more test: commands in a repository's Git config do not run |
+| 67355cb | review fixes: fixed copy of an unchecked original, verdict wording, secret flags, L11 |
 | after it | these documents and the updated Phase 0 documents |
 
-## Files changed by 3a127d7
+## Code, test and user files changed after e214452
 
 | file | added | removed |
 |-|-|-|
@@ -80,24 +81,25 @@ c0a7787 and 61b82a8:
 | README.md | 55 | 7 |
 | scripts/configs.py (new) | 159 | 0 |
 | scripts/context.py (new) | 175 | 0 |
-| scripts/engine.py | 113 | 120 |
-| scripts/fixcopy.py | 28 | 8 |
+| scripts/engine.py | 127 | 120 |
+| scripts/fixcopy.py | 30 | 8 |
 | scripts/layout.py | 187 | 36 |
-| scripts/preflight.py | 72 | 25 |
-| scripts/redact.py (new) | 50 | 0 |
-| scripts/report.py | 41 | 4 |
+| scripts/preflight.py | 71 | 25 |
+| scripts/redact.py (new) | 56 | 0 |
+| scripts/report.py | 53 | 6 |
 | scripts/rules_behaviour.py | 39 | 31 |
 | scripts/rules_config.py | 8 | 5 |
 | scripts/rules_inputs.py (new) | 31 | 0 |
-| scripts/rules_layout.py | 24 | 8 |
+| scripts/rules_layout.py | 27 | 8 |
 | scripts/rules_restricted.py | 1 | 1 |
-| skills/plugin-preflight/SKILL.md | 6 | 2 |
+| skills/plugin-preflight/SKILL.md | 7 | 2 |
 | tests/test_env_files.py (new) | 105 | 0 |
 | tests/test_exit_codes.py (new) | 128 | 0 |
 | tests/test_reliability.py (new) | 211 | 0 |
-| tests/test_safety.py (new) | 136 | 0 |
+| tests/test_review_gaps.py (new) | 113 | 0 |
+| tests/test_safety.py (new) | 151 | 0 |
 
-5a03e7d adds 15 lines to `tests/test_safety.py`. e214452 adds `tests/test_golden.py` and 15 saved reports in `tests/golden/`.
+e214452 adds `tests/test_golden.py` and 15 saved reports in `tests/golden/`.
 No existing test file was edited.
 
 ## PR #12 (rule B21, a word warning)
@@ -111,14 +113,14 @@ changed. Rehearsed in a scratch clone, merging it into this branch gives:
 2. The golden reports then differ by the B21 warnings. Run the golden test once
    with `SUBMITREADY_UPDATE_GOLDEN=1` and check that only B21 lines and the
    warning counts changed.
-3. After that, 196 tests pass.
+3. After that, 204 tests run with no failures.
 
 Order to use: merge PR #12 into main first (your decision, Q36), then merge main
 into this branch and apply the three steps.
 
 ## Rollback
 
-`git revert 5a03e7d 3a127d7` undoes the code, its tests and the user documents. The
+`git revert 67355cb 5a03e7d 3a127d7` undoes the code, its tests and the user documents. The
 golden tests stay and pass on the old code. Rehearsed in a scratch clone: 149
 tests, 2 skipped, no failures. Revert the documentation commit too if these
 reports should go.

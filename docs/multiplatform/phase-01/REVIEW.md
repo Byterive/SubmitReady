@@ -10,7 +10,7 @@ updated: 2027-01-01
 
 **Repository:** Byterive/SubmitReady. **Branch:** feature/multi-platform-validation,
 local only, nothing pushed, published or merged. **Code reviewed here:** commits
-e214452, 3a127d7 and 5a03e7d. Phase 2 is not started.
+e214452, 3a127d7, 5a03e7d and 67355cb. Phase 2 is not started.
 
 ## Summary
 
@@ -18,7 +18,7 @@ e214452, 3a127d7 and 5a03e7d. Phase 2 is not started.
   (D2), unreadable files (D3), exit codes (D4), environment files (D8).
 - Two more were found and fixed: a planted `git.exe` was run (D9), and
   credentials in commands and URLs were printed in full (D10).
-- 195 tests, no failures: Windows with Python 3.11.9, 3.13.17 and 3.14.6, and
+- 202 tests, no failures: Windows with Python 3.11.9, 3.13.17 and 3.14.6, and
   Linux (WSL) with 3.14.4. Before: 148.
 - **Check first:** a credential inside `.env` used to block (exit 2) and is now a
   hold (exit 1), because the file is no longer opened. See Backward compatibility.
@@ -30,12 +30,12 @@ e214452, 3a127d7 and 5a03e7d. Phase 2 is not started.
 
 | requirement | state | evidence |
 |-|-|-|
-| record Q43-Q54 | done | DECISIONS.md and REQUIREMENTS.md (local records), docs/multiplatform/07 |
+| record Q43-Q54 | done | Approved decisions, below |
 | review PR #12; do not touch it | done | Implementation report, PR #12 |
-| standalone product, interfaces, one engine | designed, not built | docs/multiplatform/02 section 12 |
-| future CLI commands | designed, not built | docs/multiplatform/02 section 12 |
-| result contract, technical verdict apart from eligibility | designed; partly reported now | docs/multiplatform/02 section 12 |
-| 12-phase roadmap, research and decisions kept | done | docs/multiplatform/06 |
+| standalone product, interfaces, one engine | designed, not built | Architecture amendment, below |
+| future CLI commands | designed, not built | Architecture amendment, below |
+| result contract, technical verdict apart from eligibility | designed; partly reported now | Architecture amendment, below |
+| 12-phase roadmap, research and decisions kept | done | Roadmap, below |
 | D1 crashed rules | done | test_reliability.py |
 | D2 invalid referenced configuration, reported once | done | test_reliability.py; skill, command and agent paths are not looked up |
 | D3 unreadable files, kinds told apart | done, one gap | test_reliability.py; unreadable `.gitattributes` above the plugin shows as error |
@@ -58,6 +58,72 @@ e214452, 3a127d7 and 5a03e7d. Phase 2 is not started.
 | no push, publish, merge or Phase 2 | done | |
 | Q50, Q53: test B01 and B02 in Validate | **not done** | needs the portal; Q57 |
 
+
+## Approved decisions (2027-01-01)
+
+| id | decision | answer |
+|-|-|-|
+| Q43 | package SubmitReady for other platforms | D: command line only for now |
+| Q44 | order of new targets | A: OpenAI, Antigravity, Gemini CLI |
+| Q45 | exit code for a check that did not run | A: new code 4 |
+| Q46 | target when none is given | A: Claude |
+| Q47 | native validators | A: opt-in `--native` |
+| Q48 | Gemini CLI depth | A: basic, marked legacy |
+| Q49 | Claude checklist gaps | A: before new platforms |
+| Q50 | B02, local server blocks | C: keep until a dummy plugin is run through Validate |
+| Q51 | Phase 0 branch | A: keep local |
+| Q52 | Gemini app, Gemini Enterprise, Connected Apps, marketplace files | A: all out of scope |
+| Q53 | B01, command hooks block | C: keep until tested in Validate |
+| Q54 | `.env` file found by name | B: hold |
+
+## Architecture amendment
+
+SubmitReady is an independent validator for several platforms. The command line
+is the main interface, and other projects call it while they develop, build and
+release. It stays useful whether or not any marketplace lists it.
+
+```mermaid
+flowchart TB
+  E[one validation engine and rule set]
+  E --> API[Python API]
+  API --> CLI[command line]
+  API -.-> M[MCP server, optional, later]
+  CLI --> C[Claude plugin]
+  CLI -.-> O[OpenAI plugin]
+  CLI -.-> G[Antigravity plugin]
+  CLI -.-> A[GitHub Action, shell, Node.js, Go]
+```
+
+No interface holds platform rules of its own.
+
+**Commands intended** (built in later phases):
+`submitready check PATH` with `--target`, `--compatibility`, `--all-targets`,
+`--format json`, `--fix-to`, a `.zip` path; `submitready rules list`;
+`submitready version`. `preflight.py` keeps working as it does.
+
+**Requirements:** install by pip or pipx, or run portably; work from any folder;
+Windows, Linux and macOS; no prompts; JSON with a versioned schema; stable exit
+codes; no AI subscription; standard library at run time; Python 3.11 or later.
+
+**Result contract** (Phase 2 fixes the schema). "Now" is what Phase 1 reports.
+
+| field | now |
+|-|-|
+| schema version, SubmitReady version, rule-set version, target | no |
+| inspected package | `plugin` |
+| technical verdict | `verdict` |
+| publishing eligibility status | no |
+| exit code | `exit_code` |
+| total, passed, failed, not applicable, not checked, error, manual | `check_counts` |
+| finding id | `rule` (a per-finding id is not defined yet) |
+| severity, file, description, fix, source, date | `result`, `path`, `detail`, `fix`, `source`, `checked` |
+| line number | only inside some descriptions |
+| automatic fix availability, evidence type, confidence, how to revalidate | no |
+
+**Technical validation and eligibility are separate.** A technical pass says
+nothing about whether the publisher may submit or whether a marketplace will
+approve. Eligibility is reported only from stated facts, and otherwise as
+unknown. Nothing is made up to fill a field.
 
 ## Implementation report
 
@@ -122,9 +188,10 @@ c0a7787 and 61b82a8:
 | e214452 | golden report tests, captured from the unchanged code |
 | 3a127d7 | Phase 1 code, tests, README, PRIVACY, CHANGELOG, skill |
 | 5a03e7d | one more test: commands in a repository's Git config do not run |
+| 67355cb | review fixes: fixed copy of an unchecked original, verdict wording, secret flags, L11 |
 | after it | these documents and the updated Phase 0 documents |
 
-### Files changed by 3a127d7
+### Code, test and user files changed after e214452
 
 | file | added | removed |
 |-|-|-|
@@ -133,24 +200,25 @@ c0a7787 and 61b82a8:
 | README.md | 55 | 7 |
 | scripts/configs.py (new) | 159 | 0 |
 | scripts/context.py (new) | 175 | 0 |
-| scripts/engine.py | 113 | 120 |
-| scripts/fixcopy.py | 28 | 8 |
+| scripts/engine.py | 127 | 120 |
+| scripts/fixcopy.py | 30 | 8 |
 | scripts/layout.py | 187 | 36 |
-| scripts/preflight.py | 72 | 25 |
-| scripts/redact.py (new) | 50 | 0 |
-| scripts/report.py | 41 | 4 |
+| scripts/preflight.py | 71 | 25 |
+| scripts/redact.py (new) | 56 | 0 |
+| scripts/report.py | 53 | 6 |
 | scripts/rules_behaviour.py | 39 | 31 |
 | scripts/rules_config.py | 8 | 5 |
 | scripts/rules_inputs.py (new) | 31 | 0 |
-| scripts/rules_layout.py | 24 | 8 |
+| scripts/rules_layout.py | 27 | 8 |
 | scripts/rules_restricted.py | 1 | 1 |
-| skills/plugin-preflight/SKILL.md | 6 | 2 |
+| skills/plugin-preflight/SKILL.md | 7 | 2 |
 | tests/test_env_files.py (new) | 105 | 0 |
 | tests/test_exit_codes.py (new) | 128 | 0 |
 | tests/test_reliability.py (new) | 211 | 0 |
-| tests/test_safety.py (new) | 136 | 0 |
+| tests/test_review_gaps.py (new) | 113 | 0 |
+| tests/test_safety.py (new) | 151 | 0 |
 
-5a03e7d adds 15 lines to `tests/test_safety.py`. e214452 adds `tests/test_golden.py` and 15 saved reports in `tests/golden/`.
+e214452 adds `tests/test_golden.py` and 15 saved reports in `tests/golden/`.
 No existing test file was edited.
 
 ### PR #12 (rule B21, a word warning)
@@ -164,14 +232,14 @@ changed. Rehearsed in a scratch clone, merging it into this branch gives:
 2. The golden reports then differ by the B21 warnings. Run the golden test once
    with `SUBMITREADY_UPDATE_GOLDEN=1` and check that only B21 lines and the
    warning counts changed.
-3. After that, 196 tests pass.
+3. After that, 204 tests run with no failures.
 
 Order to use: merge PR #12 into main first (your decision, Q36), then merge main
 into this branch and apply the three steps.
 
 ### Rollback
 
-`git revert 5a03e7d 3a127d7` undoes the code, its tests and the user documents. The
+`git revert 67355cb 5a03e7d 3a127d7` undoes the code, its tests and the user documents. The
 golden tests stay and pass on the old code. Rehearsed in a scratch clone: 149
 tests, 2 skipped, no failures. Revert the documentation commit too if these
 reports should go.
@@ -189,14 +257,14 @@ Command: `python -m unittest discover -s tests -t .`
 | Windows 11, Python 3.11.9 | 148 | 146 | 2 | 0 |
 | Ubuntu under WSL, Python 3.14.4, Git 2.53 | 148 | 148 | 0 | 0 |
 
-### After (commit 5a03e7d)
+### After (commit 67355cb)
 
 | environment | run | passed | skipped | failed |
 |-|-|-|-|-|
-| Windows 11, Python 3.14.6 | 195 | 191 | 4 | 0 |
-| Windows 11, Python 3.13.17 | 195 | 191 | 4 | 0 |
-| Windows 11, Python 3.11.9 | 195 | 191 | 4 | 0 |
-| Ubuntu under WSL, Python 3.14.4 | 195 | 192 | 3 | 0 |
+| Windows 11, Python 3.14.6 | 202 | 198 | 4 | 0 |
+| Windows 11, Python 3.13.17 | 202 | 198 | 4 | 0 |
+| Windows 11, Python 3.11.9 | 202 | 198 | 4 | 0 |
+| Ubuntu under WSL, Python 3.14.4 | 202 | 199 | 3 | 0 |
 
 Python 3.11.9 is the signed CPython package from NuGet, unpacked into a
 temporary folder; nothing was installed. Linux runs used a fresh clone on the
@@ -215,7 +283,7 @@ Linux file system as an ordinary user.
 
 So every test ran on at least one environment.
 
-### New tests: 47
+### New tests: 54
 
 | file | tests | covers |
 |-|-|-|
@@ -224,6 +292,7 @@ So every test ran on at least one environment.
 | test_exit_codes.py | 10 | every code, every combination, JSON on failure, fixed copy |
 | test_env_files.py | 7 | names, never opened or copied, hold and warning |
 | test_safety.py | 9 | nothing executed, Git lookup and config, junctions, masking, no network import |
+| test_review_gaps.py | 7 | fixed copy of an unchecked original, verdict wording, secret flags, L11 |
 
 All fixtures are built in temporary folders; credentials in them are fake and
 assembled at run time. Before the change, the tests for the defects failed
@@ -234,6 +303,9 @@ the shell set `NoDefaultCurrentDirectoryInExePath`; the test now removes it.
 One new test was dropped while building: it expected a rule with an unknown
 result word not to stop the run, which contradicts an existing test. The
 existing behaviour was kept.
+
+The seven tests in `test_review_gaps.py` came from a second review pass. All of
+them failed against 5a03e7d before the fix in 67355cb.
 
 ### Other checks (after)
 
@@ -266,7 +338,10 @@ by full path.
 **D10, credentials printed in full (high).** B01, B03 and B05 printed hook
 commands and URLs as written, so a token or URL password appeared in the report.
 Fixed: every finding, reason and error message is masked, and text is masked
-before it is cut short.
+before it is cut short. A second review pass found that a value after a flag and
+a space (`--api-key VALUE`, which is also how a server's `args` list is printed),
+`-u user:password` and `Authorization: token VALUE` still came through. Fixed in
+67355cb.
 
 ### Requirements
 
@@ -282,6 +357,13 @@ before it is cut short.
 | safe fix copy | unchanged writer; environment files left out | copy tests |
 | Git listing runs nothing from the repository | `fsmonitor`, untracked cache and hooks disabled; `ls-files` and `rev-parse` only | a repository config with commands: plain Git runs one, the checker none |
 
+### Results that looked better than the check was
+
+Also found on the second pass and fixed in 67355cb: a fixed copy could exit 0
+although the original had a folder that could not be listed, or a Git that could
+not be used; a verdict said "Can be submitted" while checks had not run; and
+L11 passed after its Git listing failed.
+
 ### Environment files
 
 Refused in `layout.read_bytes`, by the name asked for and by the name on disk,
@@ -293,7 +375,8 @@ report formats and `--fix-to`.
 - **Names decide.** A secret in a file with an ordinary name is read like any
   text. A hard link to `.env` is not recognised.
 - **Masking works by shape and context.** A secret with no known shape, after an
-  unusual word, can still appear in a command shown by B01 or B03.
+  unusual word or flag (a short one such as `-p`), can still appear in a command
+  shown by B01 or B03.
 - **Templates are not scanned,** so a real secret in `.env.example` is not
   reported as a credential; the template itself is a warning.
 - **`--out --replace`** can replace a file in the repository outside the plugin
@@ -329,7 +412,10 @@ result is the L31 hold (exit 1). A CI job that fails only on 2 now passes it.
 | a plugin that exited 0 | can now exit 1 (environment file, unusable configuration) or 4 |
 | rule count | `rules` is 52: L31 and L32 added |
 | new JSON keys | `exit_code`, `check_counts`, `checks`, `problems`; on exit 3, an object with `error` |
-| verdict | says "Not verified" or names the checks that did not run |
+| verdict | "Not verified" when checks did not run, also beside holds; with blocks it adds how many did not run |
+| verdict for L31 and L32 holds | "SubmitReady holds N items for you to check", not "a reviewer will read it first" |
+| `--fix-to` | keeps what was not checked in the original, so the copy can't turn it into a pass |
+| L11 | not_checked when git cannot list the repository |
 | report | a "Not checked" section when something was not covered |
 | masked text | commands and URLs in findings can show `abcd...****` |
 | L25 | gives the line number instead of quoting the line |
@@ -432,7 +518,188 @@ Recommended: A.
 - Rule modules register themselves on import into one global registry.
 - The package name `submitready` on PyPI: availability unknown.
 
-## Appendix: full diff, 61b82a8 to 5a03e7d
+## Roadmap
+
+Revised when Phase 0 was approved: SubmitReady is a standalone product whose
+main interface is the command line (02-ARCHITECTURE.md
+section 12). Rollback is reverting the phase's commits unless a row says more.
+Nothing is pushed or merged without approval.
+
+```mermaid
+flowchart LR
+  P1[1 reliability] --> P2[2 CLI, API, contract] --> P3[3 metadata]
+  P3 --> P4[4 Claude]
+  P3 --> P5[5 adapters]
+  P5 --> P6[6 OpenAI]
+  P5 --> P7[7 Antigravity]
+  P5 --> P8[8 Gemini CLI]
+  P4 --> P5
+  P6 --> P9[9 compatibility]
+  P7 --> P9
+  P8 --> P9
+  P9 --> P10[10 fixes, native validators] --> P11[11 ZIP, CI] --> P12[12 release]
+```
+
+Phase 4 comes before Phase 5 because Q49 puts the Claude gaps ahead of new
+platforms.
+
+### Phase 1: reliability, security and silent passes
+
+- **State:** built, waiting for review (phase-01/REVIEW.md).
+- **Needs:** Q45, Q54.
+- **Tasks:** check statuses; D1, D2, D3, D4, D8; the security requirements;
+  golden reports.
+- **Files:** scripts/, tests/, README, PRIVACY.md, CHANGELOG.md, skill.
+- **Accept:** AC9, AC14 to AC17; old JSON keys unchanged.
+- **Test:** unit, regression, security, golden.
+- **Rollback:** revert; exit codes return to their old values.
+
+### Phase 2: standalone CLI, Python API and automation contract
+
+- **Needs:** Phase 1.
+- **Tasks:** an importable `submitready` package; `check`, `rules list` and
+  `version` commands; `preflight.py` kept as it is; installation by pip and
+  pipx; the versioned JSON schema; technical verdict separate from publishing
+  eligibility.
+- **Files:** pyproject.toml and the package (new), preflight.py, report.py,
+  README, tests.
+- **Accept:** AC21 to AC24.
+- **Test:** install into a clean environment, run from another folder, schema
+  test, golden.
+- **Rollback:** remove the package; the scripts still run alone.
+
+### Phase 3: rule metadata, evidence and sources
+
+- **Needs:** Phase 2.
+- **Tasks:** evidence type, confidence and per-rule date; sources.py; ruleset
+  version; meta-test; richer `rules list`.
+- **Files:** engine.py, sources.py (new), rule modules, report.py, tests.
+- **Accept:** AC11, AC12; findings and exit codes unchanged.
+- **Test:** golden, meta.
+- **Rollback:** revert; no behaviour depends on it.
+
+### Phase 4: Claude validation improvements
+
+- **Needs:** Phase 3. The dummy-plugin Validate run for B01 and B02 (Q50, Q53).
+- **Tasks:** lockfile rules, hook events and types, LSP commands, bun and deno
+  runs, L09 split, manual checks for names and policy. Split the two oversized
+  rule files only with approval to move code.
+- **Files:** rule modules, README, tests.
+- **Accept:** each gap in the audit is closed or listed as not checked.
+- **Test:** unit; real-world spot check on kickoff and guidebook.
+- **Rollback:** per rule module.
+
+### Phase 5: platform adapters
+
+- **Needs:** Phases 3 and 4; Q46.
+- **Tasks:** adapter base and Claude adapter; detect.py; manifests.py; move
+  front matter parsing to a shared module; `--target claude`; rules_skills.py.
+- **Files:** adapters/, detect.py, manifests.py, frontmatter.py, CLI, engine.py,
+  layout.py, rule modules, tests.
+- **Accept:** `--target claude` output equals no target; the detection table is
+  tested, ambiguous cases included; AC8.
+- **Test:** golden, unit.
+- **Rollback:** revert; no other platform exists yet.
+
+### Phase 6: OpenAI validation
+
+- **Needs:** Phase 5; re-read the OA pages; Q44.
+- **Tasks:** manifest, listing (upload and final limits), skills, size limits,
+  icons, hooks and apps, Claude-only parts, manual checks including the
+  skills-only publisher limit and local execution.
+- **Files:** adapters/openai.py, rules_openai.py, sources.py, tests, README.
+- **Accept:** every error family in OA-ERRORS is a rule or listed as not
+  checked; the eligibility notice is on every OpenAI report.
+- **Test:** unit at each limit; one hand-made upload compared if the account
+  allows, without submitting.
+- **Rollback:** remove the adapter and module.
+
+### Phase 7: Antigravity validation
+
+- **Needs:** Phase 5; re-read the AG pages.
+- **Tasks:** both manifest locations, schema checks without fetching the
+  schema, naming, marketplace fields, logo, ignored files, hooks and MCP.
+- **Files:** adapters/antigravity.py, rules_antigravity.py, sources.py, tests.
+- **Accept:** the documentation's examples pass; each documented pitfall fails.
+- **Test:** unit; compare with `agy plugin validate` once installed.
+- **Rollback:** remove the adapter and module.
+
+### Phase 8: Gemini CLI validation (legacy)
+
+- **Needs:** Phase 5; Q48.
+- **Tasks:** manifest, name and folder, TOML commands and policies, skills,
+  hooks path, settings, shutdown notice.
+- **Files:** adapters/gemini_cli.py, rules_gemini.py, tests.
+- **Accept:** labelled legacy on every report.
+- **Test:** unit.
+- **Rollback:** remove the adapter and module.
+
+### Phase 9: cross-platform compatibility
+
+- **Needs:** Phases 6 and 7; 8 if kept.
+- **Tasks:** `--all-targets`, `--compatibility`, JSON keys, combined exit code,
+  skill update.
+- **Files:** CLI, report.py, engine.py, skill, README, tests.
+- **Accept:** AC5 to AC7, AC13; ambiguous packages are never guessed.
+- **Test:** integration, compatibility.
+- **Rollback:** revert; single targets keep working.
+
+### Phase 10: safe fixes and native validators
+
+- **Needs:** Phase 9; Q47.
+- **Tasks:** shared safe fixes for new targets; `--native` runner.
+- **Files:** native.py (new), fixcopy.py, adapters, PRIVACY.md, README.
+- **Accept:** nothing external runs without the flag; the inspected folder is
+  unchanged.
+- **Test:** fake executables, timeout, huge output, security.
+- **Rollback:** remove the flag.
+
+### Phase 11: ZIP inspection and CI/CD
+
+- **Needs:** Phases 2 and 5.
+- **Tasks:** read a `.zip` with `zipfile` without extracting, with entry and
+  size limits and no path escapes; a GitHub Action and shell, Node.js and Go
+  examples that call the CLI and read its JSON.
+- **Files:** archive.py (new), context.py, layout.py, action definition, docs,
+  tests.
+- **Accept:** a ZIP gives the same findings as its folder; hostile archives are
+  refused; environment files in an archive are never decompressed.
+- **Test:** security (zip bombs, traversal, links), integration.
+- **Rollback:** remove ZIP input and the action.
+
+### Phase 12: real-world testing, packaging and release
+
+- **Needs:** all chosen phases.
+- **Tasks:** the read-only repository runs, Linux, macOS and Python 3.11 runs,
+  plugin packages per platform (Q43: command line first), docs, version.
+- **Files:** docs, manifests, README, PRIVACY.md, CHANGELOG.md.
+- **Accept:** 08-ACCEPTANCE-CRITERIA.md traced
+  with evidence.
+- **Test:** real-world, compatibility and security tests and the full suite on
+  each system.
+- **Rollback:** do not tag the release.
+
+### Superseded: the ten-phase sequence of Phase 0
+
+Replaced on 2027-01-01. Kept so that older references can be followed.
+
+| Phase 0 number | Phase 0 name | now |
+|-|-|-|
+| 1 | stop silent passes | 1 |
+| 2 | rule metadata and sources | 3 |
+| 3 | Claude gaps and conflicts | 4 |
+| 4 | adapters and targets | 5 |
+| 5 | OpenAI profile | 6 |
+| 6 | Antigravity profile | 7 |
+| 7 | Gemini CLI profile | 8 |
+| 8 | all targets and compatibility | 9 |
+| 9 | native validators and per-target fixes | 10 |
+| 10 | real-world validation and release | 12 |
+| none | new | 2 and 11 |
+
+No time estimate is given: there is no measured basis for one.
+
+## Appendix: full diff, 61b82a8 to 67355cb
 
 The 15 saved golden reports in tests/golden/ are left out.
 
@@ -481,7 +748,7 @@ index 5aa6377..8365512 100644
    in a new folder (`--fix-to`). It refuses to write inside the plugin it checks,
    over an existing file (unless you pass `--replace` for a report), or through a
 diff --git a/README.md b/README.md
-index 07a3e43..d8f0863 100644
+index 07a3e43..1d9c6bf 100644
 --- a/README.md
 +++ b/README.md
 @@ -35,34 +35,79 @@ portal. Command hooks, local servers and pinned packages are then reported as
@@ -557,8 +824,8 @@ index 07a3e43..d8f0863 100644
  
  The report masks anything that looks like a credential: it shows only the first
 -four characters and the length.
-+four characters and the length. Masking works by shape and by the word before
-+a value, so read a report before you share it.
++four characters and the length. Masking works by shape and by the word or flag
++before a value, so read a report before you share it.
  
  ## What the fixed copy changes
  
@@ -930,7 +1197,7 @@ index 0000000..bf7011f
 +            return None, self.state(rel)
 +        return self._parse(data)
 diff --git a/scripts/engine.py b/scripts/engine.py
-index f835b96..1ed3a00 100644
+index f835b96..94dd87b 100644
 --- a/scripts/engine.py
 +++ b/scripts/engine.py
 @@ -2,13 +2,20 @@
@@ -1003,7 +1270,7 @@ index f835b96..1ed3a00 100644
          return func
      return wrap
  
-@@ -86,109 +100,42 @@ class Options:
+@@ -86,109 +100,56 @@ class Options:
          self.verified = verified
  
  
@@ -1110,6 +1377,20 @@ index f835b96..1ed3a00 100644
 +    def unreadable(self):
 +        return [p for p in self.problems if p["state"] == "unreadable"]
 +
++    def carry_over(self, original, left_out=()):
++        """Keep what was not checked in the original: a copy made from it can't make that good."""
++        have = {p["path"] for p in self.unreadable()}
++        for path in [p["path"] for p in original.unreadable()] + list(left_out):
++            if path not in have:
++                have.add(path)
++                self.problems.append({"path": path, "state": "unreadable", "reason": "left out of the fixed copy"})
++        missed = {c["rule"]: c for c in original.incomplete()}
++        for check in self.checks:
++            before = missed.get(check["rule"])
++            if before and check["status"] not in INCOMPLETE:
++                check["status"] = before["status"]
++                check["reason"] = "in the original: %s" % before["reason"]
++
      def exit_code(self):
 -        """0 nothing blocks or holds, 1 a hold, 2 something blocks, stops or will be refused."""
 +        """2 something blocks, stops or will be refused; else 1 a hold; else 4 incomplete; else 0."""
@@ -1132,7 +1413,7 @@ index f835b96..1ed3a00 100644
      def as_dict(self):
          return {
              "plugin": self.root,
-@@ -196,9 +143,69 @@ class Result:
+@@ -196,9 +157,69 @@ class Result:
              "rules": self.rules_run,
              "checked": CHECKED,
              "findings": [f.as_dict() for f in self.findings],
@@ -1202,7 +1483,7 @@ index f835b96..1ed3a00 100644
  def run(root, options=None, rules=None):
      options = options or Options()
      lay = layout.read_layout(root)
-@@ -206,29 +213,22 @@ def run(root, options=None, rules=None):
+@@ -206,29 +227,22 @@ def run(root, options=None, rules=None):
      if rules is None:
          rules = REGISTRY.values()
      chosen = sorted(rules, key=lambda r: r.id)
@@ -1245,7 +1526,7 @@ index f835b96..1ed3a00 100644
  
  
  # Small helpers shared by rule modules.
-@@ -246,10 +246,3 @@ def code_parts(md):
+@@ -246,10 +260,3 @@ def code_parts(md):
      spans = re.findall(r"`([^`\n]*)`", rest)
      bang = re.findall(r"!`([^`\n]*)`", md)
      return "\n".join(blocks + spans + bang)
@@ -1257,7 +1538,7 @@ index f835b96..1ed3a00 100644
 -        return "*" * len(secret)
 -    return "%s...%s (%d characters)" % (secret[:4], "*" * 4, len(secret))
 diff --git a/scripts/fixcopy.py b/scripts/fixcopy.py
-index 65a7a68..6b9ef77 100644
+index 65a7a68..3d738cd 100644
 --- a/scripts/fixcopy.py
 +++ b/scripts/fixcopy.py
 @@ -3,6 +3,7 @@
@@ -1282,11 +1563,13 @@ index 65a7a68..6b9ef77 100644
  def plan(root):
      """Return (entries, changes, manifest) where entries maps new relative path -> (source rel, bytes or None)."""
      lay = layout.read_layout(root)
-@@ -48,7 +56,14 @@ def plan(root):
+@@ -48,7 +56,16 @@ def plan(root):
      entries = {}
      files = lay.files
      has_bin = any(f.startswith("bin/") for f in files)
 +    left = set()
++    for path, _ in lay.unreadable:
++        changes.append("left out %s; it could not be listed" % path)
      for rel in files:
 +        if layout.env_kind(rel):
 +            top = layout.env_root(rel)
@@ -1297,7 +1580,7 @@ index 65a7a68..6b9ef77 100644
          if _is_system(rel):
              changes.append("left out the system file %s" % rel)
              continue
-@@ -70,7 +85,7 @@ def plan(root):
+@@ -70,7 +87,7 @@ def plan(root):
      # .gitattributes
      for target, (src, _) in list(entries.items()):
          if target.split("/")[-1] == ".gitattributes":
@@ -1306,7 +1589,7 @@ index 65a7a68..6b9ef77 100644
              if data is None:
                  continue
              new, removed = _clean_gitattributes(data)
-@@ -85,7 +100,7 @@ def plan(root):
+@@ -85,7 +102,7 @@ def plan(root):
              for target, (src, data) in list(entries.items()):
                  if os.path.splitext(target)[1].lower() not in TEXT_EXT and target != ".claude-plugin/plugin.json":
                      continue
@@ -1315,7 +1598,7 @@ index 65a7a68..6b9ef77 100644
                  if raw is None or b"\0" in raw[:8192]:
                      continue
                  txt = raw.decode("utf-8", "replace")
-@@ -99,7 +114,7 @@ def plan(root):
+@@ -99,7 +116,7 @@ def plan(root):
      mpath = ".claude-plugin/plugin.json"
      if mpath in entries:
          src, data = entries[mpath]
@@ -1324,7 +1607,7 @@ index 65a7a68..6b9ef77 100644
          try:
              manifest = json.loads(raw.decode("utf-8")) if raw is not None else None
          except (UnicodeDecodeError, ValueError):
-@@ -118,7 +133,7 @@ def plan(root):
+@@ -118,7 +135,7 @@ def plan(root):
              for cand in candidates:
                  if cand not in entries:
                      continue
@@ -1333,7 +1616,7 @@ index 65a7a68..6b9ef77 100644
                  dims = images.size(img or b"")
                  if not (dims and dims[0] == dims[1] and images.is_complete(img)):
                      continue
-@@ -129,7 +144,7 @@ def plan(root):
+@@ -129,7 +146,7 @@ def plan(root):
                      entries[wanted] = (entries[cand][0], None)
                      changes.append("copied %s to %s" % (cand, wanted))
                      target = wanted
@@ -1342,7 +1625,7 @@ index 65a7a68..6b9ef77 100644
                      target = wanted
                  if value and value != "./" + target:
                      manifest["icon"] = "./" + target
-@@ -155,17 +170,22 @@ def plan(root):
+@@ -155,17 +172,22 @@ def plan(root):
      return entries, changes, manifest
  
  
@@ -1700,7 +1983,7 @@ index 8a729e8..4c5bdc5 100644
      fd = os.open(full, flags)
      with os.fdopen(fd, "rb") as fh:
 diff --git a/scripts/preflight.py b/scripts/preflight.py
-index 2ceec4a..619cd90 100644
+index 2ceec4a..ff7de1a 100644
 --- a/scripts/preflight.py
 +++ b/scripts/preflight.py
 @@ -6,11 +6,13 @@ Standard library only; reads the plugin and never changes it.
@@ -1797,7 +2080,7 @@ index 2ceec4a..619cd90 100644
      p.add_argument("plugin", nargs="?", default=".", help="plugin folder, or a repository that holds one plugin")
      p.add_argument("--format", choices=("md", "text", "json"), default="md")
      p.add_argument("--out", help="write the report to this file instead of printing it")
-@@ -68,38 +119,34 @@ def main(argv=None):
+@@ -68,38 +119,33 @@ def main(argv=None):
      try:
          root, note = pick_plugin(args.plugin)
      except ValueError as exc:
@@ -1824,14 +2107,13 @@ index 2ceec4a..619cd90 100644
 -        return 3
 +    result = engine.run(root, options)
 +    if args.fix_to:
++        original = result
 +        import fixcopy  # noqa: E402
 +        skipped = []
 +        changes = fixcopy.write_copy(root, args.fix_to, skipped)
 +        before = len(result.findings)
 +        result = engine.run(os.path.abspath(args.fix_to), options)
-+        # A file left out because it could not be read must not make the copy look checked.
-+        result.problems += [{"path": redact(s), "state": "unreadable", "reason": "left out of the fixed copy"}
-+                            for s in skipped]
++        result.carry_over(original, [redact(s) for s in skipped])
 +        changes.append("the fixed copy has %d finding%s left (the original had %d)" % (
 +            len(result.findings), "" if len(result.findings) == 1 else "s", before))
 +        changes = [redact(c) for c in changes]
@@ -1854,10 +2136,10 @@ index 2ceec4a..619cd90 100644
  
 diff --git a/scripts/redact.py b/scripts/redact.py
 new file mode 100644
-index 0000000..68c15c3
+index 0000000..bcb6d11
 --- /dev/null
 +++ b/scripts/redact.py
-@@ -0,0 +1,50 @@
+@@ -0,0 +1,56 @@
 +"""Keep credentials out of reports and error messages. Standard library only.
 +
 +The engine passes every finding, reason and message through redact(). A rule that
@@ -1882,6 +2164,12 @@ index 0000000..68c15c3
 +               r"([^\s\"'&$<>{}]{8,})"),
 +    re.compile(r"(?i)(\b(?:bearer|basic)\s+)([A-Za-z0-9._~+/=\-]{12,})"),
 +    re.compile(r"(://[^/\s:@\"']*:)([^/\s@\"']+)(?=@)"),
++    # A secret given after a flag with a space: --token VALUE. A following flag or variable is left alone.
++    re.compile(r"(?i)((?<![\w-])--?[\w-]*(?:token|secret|password|passwd|api[_-]?key|access[_-]?key|auth|apikey)[\w-]*"
++               r"\s+[\"']?)(?![-$\s\"'])([^\s\"'&<>{}]{4,})"),
++    re.compile(r"((?<![\w-])(?:-u|--user)\s*[\"']?[^\s:\"']+:)(?!\$)([^\s\"']{3,})"),
++    re.compile(r"(?i)(authorization\s*:\s*(?:(?:bearer|basic|token|apikey)\s+)?)(?!\$|bearer\b|basic\b|token\b|apikey\b)"
++               r"([^\s\"']{4,})"),
 +)
 +
 +
@@ -1909,18 +2197,20 @@ index 0000000..68c15c3
 +        text = pattern.sub(_hide, text)
 +    return text
 diff --git a/scripts/report.py b/scripts/report.py
-index b7d59c4..a6bda64 100644
+index b7d59c4..d5edc1c 100644
 --- a/scripts/report.py
 +++ b/scripts/report.py
-@@ -2,6 +2,7 @@
+@@ -1,7 +1,8 @@
+ """Turn a submitready result into a Markdown, plain-text or JSON report. Standard library only."""
  import json
  
- from engine import CHECKED, LABELS, SEVERITIES
+-from engine import CHECKED, LABELS, SEVERITIES
++from engine import CHECKED, LABELS, SEVERITIES, SRC_HOUSE
 +from redact import redact
  
  
  def _cell(text):
-@@ -15,26 +16,49 @@ def counts(result):
+@@ -15,26 +16,59 @@ def counts(result):
      return c
  
  
@@ -1947,10 +2237,21 @@ index b7d59c4..a6bda64 100644
      if c["refused"]:
 -        return "Not ready: the portal would let you submit, but the scan would refuse this version."
 +        return "Not ready: the portal would let you submit, but the scan would refuse this version." + also
++    if c["hold"] and missed:
++        return "Not verified: %s, so this is not a pass. There %s also %d hold%s to check." % (
++            missed, "is" if c["hold"] == 1 else "are", c["hold"], "" if c["hold"] == 1 else "s")
      if c["hold"]:
-         return "Can be submitted, but a reviewer will read it first (%d hold%s)." % (
+-        return "Can be submitted, but a reviewer will read it first (%d hold%s)." % (
 -            c["hold"], "" if c["hold"] == 1 else "s")
-+            c["hold"], "" if c["hold"] == 1 else "s") + also
++        # SubmitReady's own holds say nothing about what the directory will do.
++        own = sum(1 for f in result.findings if f.severity == "hold" and f.rule.source == SRC_HOUSE)
++        theirs = c["hold"] - own
++        if not theirs:
++            return "SubmitReady holds %d item%s for you to check before you submit." % (own, "" if own == 1 else "s")
++        text = "Can be submitted, but a reviewer will read it first (%d hold%s)." % (theirs, "" if theirs == 1 else "s")
++        if own:
++            text += " SubmitReady also holds %d item%s for you to check." % (own, "" if own == 1 else "s")
++        return text
 +    if missed:
 +        return "Not verified: %s, so this is not a pass." % missed
      return "Ready to validate in the portal: nothing blocks or holds."
@@ -1974,7 +2275,7 @@ index b7d59c4..a6bda64 100644
  
  
  def markdown(result, manifest=None, changes=None):
-@@ -56,6 +80,17 @@ def markdown(result, manifest=None, changes=None):
+@@ -56,6 +90,17 @@ def markdown(result, manifest=None, changes=None):
                  LABELS[f.severity], f.rule.id, _cell(f.rule.title), _cell(f.path or "plugin"),
                  _cell(f.detail), _cell(f.rule.fix)))
          lines.append("")
@@ -1992,7 +2293,7 @@ index b7d59c4..a6bda64 100644
      if changes:
          lines.append("## Fixed copy")
          lines.append("")
-@@ -80,6 +115,8 @@ def text(result, manifest=None, changes=None):
+@@ -80,6 +125,8 @@ def text(result, manifest=None, changes=None):
      for f in result.findings:
          lines.append("%-17s %s %-40s %s" % (LABELS[f.severity], f.rule.id, (f.path or "plugin")[:40], f.detail))
          lines.append("%17s     fix: %s" % ("", f.rule.fix))
@@ -2291,7 +2592,7 @@ index 0000000..834744f
 +        if p.report:
 +            yield "%s %s" % (p.path, p.reason), p.path
 diff --git a/scripts/rules_layout.py b/scripts/rules_layout.py
-index dac32f7..6651662 100644
+index dac32f7..9f20544 100644
 --- a/scripts/rules_layout.py
 +++ b/scripts/rules_layout.py
 @@ -86,7 +86,7 @@ def no_manifest(ctx):
@@ -2348,8 +2649,11 @@ index dac32f7..6651662 100644
      for rel in ctx.layout.submodules:
          yield "this is a Git submodule", rel
      if ctx.exists(".gitmodules"):
-@@ -217,9 +228,7 @@ def huge_files(ctx):
+@@ -215,12 +226,13 @@ def huge_files(ctx):
+       "Keep the repository under 256 MiB unpacked and under 10,000 files and folders, and under 50 MiB "
+       "as GitHub archives it. Move large or unrelated files to another repository.")
  def repo_size(ctx):
++    _needs_git(ctx)  # without git only the plugin's files are counted, not the repository
      top = ctx.layout.repo_root or ctx.root
      try:
 -        out = subprocess.run(["git"] + layout.SAFE_GIT + ["ls-files", "-z"], cwd=top, stdout=subprocess.PIPE,
@@ -2357,9 +2661,12 @@ index dac32f7..6651662 100644
 -        names = [n for n in out.decode("utf-8", "replace").split("\0") if n]
 +        names = [n for n in layout.run_git(["ls-files", "-z"], top)[0].split("\0") if n]
      except (OSError, subprocess.SubprocessError):
++        if ctx.layout.repo_root:
++            ctx.incomplete("git could not list the repository")
          names = [os.path.relpath(os.path.join(ctx.root, f), top) for f in ctx.files]
      folders = set()
-@@ -290,6 +299,8 @@ def readme(ctx):
+     total = 0
+@@ -290,6 +302,8 @@ def readme(ctx):
      if name is None:
          yield "README missing", None
          return
@@ -2368,7 +2675,7 @@ index dac32f7..6651662 100644
      text = ctx.text(name) or ""
      words = len(re.findall(r"[^\W_][\w'\-]*", strip_code(text)))
      if words < MIN_README_WORDS:
-@@ -318,6 +329,8 @@ def icon(ctx):
+@@ -318,6 +332,8 @@ def icon(ctx):
          # The directory picks up this file without an icon field.
          for rel in (".claude-plugin/icon.png", ".claude-plugin/icon.jpg"):
              if rel in ctx.files:
@@ -2377,7 +2684,7 @@ index dac32f7..6651662 100644
                  dims = images.size(ctx.data(rel) or b"")
                  if not dims:
                      yield "icon %s is not an image we can read" % rel, rel
-@@ -346,6 +359,8 @@ def icon(ctx):
+@@ -346,6 +362,8 @@ def icon(ctx):
      if rel not in (".claude-plugin/icon.png", ".claude-plugin/icon.jpg"):
          yield "icon is at %s; the portal asks for .claude-plugin/icon.png (icon.jpg for a JPEG)" % rel, rel, "note"
      data = ctx.data(rel)
@@ -2386,7 +2693,7 @@ index dac32f7..6651662 100644
      dims = images.size(data or b"")
      if not dims:
          yield "icon %s is not a PNG, JPEG, GIF or WebP image we can read" % value, rel
-@@ -522,7 +537,7 @@ def front_matter(text):
+@@ -522,7 +540,7 @@ def front_matter(text):
      except ValueError:
          raise ValueError("front matter is not closed with ---")
      data, key = {}, None
@@ -2395,7 +2702,7 @@ index dac32f7..6651662 100644
          if not line.strip() or line.lstrip().startswith("#"):
              continue
          if "\t" in line[:len(line) - len(line.lstrip())]:
-@@ -533,7 +548,8 @@ def front_matter(text):
+@@ -533,7 +551,8 @@ def front_matter(text):
              data[key] = (data[key] + "\n" + line).strip()
              continue
          if ":" not in line:
@@ -2419,7 +2726,7 @@ index d143880..10b94c6 100644
      if ctx.options.verified:
          return
 diff --git a/skills/plugin-preflight/SKILL.md b/skills/plugin-preflight/SKILL.md
-index bcece11..ec0ea8d 100644
+index bcece11..b24b03d 100644
 --- a/skills/plugin-preflight/SKILL.md
 +++ b/skills/plugin-preflight/SKILL.md
 @@ -22,11 +22,13 @@ them. The checker only reads the plugin. It never changes the original folder.
@@ -2438,10 +2745,11 @@ index bcece11..ec0ea8d 100644
  5. Offer a fixed copy only when the report has findings the copy can fix
     (system files, `.gitattributes` export or filter lines, a top-level `bin/`
     folder, a missing or misplaced icon when a square image exists, a hooks entry that
-@@ -46,6 +48,8 @@ them. The checker only reads the plugin. It never changes the original folder.
+@@ -46,6 +48,9 @@ them. The checker only reads the plugin. It never changes the original folder.
  
  - Without Verified status the portal doesn't accept scripts, programs and some other files (L28).
    That comes from a portal report, not the published checklist, and SubmitReady checks only part of it.
++- Holds from rules L31 and L32 are SubmitReady's own, not the directory's. Say so.
 +- Environment files such as `.env` are never opened. Don't open one yourself to
 +  fill the gap; ask the person to check it.
  - Credentials are masked in the report. Never print a full credential, and tell
@@ -2988,6 +3296,125 @@ index 0000000..965c814
 +        self.assertIn("docs/b.md", paths)
 +        self.assertIn("locked", paths)
 +        self.assertEqual(res.exit_code(), 4)
++
++
++if __name__ == "__main__":
++    unittest.main()
+diff --git a/tests/test_review_gaps.py b/tests/test_review_gaps.py
+new file mode 100644
+index 0000000..1335609
+--- /dev/null
++++ b/tests/test_review_gaps.py
+@@ -0,0 +1,113 @@
++"""Gaps found on review: the fixed copy, the verdict wording, masked command flags and L11."""
++import json
++import os
++import unittest
++from unittest import mock
++
++from tests import helpers
++from tests.test_report_and_cli import run_cli
++from tests.test_reliability import status
++import layout
++import report
++
++# Put together at run time so the file holds no command that looks real.
++PLAIN = "Zx9-" + "plainvalue-77"
++
++
++def unlistable(name):
++    real = os.scandir
++
++    def fake(path=".", *args):
++        if os.path.basename(str(path)) == name:
++            raise PermissionError(13, "Permission denied", str(path))
++        return real(path, *args)
++    return mock.patch("os.scandir", fake)
++
++
++class FixedCopyStaysIncompleteTest(helpers.PluginTest):
++    def fix(self, root):
++        code, out, _ = run_cli(root, "--fix-to", os.path.join(self.tmp, "fixed"), "--format", "json")
++        return code, json.loads(out)
++
++    def test_a_folder_that_could_not_be_listed(self):
++        root = self.plugin(files={"locked/a.md": "x\n"})
++        with unlistable("locked"), mock.patch.object(layout, "git_top", lambda root: None):
++            code, data = self.fix(root)
++        self.assertEqual(code, 4)
++        self.assertTrue([c for c in data["fixed_copy"] if "locked" in c])
++        self.assertIn(("locked", "unreadable"), [(p["path"], p["state"]) for p in data["problems"]])
++        self.assertTrue([c for c in data["checks"] if c["status"] == "not_checked"])
++        self.assertIn("Not verified", data["verdict"])
++
++    @unittest.skipUnless(helpers.has_git(), "needs git")
++    def test_an_original_whose_git_could_not_be_used(self):
++        root = self.plugin()
++        helpers.git_init(root)
++        with mock.patch.object(layout, "find_git", lambda avoid: None):
++            code, data = self.fix(root)
++        self.assertEqual(code, 4)
++        self.assertEqual([c["status"] for c in data["checks"] if c["rule"] == "L09"], ["not_checked"])
++
++
++class VerdictTest(helpers.PluginTest):
++    def test_holds_with_unrun_checks_are_not_called_submittable(self):
++        root = self.plugin(manifest=helpers.good_manifest(hooks="./c.json"), files={"c.json": "{"})
++        res = self.run_rules(root)
++        verdict = report.verdict(res)
++        self.assertEqual(res.exit_code(), 1)
++        self.assertTrue(verdict.startswith("Not verified"), verdict)
++        self.assertNotIn("Can be submitted", verdict)
++        self.assertIn("1 hold", verdict)
++
++    def test_our_own_holds_do_not_promise_a_reviewer(self):
++        verdict = report.verdict(self.run_rules(self.plugin(files={".env": "a=1\n"})))
++        self.assertIn("SubmitReady holds 1", verdict)
++        self.assertNotIn("reviewer", verdict)
++
++    def test_both_kinds_of_hold_are_counted_apart(self):
++        root = self.plugin(manifest=helpers.good_manifest(name="test-plugin"), files={".env": "a=1\n"})
++        verdict = report.verdict(self.run_rules(root))
++        self.assertIn("a reviewer will read it first (1 hold)", verdict)
++        self.assertIn("SubmitReady also holds 1", verdict)
++
++
++class FlagMaskingTest(helpers.PluginTest):
++    def commands(self):
++        return ["tool --token %s" % PLAIN, "tool --api-key %s" % PLAIN, "tool --password '%s'" % PLAIN,
++                "tool --client-secret %s" % PLAIN, "tool --github-token %s" % PLAIN,
++                "cu" + "rl -u admin:%s https://example.com" % PLAIN,
++                "tool -H 'Authorization: token %s'" % PLAIN]
++
++    def test_space_separated_values_are_masked_in_every_format(self):
++        for number, command in enumerate(self.commands()):
++            with self.subTest(command=command.split()[1]):
++                # $HOME makes B03 print the command as well as B01.
++                hooks = {"hooks": {"Stop": [{"hooks": [{"type": "command", "command": command + " $HOME"}]}]}}
++                servers = {"mcpServers": {"x": {"command": "node",
++                                                "args": ["--api-key", PLAIN, "$HOME"]}}}
++                root = helpers.write_plugin(os.path.join(self.tmp, str(number)), files={
++                    "hooks/hooks.json": json.dumps(hooks), ".mcp.json": json.dumps(servers)})
++                found = {f.rule.id for f in self.run_rules(root).findings}
++                self.assertLessEqual({"B01", "B03"}, found)
++                for fmt in ("md", "text", "json"):
++                    self.assertNotIn(PLAIN, run_cli(root, "--format", fmt)[1], fmt)
++
++
++class RepositorySizeTest(helpers.PluginTest):
++    @unittest.skipUnless(helpers.has_git(), "needs git")
++    def test_l11_is_not_passed_when_git_cannot_list_the_repository(self):
++        root = self.plugin()
++        helpers.git_init(root)
++        real = layout.run_git
++
++        def fail_on_listing(args, cwd):
++            if args == ["ls-files", "-z"]:
++                raise OSError("no")
++            return real(args, cwd)
++        with mock.patch.object(layout, "run_git", fail_on_listing):
++            res = self.run_rules(root)
++        self.assertEqual(status(res, "L11"), "not_checked")
 +
 +
 +if __name__ == "__main__":

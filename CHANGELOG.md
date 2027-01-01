@@ -21,6 +21,8 @@
 - Git is run by its full path, never from the folder being checked, and `GIT_*`
   variables from the caller are ignored.
 - Commands and URLs in findings are masked before they are shown.
+- A fixed copy keeps what was not checked in the original.
+- The verdict says not verified when checks did not run.
 - New JSON keys: `exit_code`, `check_counts`, `checks`, `problems`.
 - `plugin-preflight` skill.
 - Tests on dummy plugins, including shapes of five plugins the directory sent

@@ -33,7 +33,10 @@ result is the L31 hold (exit 1). A CI job that fails only on 2 now passes it.
 | a plugin that exited 0 | can now exit 1 (environment file, unusable configuration) or 4 |
 | rule count | `rules` is 52: L31 and L32 added |
 | new JSON keys | `exit_code`, `check_counts`, `checks`, `problems`; on exit 3, an object with `error` |
-| verdict | says "Not verified" or names the checks that did not run |
+| verdict | "Not verified" when checks did not run, also beside holds; with blocks it adds how many did not run |
+| verdict for L31 and L32 holds | "SubmitReady holds N items for you to check", not "a reviewer will read it first" |
+| `--fix-to` | keeps what was not checked in the original, so the copy can't turn it into a pass |
+| L11 | not_checked when git cannot list the repository |
 | report | a "Not checked" section when something was not covered |
 | masked text | commands and URLs in findings can show `abcd...****` |
 | L25 | gives the line number instead of quoting the line |

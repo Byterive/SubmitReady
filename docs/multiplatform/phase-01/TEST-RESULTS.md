@@ -19,14 +19,14 @@ Command: `python -m unittest discover -s tests -t .`
 | Windows 11, Python 3.11.9 | 148 | 146 | 2 | 0 |
 | Ubuntu under WSL, Python 3.14.4, Git 2.53 | 148 | 148 | 0 | 0 |
 
-## After (commit 5a03e7d)
+## After (commit 67355cb)
 
 | environment | run | passed | skipped | failed |
 |-|-|-|-|-|
-| Windows 11, Python 3.14.6 | 195 | 191 | 4 | 0 |
-| Windows 11, Python 3.13.17 | 195 | 191 | 4 | 0 |
-| Windows 11, Python 3.11.9 | 195 | 191 | 4 | 0 |
-| Ubuntu under WSL, Python 3.14.4 | 195 | 192 | 3 | 0 |
+| Windows 11, Python 3.14.6 | 202 | 198 | 4 | 0 |
+| Windows 11, Python 3.13.17 | 202 | 198 | 4 | 0 |
+| Windows 11, Python 3.11.9 | 202 | 198 | 4 | 0 |
+| Ubuntu under WSL, Python 3.14.4 | 202 | 199 | 3 | 0 |
 
 Python 3.11.9 is the signed CPython package from NuGet, unpacked into a
 temporary folder; nothing was installed. Linux runs used a fresh clone on the
@@ -45,7 +45,7 @@ Linux file system as an ordinary user.
 
 So every test ran on at least one environment.
 
-## New tests: 47
+## New tests: 54
 
 | file | tests | covers |
 |-|-|-|
@@ -54,6 +54,7 @@ So every test ran on at least one environment.
 | test_exit_codes.py | 10 | every code, every combination, JSON on failure, fixed copy |
 | test_env_files.py | 7 | names, never opened or copied, hold and warning |
 | test_safety.py | 9 | nothing executed, Git lookup and config, junctions, masking, no network import |
+| test_review_gaps.py | 7 | fixed copy of an unchecked original, verdict wording, secret flags, L11 |
 
 All fixtures are built in temporary folders; credentials in them are fake and
 assembled at run time. Before the change, the tests for the defects failed
@@ -64,6 +65,9 @@ the shell set `NoDefaultCurrentDirectoryInExePath`; the test now removes it.
 One new test was dropped while building: it expected a rule with an unknown
 result word not to stop the run, which contradicts an existing test. The
 existing behaviour was kept.
+
+The seven tests in `test_review_gaps.py` came from a second review pass. All of
+them failed against 5a03e7d before the fix in 67355cb.
 
 ## Other checks (after)
 
