@@ -1,8 +1,8 @@
 """Turn a submitready result into a Markdown, plain-text or JSON report. Standard library only."""
 import json
 
-from engine import CHECKED, LABELS, SEVERITIES, SRC_HOUSE
-from redact import redact
+from .engine import CHECKED, LABELS, SEVERITIES, SRC_HOUSE
+from .redact import redact
 
 
 def _cell(text):

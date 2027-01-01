@@ -7,8 +7,8 @@ import unittest
 from unittest import mock
 
 from tests import helpers
-import engine
-import layout
+from submitready.core import engine
+from submitready.core import layout
 
 WINDOWS = os.name == "nt"
 POSIX_USER = not WINDOWS and os.geteuid() != 0

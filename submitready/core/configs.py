@@ -7,7 +7,7 @@ Skills, commands, agents and other component paths are not looked at here.
 import posixpath
 import re
 
-import layout
+from . import layout
 
 MANIFEST = ".claude-plugin/plugin.json"
 KEYS = ("hooks", "mcpServers", "lspServers")

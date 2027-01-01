@@ -9,10 +9,10 @@ import posixpath
 import re
 import shlex
 
-import configs
-from engine import (SRC_CHECKLIST, SRC_HOUSE, SRC_MANIFEST, SRC_VERIFIED_ISSUE, code_parts, mask,
+from ..core import configs
+from ..core.engine import (SRC_CHECKLIST, SRC_HOUSE, SRC_MANIFEST, SRC_VERIFIED_ISSUE, code_parts, mask,
                     rule)
-from redact import SECRET_PATTERNS, redact
+from ..core.redact import SECRET_PATTERNS, redact
 
 SCRIPT_EXT = {".sh", ".bash", ".zsh", ".py", ".js", ".mjs", ".cjs", ".ts", ".rb", ".pl", ".ps1",
               ".bat", ".cmd", ".php", ".go", ".rs", ".lua"}

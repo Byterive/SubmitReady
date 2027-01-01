@@ -3,7 +3,7 @@ import subprocess
 import unittest
 
 from tests import helpers
-import layout
+from submitready.core import layout
 
 
 class LayoutTest(helpers.PluginTest):

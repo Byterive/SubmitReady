@@ -83,21 +83,22 @@ import no network modules and install nothing. The one outside program they
 run is Git, looked up by full path on your PATH and never inside the folder
 being checked.
 
-- **scripts/preflight.py:** the command line. Finds the plugin folder, runs every rule and prints or writes the report.
-- **scripts/engine.py:** the rule engine: rule ids, results, sources and the date each source was read.
-- **scripts/context.py:** reads files for the rules and records anything that could not be read.
-- **scripts/layout.py:** lists the plugin's files (with `git ls-files` in a Git checkout) and reads them without following links out of the folder.
-- **scripts/rules_layout.py:** layout, manifest, name, README, licence, icon and file rules.
-- **scripts/rules_behaviour.py:** hooks, servers, launchers, installs, credentials, network and readable-code rules.
-- **scripts/rules_restricted.py:** files the directory accepts only from Verified organizations.
-- **scripts/rules_config.py:** hook file, server environment, tool-approval, manifest field and policy text rules.
-- **scripts/rules_inputs.py:** rules for environment files and for configuration files that can't be used.
-- **scripts/configs.py:** loads the hook, MCP and LSP configuration files and says what is wrong with them.
-- **scripts/redact.py:** masks anything that looks like a credential before it reaches a report or an error message.
-- **scripts/images.py:** reads image sizes and checks that images are whole files.
-- **scripts/report.py:** writes the Markdown, text or JSON report.
-- **scripts/fixcopy.py:** writes the fixed copy to a new folder.
-- **scripts/safe_write.py:** every write goes to a temporary file and is renamed into place; it never writes inside the plugin being checked, over an input, or through a link.
+- **scripts/preflight.py:** runs the package from this folder, with nothing to install.
+- **submitready/cli.py:** the command line. Finds the plugin folder, runs every rule and prints or writes the report.
+- **submitready/core/engine.py:** the rule engine: rule ids, results, sources and the date each source was read.
+- **submitready/core/context.py:** reads files for the rules and records anything that could not be read.
+- **submitready/core/layout.py:** lists the plugin's files (with `git ls-files` in a Git checkout) and reads them without following links out of the folder.
+- **submitready/rules/layout.py:** layout, manifest, name, README, licence, icon and file rules.
+- **submitready/rules/behaviour.py:** hooks, servers, launchers, installs, credentials, network and readable-code rules.
+- **submitready/rules/restricted.py:** files the directory accepts only from Verified organizations.
+- **submitready/rules/config.py:** hook file, server environment, tool-approval, manifest field and policy text rules.
+- **submitready/rules/inputs.py:** rules for environment files and for configuration files that can't be used.
+- **submitready/core/configs.py:** loads the hook, MCP and LSP configuration files and says what is wrong with them.
+- **submitready/core/redact.py:** masks anything that looks like a credential before it reaches a report or an error message.
+- **submitready/core/images.py:** reads image sizes and checks that images are whole files.
+- **submitready/core/report.py:** writes the Markdown, text or JSON report.
+- **submitready/core/fixcopy.py:** writes the fixed copy to a new folder.
+- **submitready/core/safe_write.py:** every write goes to a temporary file and is renamed into place; it never writes inside the plugin being checked, over an input, or through a link.
 
 The report masks anything that looks like a credential: it shows only the first
 four characters and the length. Masking works by shape and by the word or flag

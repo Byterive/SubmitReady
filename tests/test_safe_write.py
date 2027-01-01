@@ -4,8 +4,8 @@ import tempfile
 import unittest
 
 from tests import helpers  # noqa: F401  (puts scripts/ on the path)
-import safe_write
-from safe_write import RefusedWrite
+from submitready.core import safe_write
+from submitready.core.safe_write import RefusedWrite
 
 
 class SafeWriteTest(unittest.TestCase):

@@ -1,7 +1,7 @@
 import unittest
 
 from tests import helpers
-import engine
+from submitready.core import engine
 
 
 def make_rule(rule_id, severity, items):

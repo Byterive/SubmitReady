@@ -1,7 +1,7 @@
 """What a rule may read, and what it could not. Standard library only."""
 import json
 
-import layout
+from . import layout
 
 
 class Context:

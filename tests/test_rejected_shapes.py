@@ -9,7 +9,7 @@ import os
 import unittest
 
 from tests import helpers
-import fixcopy
+from submitready.core import fixcopy
 
 R = helpers.PLUGIN_ROOT
 

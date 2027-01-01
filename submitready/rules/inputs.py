@@ -2,9 +2,9 @@
 
 Both are SubmitReady's own rules, not the directory's.
 """
-import configs
-import layout
-from engine import SRC_HOUSE, rule
+from ..core import configs
+from ..core import layout
+from ..core.engine import SRC_HOUSE, rule
 
 
 @rule("L31", "Environment file", "hold", SRC_HOUSE,

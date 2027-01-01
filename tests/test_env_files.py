@@ -7,7 +7,7 @@ from unittest import mock
 
 from tests import helpers
 from tests.test_report_and_cli import run_cli
-import layout
+from submitready.core import layout
 
 SECRET = "ghp_" + "Zz9" * 12  # shaped like a token, so B13 would report it if it read the file
 SECRET_NAMES = (".env", ".env.local", ".ENV", "config/prod.env", ".envrc", ".dev.vars", "sub/.env/lib/x.py",

@@ -8,9 +8,9 @@ import re
 import subprocess
 import unicodedata
 
-import images
-import layout
-from engine import (SRC_BUILD, SRC_CHECKLIST, SRC_HOUSE, SRC_MANIFEST, SRC_VALIDATE, code_parts, rule,
+from ..core import images
+from ..core import layout
+from ..core.engine import (SRC_BUILD, SRC_CHECKLIST, SRC_HOUSE, SRC_MANIFEST, SRC_VALIDATE, code_parts, rule,
                     strip_code)
 
 KIB = 1024

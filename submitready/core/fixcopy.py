@@ -15,10 +15,10 @@ import os
 import re
 import stat
 
-import images
-import layout
-import safe_write
-from rules_layout import SYSTEM_DIRS, SYSTEM_FILES
+from . import images
+from . import layout
+from . import safe_write
+from ..rules.layout import SYSTEM_DIRS, SYSTEM_FILES
 
 ICON_CANDIDATES = ("assets/icon.png", "icon.png", ".claude-plugin/icon.png", "assets/logo.png", "logo.png",
                    "images/icon.png", "assets/icon.jpg", "icon.jpg")

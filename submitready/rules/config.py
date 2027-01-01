@@ -5,9 +5,9 @@ In our own words, from the pre-submission checklist read on 2026-12-31.
 import os
 import re
 
-from engine import SRC_CHECKLIST, SRC_VALIDATE, rule
-from rules_behaviour import LOCKFILES, has_servers, mcp_servers
-from rules_layout import COMPONENT_KEYS, KNOWN_KEYS
+from ..core.engine import SRC_CHECKLIST, SRC_VALIDATE, rule
+from .behaviour import LOCKFILES, has_servers, mcp_servers
+from .layout import COMPONENT_KEYS, KNOWN_KEYS
 
 ENV_PREFIXES = ("NODE_", "NPM_CONFIG_", "BUN_", "UV_", "PYTHON")
 READ_ONLY_TOOLS = {"Read", "Grep", "Glob", "LS"}

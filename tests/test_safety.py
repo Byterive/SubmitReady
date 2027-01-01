@@ -10,8 +10,8 @@ from unittest import mock
 
 from tests import helpers
 from tests.test_report_and_cli import run_cli
-import layout
-import report
+from submitready.core import layout
+from submitready.core import report
 
 PREFLIGHT = os.path.join(helpers.SCRIPTS, "preflight.py")
 TOKEN = "ghp_" + "Qw3" * 12
@@ -41,8 +41,8 @@ class NothingRunsTest(helpers.PluginTest):
         root = self.plugin()
         helpers.git_init(root)
         shutil.copy(os.path.join(os.environ["SystemRoot"], "System32", "whoami.exe"), os.path.join(root, "git.exe"))
-        code = ("import sys; sys.path.insert(0, %r); import layout; print(layout.read_layout('.').from_git)"
-                % helpers.SCRIPTS)
+        code = ("import sys; sys.path.insert(0, %r); from submitready.core import layout; print(layout.read_layout('.').from_git)"
+                % helpers.ROOT)
         # Some shells set this variable, which hides the problem; a normal terminal does not.
         env = {k: v for k, v in os.environ.items() if k.upper() != "NODEFAULTCURRENTDIRECTORYINEXEPATH"}
         p = subprocess.run([sys.executable, "-c", code], cwd=root, capture_output=True, text=True, env=env)
@@ -85,10 +85,13 @@ class NothingRunsTest(helpers.PluginTest):
 
     def test_no_script_imports_a_network_module(self):
         banned = {"socket", "ssl", "http", "urllib", "urllib3", "ftplib", "smtplib", "requests", "httpx"}
-        for name in os.listdir(helpers.SCRIPTS):
-            if not name.endswith(".py"):
-                continue
-            with open(os.path.join(helpers.SCRIPTS, name), encoding="utf-8") as fh:
+        paths = [os.path.join(folder, name) for top in ("scripts", "submitready")
+                 for folder, _, files in os.walk(os.path.join(helpers.ROOT, top))
+                 for name in files if name.endswith(".py")]
+        self.assertGreater(len(paths), 14)
+        for path in paths:
+            name = os.path.relpath(path, helpers.ROOT)
+            with open(path, encoding="utf-8") as fh:
                 tree = ast.parse(fh.read())
             for node in ast.walk(tree):
                 names = [a.name for a in node.names] if isinstance(node, ast.Import) else \

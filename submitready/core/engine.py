@@ -13,9 +13,9 @@ import os
 import re
 import traceback
 
-import layout
-from context import Context
-from redact import mask, redact  # noqa: F401  (rules import mask from here)
+from . import layout
+from .context import Context
+from .redact import mask, redact  # noqa: F401  (rules import mask from here)
 
 CHECKED = "2026-12-31"
 
@@ -169,7 +169,8 @@ def where(exc):
     frames = traceback.extract_tb(exc.__traceback__)
     if not frames:
         return type(exc).__name__
-    return "%s at %s line %d" % (type(exc).__name__, os.path.basename(frames[-1].filename), frames[-1].lineno)
+    folder, name = os.path.split(frames[-1].filename)  # core/layout.py and rules/layout.py share a name
+    return "%s at %s/%s line %d" % (type(exc).__name__, os.path.basename(folder), name, frames[-1].lineno)
 
 
 class UnknownResult(ValueError):

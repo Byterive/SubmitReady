@@ -11,12 +11,13 @@ import zlib
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SCRIPTS = os.path.join(ROOT, "scripts")
-if SCRIPTS not in sys.path:
-    sys.path.insert(0, SCRIPTS)
+for _path in (SCRIPTS, ROOT):  # scripts/ for "import preflight"
+    if _path not in sys.path:
+        sys.path.insert(0, _path)
 sys.dont_write_bytecode = True
 
 try:
-    import engine  # noqa: E402
+    from submitready.core import engine  # noqa: E402
 except ImportError:  # the layout phase has no engine yet
     engine = None
 

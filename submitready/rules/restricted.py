@@ -8,8 +8,8 @@ the parts it doesn't check.
 import os
 import re
 
-import images
-from engine import SRC_VALIDATE, rule
+from ..core import images
+from ..core.engine import SRC_VALIDATE, rule
 
 KIB = 1024
 MAX_NON_IMAGE = 500 * KIB

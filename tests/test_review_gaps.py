@@ -7,8 +7,8 @@ from unittest import mock
 from tests import helpers
 from tests.test_report_and_cli import run_cli
 from tests.test_reliability import status
-import layout
-import report
+from submitready.core import layout
+from submitready.core import report
 
 # Put together at run time so the file holds no command that looks real.
 PLAIN = "Zx9-" + "plainvalue-77"

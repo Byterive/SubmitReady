@@ -10,7 +10,7 @@ import re
 import stat
 import subprocess
 
-import safe_write
+from . import safe_write
 
 MANIFEST = os.path.join(".claude-plugin", "plugin.json")
 SKIP_DIRS = {".git"}

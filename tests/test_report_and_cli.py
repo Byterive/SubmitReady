@@ -5,9 +5,9 @@ import unittest
 from contextlib import redirect_stderr, redirect_stdout
 
 from tests import helpers
-import engine
+from submitready.core import engine
 import preflight
-import report
+from submitready.core import report
 
 FAKE_SLACK = "xo" + "xb-" + "123456789012-abcdefghijkl"
 

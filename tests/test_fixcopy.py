@@ -3,8 +3,8 @@ import os
 import unittest
 
 from tests import helpers
-import fixcopy
-import safe_write
+from submitready.core import fixcopy
+from submitready.core import safe_write
 
 
 class FixCopyTest(helpers.PluginTest):
