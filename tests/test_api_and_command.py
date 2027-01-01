@@ -119,6 +119,15 @@ class HostileValueTest(helpers.PluginTest):
         p = subprocess.run([sys.executable, WRAPPER, root, "--format", "json"], capture_output=True, timeout=60)
         self.assertEqual(p.returncode, 2, p.stderr)
         json.loads(p.stdout.decode("utf-8"))
+        for number, fmt in enumerate(("md", "text", "json")):
+            with self.subTest(fmt=fmt):
+                out = os.path.join(self.tmp, "report%d" % number)
+                for more in ([], ["--out", out]):
+                    p = subprocess.run([sys.executable, WRAPPER, root, "--format", fmt] + more, capture_output=True,
+                                       timeout=60)
+                    self.assertEqual(p.returncode, 2, p.stderr)
+                with open(out, encoding="utf-8") as fh:
+                    self.assertIn("http://a?", fh.read())
 
 
 class CommandTest(helpers.PluginTest):

@@ -635,7 +635,7 @@ def readme_disclosure(ctx):
     if missing:
         shown = ", ".join(missing[:5]) + (" and %d more" % (len(missing) - 5) if len(missing) > 5 else "")
         yield "README does not name %d script%s: %s (%s)" % (
-            len(missing), "" if len(missing) == 1 else "s", shown, SRC_HOUSE), missing[0]
+            len(missing), "" if len(missing) == 1 else "s", shown, SRC_HOUSE), missing[0], None, None, None, SRC_HOUSE
     if hook_entries(ctx) and not re.search(r"(?i)\bhooks?\b", readme):
         yield "the plugin has hooks and the README does not mention them", "hooks/hooks.json"
     for src, name, cfg in mcp_servers(ctx):

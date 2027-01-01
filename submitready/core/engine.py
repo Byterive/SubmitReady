@@ -69,23 +69,26 @@ class Rule:
 
 
 class Finding:
-    def __init__(self, rule, severity, path, detail, line=None, key=None):
+    def __init__(self, rule, severity, path, detail, line=None, key=None, basis=None):
         self.rule = rule
         self.severity = severity
         self.path = path
         self.detail = detail
         self.line = line  # only when the rule knows it
         self.key = key  # what tells this finding apart, when the detail's wording can vary
+        # Where this one finding comes from, when it is not the rule's source: a SubmitReady opinion
+        # inside a rule from the documentation must not be reported as the documentation's.
+        self.basis = basis or rule.source
         self.id = None
 
     def as_dict(self):
-        evidence = EVIDENCE.get(self.rule.source, "unknown")
+        evidence = EVIDENCE.get(self.basis, "unknown")
         return {
             "id": self.id,
             "severity": self.severity,
             "line": self.line,
             "evidence_type": evidence,
-            "official_source": self.rule.source if evidence == "official_documentation" else None,
+            "official_source": self.basis if evidence == "official_documentation" else None,
             "confidence": None,  # no rule states one yet
             "remediation": {"action": contract.action(self.rule.id), "automatic": AUTOMATIC.get(self.rule.id, "no")},
             "rule": self.rule.id,
@@ -214,7 +217,8 @@ def _finding(r, item):
         raise UnknownResult("rule %s gave unknown result %r" % (r.id, severity))
     line = item[3] if len(item) > 3 else None
     key = item[4] if len(item) > 4 else None
-    return Finding(r, severity, redact(path), redact(str(detail)), line, key)
+    basis = item[5] if len(item) > 5 else None
+    return Finding(r, severity, redact(path), redact(str(detail)), line, key, basis)
 
 
 def _run_rule(ctx, r):
@@ -236,7 +240,8 @@ def _run_rule(ctx, r):
     except Exception as exc:  # a rule that trips on an odd plugin must not hide the other findings
         crashed = where(exc)
         found.append(Finding(r, "warning", None,
-                             "this rule could not finish (%s); check this part by hand" % crashed, key="crashed"))
+                             "this rule could not finish (%s); check this part by hand" % crashed, key="crashed",
+                             basis=SRC_HOUSE))
     reasons = ctx.end()
     if crashed:
         return found, "error", crashed

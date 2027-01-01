@@ -40,8 +40,9 @@ def problems(value, schema, root, at="$"):
         out.append("%s: %r is too small" % (at, value))
     if isinstance(value, dict) and "properties" in schema:
         out += ["%s: no %s" % (at, k) for k in schema.get("required", ()) if k not in value]
-        if schema.get("additionalProperties") is False:
-            out += ["%s: %s is not in the schema" % (at, k) for k in value if k not in schema["properties"]]
+        # Stricter than the shipped schema, which lets a reader of 1.0 accept a later 1.x report:
+        # a new key must still be added to it here.
+        out += ["%s: %s is not in the schema" % (at, k) for k in value if k not in schema["properties"]]
         for key, sub in schema["properties"].items():
             if key in value:
                 out += problems(value[key], sub, root, at + "." + key)
@@ -108,6 +109,38 @@ class SchemaTest(helpers.PluginTest):
     def test_the_package_version_matches_the_plugin(self):
         with open(os.path.join(helpers.ROOT, ".claude-plugin", "plugin.json"), encoding="utf-8") as fh:
             self.assertEqual(json.load(fh)["version"], __version__)
+
+
+class EvidenceTest(helpers.PluginTest):
+    """SubmitReady's own opinions must not be labelled as the directory's documentation."""
+
+    def test_house_findings_have_no_official_source(self):
+        manifest = helpers.good_manifest()
+        del manifest["icon"]
+        no_icon = helpers.write_plugin(os.path.join(self.tmp, "a"), manifest=manifest, icon=False,
+                                       files={"scripts/run.py": "print(1)\n"})
+        wide = helpers.write_plugin(os.path.join(self.tmp, "b"), files={"assets/icon.png": helpers.png(64, 32)})
+        svg = helpers.write_plugin(os.path.join(self.tmp, "c"), manifest=helpers.good_manifest(icon="./assets/i.svg"),
+                                   files={"assets/i.svg": "<svg/>"})
+        seen = []
+        for root in (no_icon, wide, svg):
+            for f in self.run_rules(root).findings:
+                d = f.as_dict()
+                if "house rule" in d["detail"] or "Byterive" in d["detail"] or "SVG" in d["detail"]:
+                    seen.append((d["rule"], d["evidence_type"], d["official_source"]))
+        self.assertEqual(sorted(seen), [("B17", "submitready_rule", None)] + [("L17", "submitready_rule", None)] * 3)
+
+    def test_a_crashed_rule_is_not_official(self):
+        def boom(ctx):
+            raise RuntimeError("no")
+        rule = engine.Rule("L99", "x", "block", engine.SRC_CHECKLIST, "x", boom)
+        res = engine.run(self.plugin(), rules=[rule])
+        d = res.findings[0].as_dict()
+        self.assertEqual((d["evidence_type"], d["official_source"]), ("submitready_rule", None))
+
+    def test_the_shipped_schema_accepts_a_later_minor_version(self):
+        with open(SCHEMA, encoding="utf-8") as fh:
+            self.assertNotIn('"additionalProperties": false', fh.read())
 
 
 class FindingIdTest(helpers.PluginTest):

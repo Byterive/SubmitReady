@@ -16,7 +16,9 @@ The plugins are in `_livetest/validate-dummies/` on the development machine (ign
 
 1. Copy the folder out of SubmitReady (PowerShell):
 
-       Copy-Item -Recurse F:\Claude_plugins\SubmitReady\_livetest\validate-dummies F:\portal-probe
+       robocopy F:\Claude_plugins\SubmitReady\_livetest\validate-dummies F:\portal-probe /E /XF INDEX.md
+
+   This leaves out the INDEX.md files that the local indexer writes into every folder; they are not part of the probes. robocopy exits with 1 when it has copied files.
 
 2. Put it in a new **private** repository:
 

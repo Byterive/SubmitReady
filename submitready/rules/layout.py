@@ -355,10 +355,11 @@ def icon(ctx):
                 if not dims:
                     yield "icon %s is not an image we can read" % rel, rel
                 elif dims[0] != dims[1]:
-                    yield "icon is %d by %d pixels; make it square (%s)" % (dims[0], dims[1], SRC_HOUSE), rel
+                    yield ("icon is %d by %d pixels; make it square (%s)" % (dims[0], dims[1], SRC_HOUSE), rel,
+                           None, None, None, SRC_HOUSE)
                 return
-        yield "plugin.json has no icon, so the listing has none; earlier Byterive submissions were sent back for this", \
-            ".claude-plugin/plugin.json"
+        yield ("plugin.json has no icon, so the listing has none; earlier Byterive submissions were sent back for this",
+               ".claude-plugin/plugin.json", None, None, None, SRC_HOUSE)
         return
     if not isinstance(value, str):
         yield "icon must be a path string", ".claude-plugin/plugin.json", "block"
@@ -374,10 +375,11 @@ def icon(ctx):
         yield "icon %s is not in the plugin folder" % value, ".claude-plugin/plugin.json", "block"
         return
     if _ext(rel) == ".svg":
-        yield "icon is an SVG; a square PNG shows the same everywhere", rel, "note"
+        yield "icon is an SVG; a square PNG shows the same everywhere", rel, "note", None, None, SRC_HOUSE
         return
     if rel not in (".claude-plugin/icon.png", ".claude-plugin/icon.jpg"):
-        yield "icon is at %s; the portal asks for .claude-plugin/icon.png (icon.jpg for a JPEG)" % rel, rel, "note"
+        yield ("icon is at %s; the portal asks for .claude-plugin/icon.png (icon.jpg for a JPEG)" % rel, rel, "note",
+               None, None, SRC_VALIDATE)
     data = ctx.data(rel)
     if data is None and ctx.state(rel) == "unreadable":
         return
@@ -385,7 +387,8 @@ def icon(ctx):
     if not dims:
         yield "icon %s is not a PNG, JPEG, GIF or WebP image we can read" % value, rel
     elif dims[0] != dims[1]:
-        yield "icon is %d by %d pixels; make it square (%s)" % (dims[0], dims[1], SRC_HOUSE), rel
+        yield ("icon is %d by %d pixels; make it square (%s)" % (dims[0], dims[1], SRC_HOUSE), rel,
+               None, None, None, SRC_HOUSE)
 
 
 @rule("L18", "Plugin name", "block", SRC_CHECKLIST,

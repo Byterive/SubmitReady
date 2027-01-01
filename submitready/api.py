@@ -76,7 +76,9 @@ class Report:
             extra["original"] = self.original
         if eligibility and fmt != "json":
             extra["eligibility"] = True
-        return reports.FORMATS[fmt](self._result, self._manifest, self._changes, **extra)
+        text = reports.FORMATS[fmt](self._result, self._manifest, self._changes, **extra)
+        # A plugin can hold half of a surrogate pair, which no UTF-8 file or console takes.
+        return text.encode("utf-8", "replace").decode("utf-8")
 
 
 def _pick_plugin(path, notes):
