@@ -7,10 +7,11 @@ Date: 2027-01-02. Branch feature/multi-platform-validation.
 | Commit | What |
 | - | - |
 | a56592b, 34546dc | Phase 2 correction. Pushed; GitHub CI run 53188297463 passed (Python 3.11 and 3.13, 272 tests). |
-| 8bb0ce7 | Phase 3: evidence, sources, freshness, keys, metadata, schema 1.1, tests. Not pushed. |
+| 8bb0ce7 | Phase 3: evidence, sources, freshness, keys, metadata, schema 1.1, tests. |
 | 0893b05 | Saved-report test gets a fixed date. |
 | 5e90070 | Reports. |
-| 3bc45cb | Corrections from a second pass: disagreeing sources marked, ratings and publisher levels fixed, rest of the evidence read. None of 8bb0ce7 onward is pushed. |
+| 3bc45cb | Corrections from a second pass: disagreeing sources marked, ratings and publisher levels fixed, rest of the evidence read. |
+| 4532cf6 | Reports brought up to date. Pushed with 8bb0ce7 onward on 2027-01-02; CI run 53192017938 passed. |
 
 ## Done
 

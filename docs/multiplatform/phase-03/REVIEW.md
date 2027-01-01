@@ -1,6 +1,6 @@
 # Phase 3 review
 
-For an independent reviewer without access to the repository. Written 2027-01-02 at 3bc45cb, branch feature/multi-platform-validation.
+For an independent reviewer without access to the repository. Written 2027-01-02 at 4532cf6, branch feature/multi-platform-validation.
 
 ## Requirement trace
 
@@ -9,7 +9,7 @@ For an independent reviewer without access to the repository. Written 2027-01-02
 | Phase 2 correction: --out protects both folders, six kinds of test | done | a56592b; tests/test_output_and_paths.py |
 | Remaining issues: ignored folders, command types, masked paths, odd bytes | done | a56592b; same tests |
 | Suite, push, CI; no merge | done | 34546dc; CI run 53188297463 passed |
-| Documents preserved | done | on the pushed branch; Phase 3 documents are local until pushed |
+| Documents preserved | done | on the pushed branch; also a local branch records/multiplatform-docs |
 | 1 Confidence enumeration with criteria | done | EVIDENCE-POLICY.md; test_evidence.MetadataTest |
 | 2 Evidence types, several per rule, per-finding override | done | core/evidence.py; RULE-METADATA.md |
 | 3 Source registry with nine fields; offline | done | core/sources.py; SOURCE-REGISTRY.md; test_evidence.SourceTest. Platform list holds only Claude and SubmitReady so far |
@@ -33,10 +33,11 @@ Date: 2027-01-02. Branch feature/multi-platform-validation.
 | Commit | What |
 | - | - |
 | a56592b, 34546dc | Phase 2 correction. Pushed; GitHub CI run 53188297463 passed (Python 3.11 and 3.13, 272 tests). |
-| 8bb0ce7 | Phase 3: evidence, sources, freshness, keys, metadata, schema 1.1, tests. Not pushed. |
+| 8bb0ce7 | Phase 3: evidence, sources, freshness, keys, metadata, schema 1.1, tests. |
 | 0893b05 | Saved-report test gets a fixed date. |
 | 5e90070 | Reports. |
-| 3bc45cb | Corrections from a second pass: disagreeing sources marked, ratings and publisher levels fixed, rest of the evidence read. None of 8bb0ce7 onward is pushed. |
+| 3bc45cb | Corrections from a second pass: disagreeing sources marked, ratings and publisher levels fixed, rest of the evidence read. |
+| 4532cf6 | Reports brought up to date. Pushed with 8bb0ce7 onward on 2027-01-02; CI run 53192017938 passed. |
 
 ### Done
 
@@ -110,7 +111,9 @@ New tests: tests/test_rule_examples.py (106) and tests/test_evidence.py (30), pl
 
 Changed tests: the pinned ids and ruleset digest (expected), the saved reports (only the per-finding `checked` date and added source lines), and one test of the removed tables, replaced by metadata tests.
 
-Not run: macOS; GitHub CI for the Phase 3 commits (not pushed); the Linux install lifecycle; the skill in a live Claude session (its file and the script it calls by name are unchanged); the developer portal.
+GitHub CI run 53192017938 on 4532cf6 (pushed on 2027-01-02 after approval): passed, 410 tests on Linux with Python 3.11 and 3.13, 3 skipped each, self-check ready.
+
+Not run: macOS; the Linux install lifecycle; the skill in a live Claude session (its file and the script it calls by name are unchanged); the developer portal.
 
 ---
 
@@ -499,7 +502,7 @@ The fix text of each rule is in `rules list`; it is not repeated here.
 
 ---
 
-## Code diff, 34546dc..3bc45cb
+## Code diff, 34546dc..4532cf6
 
 Left out: the frozen 1.0 schema copy and the saved reports.
 

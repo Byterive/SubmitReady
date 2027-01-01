@@ -26,4 +26,6 @@ New tests: tests/test_rule_examples.py (106) and tests/test_evidence.py (30), pl
 
 Changed tests: the pinned ids and ruleset digest (expected), the saved reports (only the per-finding `checked` date and added source lines), and one test of the removed tables, replaced by metadata tests.
 
-Not run: macOS; GitHub CI for the Phase 3 commits (not pushed); the Linux install lifecycle; the skill in a live Claude session (its file and the script it calls by name are unchanged); the developer portal.
+GitHub CI run 53192017938 on 4532cf6 (pushed on 2027-01-02 after approval): passed, 410 tests on Linux with Python 3.11 and 3.13, 3 skipped each, self-check ready.
+
+Not run: macOS; the Linux install lifecycle; the skill in a live Claude session (its file and the script it calls by name are unchanged); the developer portal.
