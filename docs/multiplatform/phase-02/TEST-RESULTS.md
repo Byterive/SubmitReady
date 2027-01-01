@@ -1,6 +1,6 @@
 # Phase 2 test results
 
-Run on 2027-01-02 against commit 3363ab2.
+Run on 2027-01-02 against commit 46b2cf4, the last code commit. The install lifecycle, clean-copy plugin, live skill and schema checks below were all repeated on it.
 
 | environment | tests | result |
 |-|-|-|

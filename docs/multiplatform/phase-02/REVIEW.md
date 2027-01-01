@@ -52,9 +52,13 @@ The move was one commit (4d1e496) with no behaviour change: the golden reports s
 | cb53f7b | API, command, single-file build |
 | f0a5820 | examples; README names the new files |
 | 3363ab2 | mask package name and notes; lone surrogates in ids |
-| the next one | these documents |
+| 62bff88, 0652af8 | these documents |
+| 46b2cf4 | house findings labelled as SubmitReady's own; shipped schema accepts later 1.x; lone surrogates printed, not fatal |
+| after it | documents updated |
 
-cb53f7b was committed with one failing test (the self-check wanted the new script named in the README); f0a5820 fixes it. Every other commit passed.
+cb53f7b was committed with one failing test (the self-check wanted the new script named in the README); f0a5820 fixes it. Every other code commit passed.
+
+46b2cf4 fixes three defects found in review before handover: findings that are SubmitReady's own opinion (B17 script list, three L17 messages, a crashed rule) carried an official documentation link; the schema would have rejected a 1.1 report; and half a surrogate pair in a manifest URL ended Markdown, text and `--out` with exit 3.
 
 ### Requirement trace
 
@@ -97,13 +101,13 @@ cb53f7b was committed with one failing test (the self-check wanted the new scrip
 
 ### Files
 
-`git diff -M 6afd5a5 3363ab2`: 50 files, +2361 -250. The list is in the end of this file.
+`git diff -M 6afd5a5 46b2cf4` without docs/: 50 files, +2227 -257. The list is in the end of this file.
 
 ### Rollback
 
-    git revert --no-edit 3363ab2 f0a5820 cb53f7b 50c1223 5fd9e61 4d1e496
+    git revert --no-edit 46b2cf4 3363ab2 f0a5820 cb53f7b 50c1223 5fd9e61 4d1e496
 
-Rehearsed in a scratch clone: no conflicts, 204 tests pass, and only VALIDATE-DUMMIES.md remains. To undo the merge of main as well: `git revert -m 1 6afd5a5`.
+Rehearsed in a scratch clone: no conflicts, 204 tests pass. Of the documents, only VALIDATE-DUMMIES.md and what the later document commits added remain. To undo the merge of main as well: `git revert -m 1 6afd5a5`.
 
 ## Backward compatibility
 
@@ -163,7 +167,7 @@ macOS; Linux on 3.11 and 3.13; pipx on Linux; the Node.js example on Linux; CI f
 
 ## Phase 2 test results
 
-Run on 2027-01-02 against commit 3363ab2.
+Run on 2027-01-02 against commit 46b2cf4, the last code commit. The install lifecycle, clean-copy plugin, live skill and schema checks below were all repeated on it.
 
 | environment | tests | result |
 |-|-|-|
@@ -338,7 +342,7 @@ The schema is `submitready/schema/report.schema.json`. It has two shapes: a repo
 | tool_version | SubmitReady is released |
 | ruleset_version | a rule is added or removed, or its severity, source or date changes; a test pins this |
 
-The schema forbids unknown keys, so a test fails when a key is added without updating it. A reader should ignore keys it does not know.
+The schema allows keys it does not list, so a reader holding 1.0 accepts a later 1.x report; ignore keys you don't know. The contract test is stricter and fails when a key is added without updating the schema.
 
 ### Report
 
@@ -373,13 +377,17 @@ With `--fix-to`, the top-level verdict, exit code and findings are the copy's; `
 | automatic fix | remediation {action, automatic} | action: add, edit, remove, move, rename, replace, review. automatic: yes, conditional, no |
 | evidence type | evidence_type | official_documentation, portal_observed, community_report, submitready_rule, unknown |
 | official source | official_source | null unless the source is official documentation |
-| source | source | |
+| source | source | the rule's page; a finding that is SubmitReady's own opinion inside that rule has evidence_type submitready_rule and no official_source |
 | last verified | checked | the date the source was read |
 | confidence | confidence | always null: no rule states one yet |
 
+### Revalidation
+
+`revalidate.command` uses the installed `submitready` command. Without an install, as in the Claude plugin, replace `submitready check` with `python scripts/preflight.py`.
+
 ### Ids
 
-`<rule>-<12 hex>`, with `-2`, `-3` for repeats. The same plugin gives the same ids in any folder, on Windows and Linux, and inside or outside Git. An id changes when the file is renamed or the thing found changes, not when lines move. For rules without their own key, rewording the message in a new release changes the id; `ruleset_version` does not track wording.
+`<rule>-<12 hex>`, with `-2`, `-3` for repeats. The same plugin gives the same ids in any folder, on Windows and Linux, and inside or outside Git. An id changes when the file is renamed or the thing found changes, not when lines move. A finding that lists several files (L28, B17) gets a new id when another file joins the list. For rules without their own key, rewording the message in a new release changes the id; `ruleset_version` does not track wording.
 
 ### Error
 
@@ -487,7 +495,9 @@ The plugins are in `_livetest/validate-dummies/` on the development machine (ign
 
 1. Copy the folder out of SubmitReady (PowerShell):
 
-       Copy-Item -Recurse F:\Claude_plugins\SubmitReady\_livetest\validate-dummies F:\portal-probe
+       robocopy F:\Claude_plugins\SubmitReady\_livetest\validate-dummies F:\portal-probe /E /XF INDEX.md
+
+   This leaves out the INDEX.md files that the local indexer writes into every folder; they are not part of the probes. robocopy exits with 1 when it has copied files.
 
 2. Put it in a new **private** repository:
 
@@ -660,62 +670,75 @@ The LICENSE and skills/release-notes/SKILL.md files of the two other folders are
 ## Changed files
 
 ~~~~~~
- .gitignore                                                     |   3 +
- README.md                                                      |  35 +--
- docs/multiplatform/phase-02/VALIDATE-DUMMIES.md                | 187 +++++++++++++++
- examples/check_plugin.js                                       |  25 ++
- examples/check_plugin.py                                       |  19 ++
- examples/check_plugin.sh                                       |  21 ++
- examples/fix_loop.py                                           |  92 ++++++++
- pyproject.toml                                                 |  29 +++
- scripts/build_pyz.py                                           |  43 ++++
- scripts/preflight.py                                           | 147 +-----------
- submitready/__init__.py                                        |  18 ++
- submitready/__main__.py                                        |  21 ++
- submitready/api.py                                             | 158 +++++++++++++
- submitready/cli.py                                             | 162 +++++++++++++
- submitready/core/__init__.py                                   |   1 +
- {scripts => submitready/core}/configs.py                       |  50 +++-
- {scripts => submitready/core}/context.py                       |   2 +-
- submitready/core/contract.py                                   | 100 ++++++++
- {scripts => submitready/core}/engine.py                        |  47 +++-
- {scripts => submitready/core}/fixcopy.py                       |   8 +-
- {scripts => submitready/core}/images.py                        |   0
- {scripts => submitready/core}/layout.py                        |   2 +-
- {scripts => submitready/core}/redact.py                        |   0
- {scripts => submitready/core}/report.py                        |  47 +++-
- {scripts => submitready/core}/safe_write.py                    |   0
- submitready/rules/__init__.py                                  |  12 +
- scripts/rules_behaviour.py => submitready/rules/behaviour.py   |  37 +--
- scripts/rules_config.py => submitready/rules/config.py         |  10 +-
- scripts/rules_inputs.py => submitready/rules/inputs.py         |   8 +-
- scripts/rules_layout.py => submitready/rules/layout.py         |  45 ++--
- scripts/rules_restricted.py => submitready/rules/restricted.py |   4 +-
- submitready/schema/__init__.py                                 |   1 +
- submitready/schema/report.schema.json                          | 611 +++++++++++++++++++++++++++++++++++++++++++++++++
- tests/helpers.py                                               |   7 +-
- tests/test_api_and_command.py                                  | 221 ++++++++++++++++++
- tests/test_contract.py                                         | 194 ++++++++++++++++
- tests/test_engine.py                                           |   2 +-
- tests/test_env_files.py                                        |   2 +-
- tests/test_examples.py                                         |  51 +++++
- tests/test_exit_codes.py                                       |   4 +-
- tests/test_fixcopy.py                                          |   4 +-
- tests/test_golden.py                                           |   3 +
- tests/test_layout.py                                           |   2 +-
- tests/test_malformed_fields.py                                 | 134 +++++++++++
- tests/test_rejected_shapes.py                                  |   2 +-
- tests/test_reliability.py                                      |   9 +-
- tests/test_report_and_cli.py                                   |   4 +-
- tests/test_review_gaps.py                                      |   4 +-
- tests/test_safe_write.py                                       |   4 +-
- tests/test_safety.py                                           |  19 +-
- 50 files changed, 2361 insertions(+), 250 deletions(-)
+ .gitignore                                                     |    3 +
+ CHANGELOG.md                                                   |    8 +
+ README.md                                                      |   35 +-
+ docs/multiplatform/06-IMPLEMENTATION-ROADMAP.md                |    2 +
+ docs/multiplatform/08-ACCEPTANCE-CRITERIA.md                   |    3 +
+ docs/multiplatform/phase-02/BACKWARD-COMPATIBILITY.md          |   25 +
+ docs/multiplatform/phase-02/CLI-REFERENCE.md                   |   58 +
+ docs/multiplatform/phase-02/IMPLEMENTATION-REPORT.md           |   99 ++
+ docs/multiplatform/phase-02/INTEGRATION-GUIDE.md               |   53 +
+ docs/multiplatform/phase-02/JSON-CONTRACT.md                   |   64 +
+ docs/multiplatform/phase-02/PHASE-03-HANDOFF.md                |   27 +
+ docs/multiplatform/phase-02/PYTHON-API.md                      |   42 +
+ docs/multiplatform/phase-02/REMAINING-ISSUES.md                |   29 +
+ docs/multiplatform/phase-02/REVIEW.md                          | 3879 ++++++++++++++++++++++++++++++++++++++++++++++++
+ docs/multiplatform/phase-02/TEST-RESULTS.md                    |   62 +
+ docs/multiplatform/phase-02/VALIDATE-DUMMIES.md                |  189 +++
+ examples/check_plugin.js                                       |   25 +
+ examples/check_plugin.py                                       |   19 +
+ examples/check_plugin.sh                                       |   21 +
+ examples/fix_loop.py                                           |   92 ++
+ pyproject.toml                                                 |   29 +
+ scripts/build_pyz.py                                           |   43 +
+ scripts/preflight.py                                           |  147 +-
+ submitready/__init__.py                                        |   18 +
+ submitready/__main__.py                                        |   21 +
+ submitready/api.py                                             |  160 ++
+ submitready/cli.py                                             |  162 ++
+ submitready/core/__init__.py                                   |    1 +
+ {scripts => submitready/core}/configs.py                       |   50 +-
+ {scripts => submitready/core}/context.py                       |    2 +-
+ submitready/core/contract.py                                   |  100 ++
+ {scripts => submitready/core}/engine.py                        |   52 +-
+ {scripts => submitready/core}/fixcopy.py                       |    8 +-
+ {scripts => submitready/core}/images.py                        |    0
+ {scripts => submitready/core}/layout.py                        |    2 +-
+ {scripts => submitready/core}/redact.py                        |    0
+ {scripts => submitready/core}/report.py                        |   47 +-
+ {scripts => submitready/core}/safe_write.py                    |    0
+ submitready/rules/__init__.py                                  |   12 +
+ scripts/rules_behaviour.py => submitready/rules/behaviour.py   |   39 +-
+ scripts/rules_config.py => submitready/rules/config.py         |   10 +-
+ scripts/rules_inputs.py => submitready/rules/inputs.py         |    8 +-
+ scripts/rules_layout.py => submitready/rules/layout.py         |   60 +-
+ scripts/rules_restricted.py => submitready/rules/restricted.py |    4 +-
+ submitready/schema/__init__.py                                 |    1 +
+ submitready/schema/report.schema.json                          |  597 ++++++++
+ tests/helpers.py                                               |    7 +-
+ tests/test_api_and_command.py                                  |  230 +++
+ tests/test_contract.py                                         |  227 +++
+ tests/test_engine.py                                           |    2 +-
+ tests/test_env_files.py                                        |    2 +-
+ tests/test_examples.py                                         |   51 +
+ tests/test_exit_codes.py                                       |    4 +-
+ tests/test_fixcopy.py                                          |    4 +-
+ tests/test_golden.py                                           |    3 +
+ tests/test_layout.py                                           |    2 +-
+ tests/test_malformed_fields.py                                 |  134 ++
+ tests/test_rejected_shapes.py                                  |    2 +-
+ tests/test_reliability.py                                      |    9 +-
+ tests/test_report_and_cli.py                                   |    4 +-
+ tests/test_review_gaps.py                                      |    4 +-
+ tests/test_safe_write.py                                       |    4 +-
+ tests/test_safety.py                                           |   19 +-
+ 63 files changed, 6759 insertions(+), 257 deletions(-)
 ~~~~~~
 
 ## Code diff
 
-`git diff -M 6afd5a5 3363ab2`, without docs/. Moved files show their old and new paths and only the changed lines.
+`git diff -M 6afd5a5 46b2cf4`, without docs/. Moved files show their old and new paths and only the changed lines.
 
 ~~~~~~diff
 diff --git a/.gitignore b/.gitignore
@@ -729,6 +752,25 @@ index b908d4c..f47069c 100644
 +build/
 +dist/
 +*.egg-info/
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index e5aee51..8842d5b 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -18,6 +18,14 @@
+ - Exit code 4 means incomplete. Usage errors and failures inside the checker exit
+   3 (they were 2 and 1).
+ - Environment files are flagged by name (L31) and never opened or copied.
++- Installable with pip or pipx: a `submitready` command (check, rules list,
++  version), a Python API, and a single-file build. `scripts/preflight.py` still
++  runs with nothing installed.
++- Versioned JSON report with a schema, stable finding ids, the technical
++  verdict kept apart from publishing eligibility, evidence type and fix
++  information. `--fix-to` shows the original's verdict and the copy's.
++- HTTP hook headers, and server headers, env and args, of the wrong type are
++  reported instead of crashing a rule or passing unread.
+ - Broken, missing or unusable configuration files are reported (L32).
+ - Git is run by its full path, never from the folder being checked, and `GIT_*`
+   variables from the caller are ignored.
 diff --git a/README.md b/README.md
 index 776730b..7a4709c 100644
 --- a/README.md
@@ -1256,10 +1298,10 @@ index 0000000..a723061
 +sys.exit(main())
 diff --git a/submitready/api.py b/submitready/api.py
 new file mode 100644
-index 0000000..8b1efe3
+index 0000000..dddea15
 --- /dev/null
 +++ b/submitready/api.py
-@@ -0,0 +1,158 @@
+@@ -0,0 +1,160 @@
 +"""The Python API. The command line goes through here too, so both give the same findings.
 +
 +    from submitready import api
@@ -1338,7 +1380,9 @@ index 0000000..8b1efe3
 +            extra["original"] = self.original
 +        if eligibility and fmt != "json":
 +            extra["eligibility"] = True
-+        return reports.FORMATS[fmt](self._result, self._manifest, self._changes, **extra)
++        text = reports.FORMATS[fmt](self._result, self._manifest, self._changes, **extra)
++        # A plugin can hold half of a surrogate pair, which no UTF-8 file or console takes.
++        return text.encode("utf-8", "replace").decode("utf-8")
 +
 +
 +def _pick_plugin(path, notes):
@@ -1808,10 +1852,10 @@ index 0000000..57c8e7c
 +    })
 +    return data
 diff --git a/scripts/engine.py b/submitready/core/engine.py
-similarity index 81%
+similarity index 79%
 rename from scripts/engine.py
 rename to submitready/core/engine.py
-index 94dd87b..4a9aa3a 100644
+index 94dd87b..048bbad 100644
 --- a/scripts/engine.py
 +++ b/submitready/core/engine.py
 @@ -13,9 +13,10 @@ import os
@@ -1845,34 +1889,37 @@ index 94dd87b..4a9aa3a 100644
  
  
  class Rule:
-@@ -58,14 +69,25 @@ class Rule:
+@@ -58,14 +69,28 @@ class Rule:
  
  
  class Finding:
 -    def __init__(self, rule, severity, path, detail):
-+    def __init__(self, rule, severity, path, detail, line=None, key=None):
++    def __init__(self, rule, severity, path, detail, line=None, key=None, basis=None):
          self.rule = rule
          self.severity = severity
          self.path = path
          self.detail = detail
 +        self.line = line  # only when the rule knows it
 +        self.key = key  # what tells this finding apart, when the detail's wording can vary
++        # Where this one finding comes from, when it is not the rule's source: a SubmitReady opinion
++        # inside a rule from the documentation must not be reported as the documentation's.
++        self.basis = basis or rule.source
 +        self.id = None
  
      def as_dict(self):
-+        evidence = EVIDENCE.get(self.rule.source, "unknown")
++        evidence = EVIDENCE.get(self.basis, "unknown")
          return {
 +            "id": self.id,
 +            "severity": self.severity,
 +            "line": self.line,
 +            "evidence_type": evidence,
-+            "official_source": self.rule.source if evidence == "official_documentation" else None,
++            "official_source": self.basis if evidence == "official_documentation" else None,
 +            "confidence": None,  # no rule states one yet
 +            "remediation": {"action": contract.action(self.rule.id), "automatic": AUTOMATIC.get(self.rule.id, "no")},
              "rule": self.rule.id,
              "title": self.rule.title,
              "result": self.severity,
-@@ -79,6 +101,9 @@ class Finding:
+@@ -79,6 +104,9 @@ class Finding:
  
  
  REGISTRY = {}
@@ -1882,7 +1929,7 @@ index 94dd87b..4a9aa3a 100644
  
  
  def rule(rule_id, title, severity, source, fix, applies=None):
-@@ -108,6 +133,7 @@ class Result:
+@@ -108,6 +136,7 @@ class Result:
          self.rules_run = rules_run
          self.checks = list(checks)
          self.problems = list(problems)
@@ -1890,7 +1937,7 @@ index 94dd87b..4a9aa3a 100644
  
      def worst(self):
          return self.findings[0].severity if self.findings else None
-@@ -124,7 +150,8 @@ class Result:
+@@ -124,7 +153,8 @@ class Result:
          for path in [p["path"] for p in original.unreadable()] + list(left_out):
              if path not in have:
                  have.add(path)
@@ -1900,7 +1947,7 @@ index 94dd87b..4a9aa3a 100644
          missed = {c["rule"]: c for c in original.incomplete()}
          for check in self.checks:
              before = missed.get(check["rule"])
-@@ -169,7 +196,8 @@ def where(exc):
+@@ -169,7 +199,8 @@ def where(exc):
      frames = traceback.extract_tb(exc.__traceback__)
      if not frames:
          return type(exc).__name__
@@ -1910,27 +1957,29 @@ index 94dd87b..4a9aa3a 100644
  
  
  class UnknownResult(ValueError):
-@@ -184,7 +212,9 @@ def _finding(r, item):
+@@ -184,7 +215,10 @@ def _finding(r, item):
      severity = item[2] if len(item) > 2 and item[2] else r.severity
      if severity not in RANK:
          raise UnknownResult("rule %s gave unknown result %r" % (r.id, severity))
 -    return Finding(r, severity, redact(path), redact(str(detail)))
 +    line = item[3] if len(item) > 3 else None
 +    key = item[4] if len(item) > 4 else None
-+    return Finding(r, severity, redact(path), redact(str(detail)), line, key)
++    basis = item[5] if len(item) > 5 else None
++    return Finding(r, severity, redact(path), redact(str(detail)), line, key, basis)
  
  
  def _run_rule(ctx, r):
-@@ -206,7 +236,7 @@ def _run_rule(ctx, r):
+@@ -206,7 +240,8 @@ def _run_rule(ctx, r):
      except Exception as exc:  # a rule that trips on an odd plugin must not hide the other findings
          crashed = where(exc)
          found.append(Finding(r, "warning", None,
 -                             "this rule could not finish (%s); check this part by hand" % crashed))
-+                             "this rule could not finish (%s); check this part by hand" % crashed, key="crashed"))
++                             "this rule could not finish (%s); check this part by hand" % crashed, key="crashed",
++                             basis=SRC_HOUSE))
      reasons = ctx.end()
      if crashed:
          return found, "error", crashed
-@@ -238,6 +268,7 @@ def run(root, options=None, rules=None):
+@@ -238,6 +273,7 @@ def run(root, options=None, rules=None):
                  seen.add(key)
                  findings.append(f)
      findings.sort(key=lambda f: (RANK[f.severity], f.rule.id, f.path or ""))
@@ -2101,7 +2150,7 @@ diff --git a/scripts/rules_behaviour.py b/submitready/rules/behaviour.py
 similarity index 96%
 rename from scripts/rules_behaviour.py
 rename to submitready/rules/behaviour.py
-index fd68780..ac9aa7f 100644
+index fd68780..e031faf 100644
 --- a/scripts/rules_behaviour.py
 +++ b/submitready/rules/behaviour.py
 @@ -9,10 +9,10 @@ import posixpath
@@ -2207,6 +2256,15 @@ index fd68780..ac9aa7f 100644
  
  
  # ---------------------------------------------------------------- disclosure and readable code
+@@ -626,7 +635,7 @@ def readme_disclosure(ctx):
+     if missing:
+         shown = ", ".join(missing[:5]) + (" and %d more" % (len(missing) - 5) if len(missing) > 5 else "")
+         yield "README does not name %d script%s: %s (%s)" % (
+-            len(missing), "" if len(missing) == 1 else "s", shown, SRC_HOUSE), missing[0]
++            len(missing), "" if len(missing) == 1 else "s", shown, SRC_HOUSE), missing[0], None, None, None, SRC_HOUSE
+     if hook_entries(ctx) and not re.search(r"(?i)\bhooks?\b", readme):
+         yield "the plugin has hooks and the README does not mention them", "hooks/hooks.json"
+     for src, name, cfg in mcp_servers(ctx):
 diff --git a/scripts/rules_config.py b/submitready/rules/config.py
 similarity index 95%
 rename from scripts/rules_config.py
@@ -2272,10 +2330,10 @@ index 834744f..066957a 100644
 -            yield "%s %s" % (p.path, p.reason), p.path
 +            yield "%s %s" % (p.path, p.reason), p.path, None, None, p.state
 diff --git a/scripts/rules_layout.py b/submitready/rules/layout.py
-similarity index 95%
+similarity index 92%
 rename from scripts/rules_layout.py
 rename to submitready/rules/layout.py
-index 9f20544..50b43b7 100644
+index 9f20544..b6a5682 100644
 --- a/scripts/rules_layout.py
 +++ b/submitready/rules/layout.py
 @@ -5,12 +5,13 @@ our own words, with the page it comes from. Read on 2026-12-31.
@@ -2356,7 +2414,46 @@ index 9f20544..50b43b7 100644
  
  
  @rule("L09", "Link, submodule or Git LFS pointer", "block", SRC_CHECKLIST,
-@@ -552,7 +569,9 @@ def front_matter(text):
+@@ -338,10 +355,11 @@ def icon(ctx):
+                 if not dims:
+                     yield "icon %s is not an image we can read" % rel, rel
+                 elif dims[0] != dims[1]:
+-                    yield "icon is %d by %d pixels; make it square (%s)" % (dims[0], dims[1], SRC_HOUSE), rel
++                    yield ("icon is %d by %d pixels; make it square (%s)" % (dims[0], dims[1], SRC_HOUSE), rel,
++                           None, None, None, SRC_HOUSE)
+                 return
+-        yield "plugin.json has no icon, so the listing has none; earlier Byterive submissions were sent back for this", \
+-            ".claude-plugin/plugin.json"
++        yield ("plugin.json has no icon, so the listing has none; earlier Byterive submissions were sent back for this",
++               ".claude-plugin/plugin.json", None, None, None, SRC_HOUSE)
+         return
+     if not isinstance(value, str):
+         yield "icon must be a path string", ".claude-plugin/plugin.json", "block"
+@@ -357,10 +375,11 @@ def icon(ctx):
+         yield "icon %s is not in the plugin folder" % value, ".claude-plugin/plugin.json", "block"
+         return
+     if _ext(rel) == ".svg":
+-        yield "icon is an SVG; a square PNG shows the same everywhere", rel, "note"
++        yield "icon is an SVG; a square PNG shows the same everywhere", rel, "note", None, None, SRC_HOUSE
+         return
+     if rel not in (".claude-plugin/icon.png", ".claude-plugin/icon.jpg"):
+-        yield "icon is at %s; the portal asks for .claude-plugin/icon.png (icon.jpg for a JPEG)" % rel, rel, "note"
++        yield ("icon is at %s; the portal asks for .claude-plugin/icon.png (icon.jpg for a JPEG)" % rel, rel, "note",
++               None, None, SRC_VALIDATE)
+     data = ctx.data(rel)
+     if data is None and ctx.state(rel) == "unreadable":
+         return
+@@ -368,7 +387,8 @@ def icon(ctx):
+     if not dims:
+         yield "icon %s is not a PNG, JPEG, GIF or WebP image we can read" % value, rel
+     elif dims[0] != dims[1]:
+-        yield "icon is %d by %d pixels; make it square (%s)" % (dims[0], dims[1], SRC_HOUSE), rel
++        yield ("icon is %d by %d pixels; make it square (%s)" % (dims[0], dims[1], SRC_HOUSE), rel,
++               None, None, None, SRC_HOUSE)
+ 
+ 
+ @rule("L18", "Plugin name", "block", SRC_CHECKLIST,
+@@ -552,7 +572,9 @@ def front_matter(text):
              continue
          if ":" not in line:
              # The line itself is not shown: it could hold a secret.
@@ -2367,7 +2464,7 @@ index 9f20544..50b43b7 100644
          key, _, value = line.partition(":")
          key = key.strip()
          data[key] = value.strip()
-@@ -575,7 +594,7 @@ def front_matters(ctx):
+@@ -575,7 +597,7 @@ def front_matters(ctx):
          try:
              fm = front_matter(text)
          except ValueError as exc:
@@ -2403,10 +2500,10 @@ index 0000000..501bb4b
 +"""The JSON Schema of the report."""
 diff --git a/submitready/schema/report.schema.json b/submitready/schema/report.schema.json
 new file mode 100644
-index 0000000..fdefbdf
+index 0000000..7cc3e82
 --- /dev/null
 +++ b/submitready/schema/report.schema.json
-@@ -0,0 +1,611 @@
+@@ -0,0 +1,597 @@
 +{
 +  "$schema": "https://json-schema.org/draft/2020-12/schema",
 +  "title": "SubmitReady report, schema version 1",
@@ -2519,8 +2616,7 @@ index 0000000..fdefbdf
 +            "error",
 +            "manual",
 +            "total"
-+          ],
-+          "additionalProperties": false
++          ]
 +        },
 +        "checks": {
 +          "type": "array",
@@ -2562,8 +2658,7 @@ index 0000000..fdefbdf
 +            "name",
 +            "version",
 +            "files"
-+          ],
-+          "additionalProperties": false
++          ]
 +        },
 +        "assumptions": {
 +          "type": "array",
@@ -2584,8 +2679,7 @@ index 0000000..fdefbdf
 +            "required": [
 +              "name",
 +              "stated_by"
-+            ],
-+            "additionalProperties": false
++            ]
 +          }
 +        },
 +        "summary": {
@@ -2623,8 +2717,7 @@ index 0000000..fdefbdf
 +            "skipped",
 +            "incomplete",
 +            "manual"
-+          ],
-+          "additionalProperties": false
++          ]
 +        },
 +        "revalidate": {
 +          "type": "object",
@@ -2642,8 +2735,7 @@ index 0000000..fdefbdf
 +          "required": [
 +            "command",
 +            "note"
-+          ],
-+          "additionalProperties": false
++          ]
 +        },
 +        "fixed_copy": {
 +          "type": "array",
@@ -2676,8 +2768,7 @@ index 0000000..fdefbdf
 +        "assumptions",
 +        "summary",
 +        "revalidate"
-+      ],
-+      "additionalProperties": false
++      ]
 +    },
 +    "error": {
 +      "type": "object",
@@ -2733,8 +2824,7 @@ index 0000000..fdefbdf
 +        "eligibility",
 +        "verdict",
 +        "error"
-+      ],
-+      "additionalProperties": false
++      ]
 +    },
 +    "eligibility": {
 +      "type": "object",
@@ -2751,8 +2841,7 @@ index 0000000..fdefbdf
 +      "required": [
 +        "status",
 +        "reason"
-+      ],
-+      "additionalProperties": false
++      ]
 +    },
 +    "finding": {
 +      "type": "object",
@@ -2858,8 +2947,7 @@ index 0000000..fdefbdf
 +          "required": [
 +            "action",
 +            "automatic"
-+          ],
-+          "additionalProperties": false
++          ]
 +        }
 +      },
 +      "required": [
@@ -2879,8 +2967,7 @@ index 0000000..fdefbdf
 +        "official_source",
 +        "confidence",
 +        "remediation"
-+      ],
-+      "additionalProperties": false
++      ]
 +    },
 +    "check": {
 +      "type": "object",
@@ -2909,8 +2996,7 @@ index 0000000..fdefbdf
 +        "rule",
 +        "status",
 +        "reason"
-+      ],
-+      "additionalProperties": false
++      ]
 +    },
 +    "problem": {
 +      "type": "object",
@@ -2935,8 +3021,7 @@ index 0000000..fdefbdf
 +        "path",
 +        "state",
 +        "reason"
-+      ],
-+      "additionalProperties": false
++      ]
 +    },
 +    "original": {
 +      "type": "object",
@@ -3002,8 +3087,7 @@ index 0000000..fdefbdf
 +            "skipped",
 +            "incomplete",
 +            "manual"
-+          ],
-+          "additionalProperties": false
++          ]
 +        }
 +      },
 +      "required": [
@@ -3013,8 +3097,7 @@ index 0000000..fdefbdf
 +        "exit_code",
 +        "findings",
 +        "summary"
-+      ],
-+      "additionalProperties": false
++      ]
 +    }
 +  }
 +}
@@ -3041,10 +3124,10 @@ index 533e992..2a629b2 100644
  
 diff --git a/tests/test_api_and_command.py b/tests/test_api_and_command.py
 new file mode 100644
-index 0000000..60ebd00
+index 0000000..cef1ef8
 --- /dev/null
 +++ b/tests/test_api_and_command.py
-@@ -0,0 +1,221 @@
+@@ -0,0 +1,230 @@
 +"""The Python API, the "submitready" command, and running it from other folders."""
 +import io
 +import json
@@ -3166,6 +3249,15 @@ index 0000000..60ebd00
 +        p = subprocess.run([sys.executable, WRAPPER, root, "--format", "json"], capture_output=True, timeout=60)
 +        self.assertEqual(p.returncode, 2, p.stderr)
 +        json.loads(p.stdout.decode("utf-8"))
++        for number, fmt in enumerate(("md", "text", "json")):
++            with self.subTest(fmt=fmt):
++                out = os.path.join(self.tmp, "report%d" % number)
++                for more in ([], ["--out", out]):
++                    p = subprocess.run([sys.executable, WRAPPER, root, "--format", fmt] + more, capture_output=True,
++                                       timeout=60)
++                    self.assertEqual(p.returncode, 2, p.stderr)
++                with open(out, encoding="utf-8") as fh:
++                    self.assertIn("http://a?", fh.read())
 +
 +
 +class CommandTest(helpers.PluginTest):
@@ -3268,10 +3360,10 @@ index 0000000..60ebd00
 +    unittest.main()
 diff --git a/tests/test_contract.py b/tests/test_contract.py
 new file mode 100644
-index 0000000..02efede
+index 0000000..f463458
 --- /dev/null
 +++ b/tests/test_contract.py
-@@ -0,0 +1,194 @@
+@@ -0,0 +1,227 @@
 +"""The JSON contract: the schema, finding ids, verdicts, eligibility and fix information."""
 +import json
 +import os
@@ -3314,8 +3406,9 @@ index 0000000..02efede
 +        out.append("%s: %r is too small" % (at, value))
 +    if isinstance(value, dict) and "properties" in schema:
 +        out += ["%s: no %s" % (at, k) for k in schema.get("required", ()) if k not in value]
-+        if schema.get("additionalProperties") is False:
-+            out += ["%s: %s is not in the schema" % (at, k) for k in value if k not in schema["properties"]]
++        # Stricter than the shipped schema, which lets a reader of 1.0 accept a later 1.x report:
++        # a new key must still be added to it here.
++        out += ["%s: %s is not in the schema" % (at, k) for k in value if k not in schema["properties"]]
 +        for key, sub in schema["properties"].items():
 +            if key in value:
 +                out += problems(value[key], sub, root, at + "." + key)
@@ -3382,6 +3475,38 @@ index 0000000..02efede
 +    def test_the_package_version_matches_the_plugin(self):
 +        with open(os.path.join(helpers.ROOT, ".claude-plugin", "plugin.json"), encoding="utf-8") as fh:
 +            self.assertEqual(json.load(fh)["version"], __version__)
++
++
++class EvidenceTest(helpers.PluginTest):
++    """SubmitReady's own opinions must not be labelled as the directory's documentation."""
++
++    def test_house_findings_have_no_official_source(self):
++        manifest = helpers.good_manifest()
++        del manifest["icon"]
++        no_icon = helpers.write_plugin(os.path.join(self.tmp, "a"), manifest=manifest, icon=False,
++                                       files={"scripts/run.py": "print(1)\n"})
++        wide = helpers.write_plugin(os.path.join(self.tmp, "b"), files={"assets/icon.png": helpers.png(64, 32)})
++        svg = helpers.write_plugin(os.path.join(self.tmp, "c"), manifest=helpers.good_manifest(icon="./assets/i.svg"),
++                                   files={"assets/i.svg": "<svg/>"})
++        seen = []
++        for root in (no_icon, wide, svg):
++            for f in self.run_rules(root).findings:
++                d = f.as_dict()
++                if "house rule" in d["detail"] or "Byterive" in d["detail"] or "SVG" in d["detail"]:
++                    seen.append((d["rule"], d["evidence_type"], d["official_source"]))
++        self.assertEqual(sorted(seen), [("B17", "submitready_rule", None)] + [("L17", "submitready_rule", None)] * 3)
++
++    def test_a_crashed_rule_is_not_official(self):
++        def boom(ctx):
++            raise RuntimeError("no")
++        rule = engine.Rule("L99", "x", "block", engine.SRC_CHECKLIST, "x", boom)
++        res = engine.run(self.plugin(), rules=[rule])
++        d = res.findings[0].as_dict()
++        self.assertEqual((d["evidence_type"], d["official_source"]), ("submitready_rule", None))
++
++    def test_the_shipped_schema_accepts_a_later_minor_version(self):
++        with open(SCHEMA, encoding="utf-8") as fh:
++            self.assertNotIn('"additionalProperties": false', fh.read())
 +
 +
 +class FindingIdTest(helpers.PluginTest):

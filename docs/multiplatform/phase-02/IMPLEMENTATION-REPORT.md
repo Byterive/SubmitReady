@@ -45,9 +45,13 @@ The move was one commit (4d1e496) with no behaviour change: the golden reports s
 | cb53f7b | API, command, single-file build |
 | f0a5820 | examples; README names the new files |
 | 3363ab2 | mask package name and notes; lone surrogates in ids |
-| the next one | these documents |
+| 62bff88, 0652af8 | these documents |
+| 46b2cf4 | house findings labelled as SubmitReady's own; shipped schema accepts later 1.x; lone surrogates printed, not fatal |
+| after it | documents updated |
 
-cb53f7b was committed with one failing test (the self-check wanted the new script named in the README); f0a5820 fixes it. Every other commit passed.
+cb53f7b was committed with one failing test (the self-check wanted the new script named in the README); f0a5820 fixes it. Every other code commit passed.
+
+46b2cf4 fixes three defects found in review before handover: findings that are SubmitReady's own opinion (B17 script list, three L17 messages, a crashed rule) carried an official documentation link; the schema would have rejected a 1.1 report; and half a surrogate pair in a manifest URL ended Markdown, text and `--out` with exit 3.
 
 ## Requirement trace
 
@@ -90,10 +94,10 @@ cb53f7b was committed with one failing test (the self-check wanted the new scrip
 
 ## Files
 
-`git diff -M 6afd5a5 3363ab2`: 50 files, +2361 -250. The list is in [REVIEW.md](REVIEW.md).
+`git diff -M 6afd5a5 46b2cf4` without docs/: 50 files, +2227 -257. The list is in [REVIEW.md](REVIEW.md).
 
 ## Rollback
 
-    git revert --no-edit 3363ab2 f0a5820 cb53f7b 50c1223 5fd9e61 4d1e496
+    git revert --no-edit 46b2cf4 3363ab2 f0a5820 cb53f7b 50c1223 5fd9e61 4d1e496
 
-Rehearsed in a scratch clone: no conflicts, 204 tests pass, and only VALIDATE-DUMMIES.md remains. To undo the merge of main as well: `git revert -m 1 6afd5a5`.
+Rehearsed in a scratch clone: no conflicts, 204 tests pass. Of the documents, only VALIDATE-DUMMIES.md and what the later document commits added remain. To undo the merge of main as well: `git revert -m 1 6afd5a5`.
