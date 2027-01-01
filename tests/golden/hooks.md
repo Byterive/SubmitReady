@@ -27,5 +27,6 @@ Findings: Blocks 4, Held for review 1, Warning 6, Note 1.
 - https://claude.com/docs/plugins/pre-submission-checklist
 - https://code.claude.com/docs/en/plugins/manifest-reference
 - https://github.com/anthropics/claude-plugins-official/issues/7024
+- submitready house rule
 
 This is a local copy of the directory's checks. The portal's Validate button has the final word, and the security scan after you submit is not covered.

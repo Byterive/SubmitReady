@@ -1,11 +1,13 @@
 """The JSON contract: the schema, finding ids, verdicts, eligibility and fix information."""
+import hashlib
 import json
 import os
 import shutil
 import unittest
+from unittest import mock
 
 from submitready import __version__
-from submitready.core import contract, engine, fixcopy
+from submitready.core import contract, engine, fixcopy, sources
 from submitready.core.report import as_json
 from tests import helpers
 
@@ -13,7 +15,7 @@ SCHEMA = os.path.join(helpers.ROOT, "submitready", "schema", "report.schema.json
 TYPES = {"object": dict, "array": list, "string": str, "null": type(None), "boolean": bool}
 
 
-def problems(value, schema, root, at="$"):
+def problems(value, schema, root, at="$", extra_keys=False):
     """Where value breaks schema. Covers the keywords the report schema uses, and fails on any other."""
     known = {"$schema", "$defs", "$ref", "title", "type", "enum", "pattern", "minimum", "properties", "required",
              "additionalProperties", "items", "oneOf"}
@@ -21,9 +23,9 @@ def problems(value, schema, root, at="$"):
     if unknown:
         return ["%s: the test does not check %s" % (at, ", ".join(sorted(unknown)))]
     if "$ref" in schema:
-        return problems(value, root["$defs"][schema["$ref"].rsplit("/", 1)[1]], root, at)
+        return problems(value, root["$defs"][schema["$ref"].rsplit("/", 1)[1]], root, at, extra_keys)
     if "oneOf" in schema:
-        results = [problems(value, s, root, at) for s in schema["oneOf"]]
+        results = [problems(value, s, root, at, extra_keys) for s in schema["oneOf"]]
         if sum(not r for r in results) == 1:
             return []
         return ["%s: matches %d of oneOf: %s" % (at, sum(not r for r in results), min(results, key=len)[:5])]
@@ -42,13 +44,14 @@ def problems(value, schema, root, at="$"):
         out += ["%s: no %s" % (at, k) for k in schema.get("required", ()) if k not in value]
         # Stricter than the shipped schema, which lets a reader of 1.0 accept a later 1.x report:
         # a new key must still be added to it here.
-        out += ["%s: %s is not in the schema" % (at, k) for k in value if k not in schema["properties"]]
+        if not extra_keys:
+            out += ["%s: %s is not in the schema" % (at, k) for k in value if k not in schema["properties"]]
         for key, sub in schema["properties"].items():
             if key in value:
-                out += problems(value[key], sub, root, at + "." + key)
+                out += problems(value[key], sub, root, at + "." + key, extra_keys)
     if isinstance(value, list) and "items" in schema:
         for n, item in enumerate(value):
-            out += problems(item, schema["items"], root, "%s[%d]" % (at, n))
+            out += problems(item, schema["items"], root, "%s[%d]" % (at, n), extra_keys)
     return out
 
 
@@ -75,6 +78,16 @@ class SchemaTest(helpers.PluginTest):
         res = self.run_rules(root)
         return json.loads(as_json(res, engine.Context(engine.layout.read_layout(root), engine.Options()).manifest,
                                   **kwargs))
+
+    def test_a_reader_of_schema_1_0_still_accepts_every_report(self):
+        """tests/schema_1_0.json is the schema as 1.0 shipped it. New keys are fine; old ones keep their types."""
+        with open(os.path.join(helpers.ROOT, "tests", "schema_1_0.json"), encoding="utf-8") as fh:
+            old = json.load(fh)
+        for root in (self.plugin(), messy(os.path.join(self.tmp, "m"))):
+            for verified in (False, True):
+                data = self.document(root, verified=verified)
+                self.assertEqual(problems(data, old, old, extra_keys=True), [])
+        self.assertEqual(problems(contract.error("x", "claude"), old, old, extra_keys=True), [])
 
     def test_reports_follow_the_schema(self):
         for name, root in (("clean", self.plugin()), ("messy", messy(os.path.join(self.tmp, "m"))),
@@ -183,16 +196,24 @@ class FindingIdTest(helpers.PluginTest):
 
 class RulesetTest(helpers.PluginTest):
     def test_the_ruleset_version_moves_with_the_rules(self):
-        rows = sorted("%s %s %s %s" % (r.id, r.severity, r.source, r.checked) for r in engine.REGISTRY.values())
-        digest = __import__("hashlib").sha256("\n".join(rows).encode("utf-8")).hexdigest()[:16]
-        self.assertEqual((contract.RULESET_VERSION, digest), PINNED_RULES,
-                         "the rules changed: raise RULESET_VERSION and update this pin")
+        self.assertEqual((contract.RULESET_VERSION, digest()), PINNED_RULES,
+                         "the rules, their metadata or a source changed: raise RULESET_VERSION and update this pin")
 
-    def test_every_rule_has_an_action(self):
-        known = {r for rules in contract.ACTIONS.values() for r in rules}
-        self.assertLessEqual(known, set(engine.REGISTRY))
-        self.assertEqual(sorted(set(engine.REGISTRY) - known), ["B11", "B14", "L12", "L29", "L30"])
-        self.assertLessEqual(set(engine.AUTOMATIC), set(engine.REGISTRY))
+    def test_a_change_to_metadata_or_a_source_moves_the_digest(self):
+        before = digest()
+        meta = engine.REGISTRY["L01"].meta
+        with mock.patch.dict(meta, confidence="low"):
+            self.assertNotEqual(digest(), before)
+        changed = tuple(s._replace(checked="2030-01-01") for s in sources.SOURCES)
+        with mock.patch.object(sources, "SOURCES", changed):
+            self.assertNotEqual(digest(), before)
+
+
+def digest():
+    rows = ["%s %s %s %s %s" % (r.id, r.severity, r.source, r.checked, json.dumps(r.meta, sort_keys=True))
+            for r in sorted(engine.REGISTRY.values(), key=lambda r: r.id)]
+    rows += [repr(tuple(s)) for s in sources.SOURCES]
+    return hashlib.sha256("\n".join(rows).encode("utf-8")).hexdigest()[:16]
 
 
 class AutomaticFixTest(helpers.PluginTest):
@@ -220,8 +241,8 @@ class AutomaticFixTest(helpers.PluginTest):
                    files={"hooks/hooks.json": '{"hooks": {}}'})
 
 
-PINNED = ["L04-76204f24ec44", "L16-a8d3a3994c2b", "L28-a1dcea3aa2f2", "L30-8b6927f541a4", "L17-1a34100c8039"]
-PINNED_RULES = ("2027.01.01", "eb86a5b078fd0b04")
+PINNED = ["L04-9290bd744309", "L16-4864da0740da", "L28-eee50ad5e97c", "L30-979f65a569b9", "L17-926b738fd6ee"]
+PINNED_RULES = ("2027.01.02", "494f26e71f84d593")
 
 if __name__ == "__main__":
     unittest.main()

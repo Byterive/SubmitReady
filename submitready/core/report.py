@@ -2,7 +2,8 @@
 import json
 
 from . import contract
-from .engine import CHECKED, LABELS, SEVERITIES, SRC_HOUSE
+from . import evidence
+from .engine import CHECKED, LABELS, SEVERITIES
 from .redact import redact
 
 
@@ -27,6 +28,10 @@ def gaps(result):
     n = len(result.unreadable())
     if n:
         return "%d file%s could not be read" % (n, "" if n == 1 else "s")
+    if result.freshness.strict:
+        n = len(result.stale_sources())
+        if n:
+            return "%d source%s past the review date and --strict-freshness is set" % (n, " is" if n == 1 else "s are")
     return ""
 
 
@@ -45,7 +50,8 @@ def verdict(result):
             missed, "is" if c["hold"] == 1 else "are", c["hold"], "" if c["hold"] == 1 else "s")
     if c["hold"]:
         # SubmitReady's own holds say nothing about what the directory will do.
-        own = sum(1 for f in result.findings if f.severity == "hold" and f.rule.source == SRC_HOUSE)
+        own = sum(1 for f in result.findings
+                  if f.severity == "hold" and evidence.kind_of(f.links()[0]) == "byterive_recommendation")
         theirs = c["hold"] - own
         if not theirs:
             return "SubmitReady holds %d item%s for you to check before you submit." % (own, "" if own == 1 else "s")
@@ -64,6 +70,13 @@ def _not_checked(result):
     # Environment files are left unread on purpose; rule L31 lists them.
     rows += [(p["path"], p["state"], p["reason"]) for p in result.problems if p["state"] != "excluded"]
     return rows
+
+
+def _stale_lines(result):
+    """One line for each source past its review date."""
+    return ["%s, last read %s, was due %s: %s" % (s["source_id"], s["last_checked"] or "never",
+                                                  s["due"] or "at once", ", ".join(s["rules"]))
+            for s in result.stale_sources()]
 
 
 def _name(manifest):
@@ -123,7 +136,16 @@ def markdown(result, manifest=None, changes=None, original=None, eligibility=Fal
         for change in changes:
             lines.append("- %s" % change)
         lines.append("")
-    sources = sorted({f.rule.source for f in result.findings})
+    stale = _stale_lines(result)
+    if stale:
+        lines.append("## Stale evidence")
+        lines.append("")
+        lines.append("Past SubmitReady's own review date, as of %s. The rules may be out of date." %
+                     result.freshness.as_of.isoformat())
+        lines.append("")
+        lines += ["- %s" % line for line in stale]
+        lines.append("")
+    sources = sorted({evidence.source(x.source).ref or "unknown" for f in result.findings for x in f.links()})
     if sources:
         lines.append("## Sources")
         lines.append("")
@@ -152,6 +174,8 @@ def text(result, manifest=None, changes=None, original=None, eligibility=False):
         lines.append("not checked: %s (%s): %s" % (what, status, why))
     for change in changes or ():
         lines.append("fixed copy: %s" % change)
+    for line in _stale_lines(result):
+        lines.append("stale evidence: %s" % line)
     return "\n".join(lines) + "\n"
 
 

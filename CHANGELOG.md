@@ -27,6 +27,13 @@
 - HTTP hook headers, and server headers, env and args, of the wrong type are
   reported instead of crashing a rule or passing unread.
 - Broken, missing or unusable configuration files are reported (L32).
+- Every rule declares a category, description, confidence, evidence and tests;
+  sources are registered with the day they were read and a review interval.
+  Stale evidence is listed; `--strict-freshness` makes it stop a pass.
+- JSON schema 1.1 and rules 2027.01.02. Finding ids no longer depend on the
+  wording of a message. They changed once: `examples/migrate_ids.py` matches old
+  to new. Confidence is now filled in, and a few findings that are SubmitReady's
+  advice or inference are no longer labelled as official.
 - Git is run by its full path, never from the folder being checked, and `GIT_*`
   variables from the caller are ignored.
 - Commands and URLs in findings are masked before they are shown.

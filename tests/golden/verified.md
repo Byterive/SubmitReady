@@ -16,6 +16,7 @@ Findings: Warning 2, Note 2.
 ## Sources
 
 - developer portal Validate report
+- https://claude.com/docs/plugins/pre-submission-checklist
 - https://code.claude.com/docs/en/plugins/manifest-reference
 - https://github.com/anthropics/claude-plugins-official/issues/7024
 

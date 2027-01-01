@@ -2,6 +2,9 @@
 import importlib
 
 from ..core import engine
+from .catalogue import META
+
+engine.CATALOGUE.update(META)
 
 MODULES = ("layout", "behaviour", "restricted", "config", "inputs")
 

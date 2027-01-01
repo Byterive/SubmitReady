@@ -4,14 +4,13 @@ SCHEMA_VERSION is the shape of the JSON. A new field raises the second number; r
 renaming one, or changing its type, raises the first. RULESET_VERSION changes with the rules.
 """
 import hashlib
-import re
 import unicodedata
 
 from .. import __version__
 from .redact import redact
 
-SCHEMA_VERSION = "1.0"
-RULESET_VERSION = "2027.01.01"
+SCHEMA_VERSION = "1.1"
+RULESET_VERSION = "2027.01.02"
 
 # "passed" means the local checks passed. It says nothing about the publisher or the review.
 BY_EXIT_CODE = {0: "passed", 1: "held", 2: "blocked", 3: "not_run", 4: "incomplete"}
@@ -19,36 +18,16 @@ BY_EXIT_CODE = {0: "passed", 1: "held", 2: "blocked", 3: "not_run", 4: "incomple
 ELIGIBILITY_REASON = ("SubmitReady checks files only. It has no evidence about the publisher's account, plan, "
                       "role or verification, and a passing result is not a promise of approval.")
 
-# What a fix does to the file a finding names. Rules not listed here need a person to look.
-ACTIONS = {
-    "add": ("L01", "L16"),
-    "edit": ("L02", "L08", "L15", "L17", "L18", "L19", "L20", "L21", "L22", "L23", "L24", "L25", "L27", "L32",
-             "B03", "B04", "B05", "B07", "B08", "B09", "B15", "B17", "B18", "B19", "B20", "B21"),
-    "remove": ("L04", "L10", "L11", "L13", "L14", "L28", "L31", "B01", "B10", "B12", "B13"),
-    "move": ("L03", "L07"),
-    "rename": ("L05", "L06", "L26"),
-    "replace": ("L09", "B02", "B06", "B16"),
-}
-_ACTION = {rule: action for action, rules in ACTIONS.items() for rule in rules}
-
-
-def action(rule_id):
-    return _ACTION.get(rule_id, "review")
-
-
-def _normal(text):
-    """Text with free-standing numbers blanked, so that a line or size change keeps the id."""
-    return re.sub(r"(?<![\w.-])\d+(?![\w-])", "#", unicodedata.normalize("NFC", text))
-
-
 def assign_ids(findings):
-    """An id from the rule, the path inside the plugin and the rule's own key (else the redacted detail).
+    """An id from the rule, the path inside the plugin and the rule's own key. No wording goes in.
 
-    Nothing from outside the plugin goes in, so the same plugin gives the same ids anywhere.
+    Nothing from outside the plugin goes in either, so the same plugin gives the same ids anywhere.
+    A finding about several files leaves the path out. Findings that share all three are numbered.
     """
     seen = {}
     for f in findings:
-        parts = (f.rule.id, unicodedata.normalize("NFC", f.path or ""), f.key or _normal(f.detail))
+        path = "" if f.group else unicodedata.normalize("NFC", f.path or "")
+        parts = (f.rule.id, path, unicodedata.normalize("NFC", f.key))
         digest = hashlib.sha256("\0".join(parts).encode("utf-8", "surrogatepass")).hexdigest()[:12]
         base = "%s-%s" % (f.rule.id, digest)
         seen[base] = seen.get(base, 0) + 1
@@ -98,6 +77,7 @@ def document(result, manifest, verified):
         # What the caller told SubmitReady. Not checked, and not evidence of eligibility.
         "assumptions": [{"name": "verified_status", "stated_by": "caller"}] if verified else [],
         "summary": summary(result.check_counts()),
-        "revalidate": {"command": command + (["--verified"] if verified else []), "note": note},
+        "revalidate": {"command": command + (["--verified"] if verified else [])
+                       + (["--strict-freshness"] if result.freshness.strict else []), "note": note},
     })
     return data

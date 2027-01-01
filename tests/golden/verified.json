@@ -24,7 +24,7 @@
       "detail": "the directory reads icon for the listing; Claude Code ignores it",
       "fix": "No action needed: the directory reads icon for the listing, and Claude Code ignores it.",
       "source": "developer portal Validate report",
-      "checked": "2026-12-31"
+      "checked": "2027-01-02"
     },
     {
       "rule": "B01",
@@ -35,7 +35,7 @@
       "detail": "Stop hook runs ${CLAUDE_PLUGIN_ROOT}/scripts/a.sh; allowed for Verified organizations",
       "fix": "Without Verified status, remove command hooks from hooks/hooks.json and plugin.json, and turn each one into a skill step or an opt-in script the README explains. With Verified status, run with --verified.",
       "source": "https://github.com/anthropics/claude-plugins-official/issues/7024",
-      "checked": "2026-12-31"
+      "checked": "2027-01-02"
     },
     {
       "rule": "L17",
@@ -46,7 +46,7 @@
       "detail": "icon is at assets/icon.png; the portal asks for .claude-plugin/icon.png (icon.jpg for a JPEG)",
       "fix": "Put a square PNG (we suggest 512 or 1024 pixels) at .claude-plugin/icon.png and set \"icon\": \"./.claude-plugin/icon.png\" in plugin.json (icon.jpg for a JPEG). The fixed copy sets the field when it finds a square image.",
       "source": "https://code.claude.com/docs/en/plugins/manifest-reference",
-      "checked": "2026-12-31"
+      "checked": "2027-01-02"
     }
   ],
   "verdict": "Ready to validate in the portal: nothing blocks or holds."

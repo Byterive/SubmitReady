@@ -20,6 +20,7 @@ Findings: Blocks 4, Warning 2, Note 1.
 
 - developer portal Validate report
 - https://claude.com/docs/plugins/build
+- https://claude.com/docs/plugins/org-sync
 - https://claude.com/docs/plugins/pre-submission-checklist
 - https://code.claude.com/docs/en/plugins/manifest-reference
 

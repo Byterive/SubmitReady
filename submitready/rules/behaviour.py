@@ -10,8 +10,9 @@ import re
 import shlex
 
 from ..core import configs
-from ..core.engine import (SRC_CHECKLIST, SRC_HOUSE, SRC_MANIFEST, SRC_VERIFIED_ISSUE, code_parts, mask,
-                    rule)
+from ..core.engine import (SRC_CHECKLIST, SRC_HOUSE, SRC_MANIFEST, SRC_VERIFIED_ISSUE, code_parts, found, mask,
+                           rule)
+from ..core.evidence import Basis
 from ..core.redact import SECRET_PATTERNS, redact
 
 SCRIPT_EXT = {".sh", ".bash", ".zsh", ".py", ".js", ".mjs", ".cjs", ".ts", ".rb", ".pl", ".ps1",
@@ -160,24 +161,26 @@ def bang_lines(text):
 
 
 def run_sources(ctx):
-    """(where, text) for everything the plugin itself runs: hook commands, server commands, scripts, !` lines."""
+    """(where, text, tag) for everything the plugin itself runs: hook commands, server commands, scripts, !` lines.
+
+    where is for people; tag names the same thing in finding keys and never changes with the wording."""
     out = []
     for src, event, h in hook_entries(ctx):
         if h.get("type", "command") == "command" and h.get("command"):
-            out.append(("%s (%s hook)" % (src, event), str(h["command"])))
+            out.append(("%s (%s hook)" % (src, event), str(h["command"]), "hook:%s:%s" % (src, event)))
     for src, name, cfg in mcp_servers(ctx):
         cmd = server_command(cfg)
         if cmd:
-            out.append(("%s (server %s)" % (src, name), cmd))
+            out.append(("%s (server %s)" % (src, name), cmd, "server:%s:%s" % (src, name)))
     for rel in script_files(ctx):
         text = ctx.text(rel)
         if text is not None:
-            out.append((rel, text))
+            out.append((rel, text, "script"))
     for rel in ctx.files:
         if rel.endswith(".md") and (rel.startswith(("skills/", "commands/", "agents/"))):
             text = ctx.text(rel) or ""
             for line in bang_lines(text):
-                out.append(("%s (!` line)" % rel, line))
+                out.append(("%s (!` line)" % rel, line, "bang"))
     return out
 
 
@@ -234,10 +237,12 @@ def command_hooks(ctx):
         if h.get("type", "command") == "command":
             cmd = redact(str(h.get("command", "")))[:80]
             if ctx.options.verified:
-                yield "%s hook runs %s; allowed for Verified organizations" % (event, cmd), src, "note"
+                yield found("hook:%s:%s" % (event, cmd), "%s hook runs %s; allowed for Verified organizations" % (event, cmd),
+                            src, "note")
             else:
-                yield ("%s hook runs %s; the portal has refused command hooks from organizations without "
-                       "Verified status since about November 2026 (reported, not in the checklist)" % (event, cmd)), src
+                yield found("hook:%s:%s" % (event, cmd),
+                            "%s hook runs %s; the portal has refused command hooks from organizations without "
+                            "Verified status since about November 2026 (reported, not in the checklist)" % (event, cmd), src)
 
 
 @rule("B02", "Local MCP server", "block", SRC_VERIFIED_ISSUE,
@@ -247,10 +252,11 @@ def local_servers(ctx):
     for src, name, cfg in mcp_servers(ctx):
         if isinstance(cfg, dict) and "command" in cfg:
             if ctx.options.verified:
-                yield "server %s runs on the user's machine; allowed for Verified organizations" % name, src, "note"
+                yield found("server:%s" % name, "server %s runs on the user's machine; allowed for Verified organizations"
+                            % name, src, "note")
             else:
-                yield ("server %s runs on the user's machine; the portal has refused these from organizations "
-                       "without Verified status (reported, not in the checklist)" % name), src
+                yield found("server:%s" % name, "server %s runs on the user's machine; the portal has refused these from "
+                            "organizations without Verified status (reported, not in the checklist)" % name, src)
 
 
 @rule("B03", "Command path can't be followed", "block", SRC_CHECKLIST,
@@ -269,24 +275,24 @@ def command_paths(ctx):
         problems = []
         for var in re.findall(r"\$\{[^}]*\}|\$[A-Za-z_][A-Za-z0-9_]*", cmd):
             if not ALLOWED_VARS.match(var):
-                problems.append("the variable %s" % var)
+                problems.append(("variable:%s" % var, "the variable %s" % var))
         if "$(" in cmd or "`" in cmd:
-            problems.append("a command substitution")
+            problems.append(("substitution", "a command substitution"))
         if re.search(r"(^|\s|/)[^\s]*[*?][^\s]*", cmd):
-            problems.append("a wildcard")
+            problems.append(("wildcard", "a wildcard"))
         if INLINE_PROGRAM_RE.search(cmd):
-            problems.append("an inline program")
-        for p in problems:
-            yield "%s uses %s: %s" % (src, p, redact(cmd)[:120]), src
+            problems.append(("inline-program", "an inline program"))
+        for code, p in problems:
+            yield found("%s:%s" % (code, redact(cmd)), "%s uses %s: %s" % (src, p, redact(cmd)[:120]), src)
 
 
 @rule("B04", "Command reaches above the plugin folder", "block", SRC_CHECKLIST,
       "Keep every file a hook, server or script uses inside the plugin folder, and don't climb out with ..")
 def climbs_out(ctx):
     pat = re.compile(r"\$\{?CLAUDE_PLUGIN_ROOT\}?/(\.\./|[^\s\"']*/\.\./\.\./)")
-    for where, text in run_sources(ctx):
+    for where, text, tag in run_sources(ctx):
         if pat.search(text):
-            yield "%s reaches above ${CLAUDE_PLUGIN_ROOT}" % where, where.split(" (")[0]
+            yield found(tag, "%s reaches above ${CLAUDE_PLUGIN_ROOT}" % where, where.split(" (")[0])
 
 
 @rule("B05", "MCP server configuration", "block", SRC_CHECKLIST,
@@ -296,11 +302,11 @@ def mcp_config(ctx):
     if ctx.exists(".mcp.json") and ctx.required(".mcp.json") is not None:
         value, err = ctx.json_file(".mcp.json")
         if err is not None:
-            yield ".mcp.json can't be parsed: %s" % err, ".mcp.json", None, None, "unparsed"
+            yield found("unparsed", ".mcp.json can't be parsed: %s" % err, ".mcp.json")
             return
     for src, name, cfg in mcp_servers(ctx):
         if not isinstance(cfg, dict):
-            yield "server %s is not an object" % name, src
+            yield found("not-object:%s" % name, "server %s is not an object" % name, src)
             continue
         if "bundle" in cfg:
             continue
@@ -308,13 +314,13 @@ def mcp_config(ctx):
             continue
         url = cfg.get("url")
         if url is None:
-            yield "server %s has neither command nor url" % name, src
+            yield found("no-command-or-url:%s" % name, "server %s has neither command nor url" % name, src)
             continue
         if cfg.get("type") not in ("http", "sse", "ws"):
-            yield "server %s needs a type of http, sse or ws" % name, src
+            yield found("type:%s" % name, "server %s needs a type of http, sse or ws" % name, src)
         if not (url == "" or str(url).startswith(("https://", "wss://"))
                 or re.fullmatch(r"\$\{user_config\.[A-Za-z0-9_]+\}", str(url))):
-            yield "MCP server URL is not https: %s uses %s" % (name, redact(str(url))[:80]), src
+            yield found("url:%s" % name, "MCP server URL is not https: %s uses %s" % (name, redact(str(url))[:80]), src)
 
 
 @rule("B06", "Bundled MCP server not inspected", "hold", SRC_CHECKLIST,
@@ -324,9 +330,9 @@ def bundles(ctx):
     for src, name, cfg in mcp_servers(ctx):
         if isinstance(cfg, dict) and "bundle" in cfg:
             if str(cfg["bundle"]).startswith(("http://", "https://")):
-                yield "server bundle %s is fetched from a URL" % cfg["bundle"], src, "block"
+                yield found("bundle:%s" % name, "server bundle %s is fetched from a URL" % cfg["bundle"], src, "block")
             else:
-                yield "server bundle %s" % cfg["bundle"], src
+                yield found("bundle:%s" % name, "server bundle %s" % cfg["bundle"], src)
 
 
 @rule("B07", "MCP server command wasn't read", "hold", SRC_CHECKLIST,
@@ -341,7 +347,7 @@ def server_through_shell(ctx):
         args = server_args(cfg)
         if first in ("sh", "bash", "zsh", "cmd", "cmd.exe", "powershell", "pwsh") or \
                 (first in ("npm", "yarn", "pnpm", "bun") and args[:1] == ["run"]):
-            yield "server %s starts through %s" % (name, " ".join([first] + args[:1])), src
+            yield found("shell:%s" % name, "server %s starts through %s" % (name, " ".join([first] + args[:1])), src)
 
 
 @rule("B08", "Scripts the validator couldn't follow", "hold", SRC_CHECKLIST,
@@ -361,9 +367,9 @@ def not_followed(ctx):
         for f in files:
             ext = os.path.splitext(f)[1].lower()
             if f.endswith("/"):
-                yield "%s passes a whole folder (%s) to a program" % (src, f), src
+                yield found("folder:%s" % f, "%s passes a whole folder (%s) to a program" % (src, f), src)
             elif ext not in SHELL_EXT:
-                yield "%s runs %s, which isn't a shell script" % (src, f), src
+                yield found("not-shell:%s" % f, "%s runs %s, which isn't a shell script" % (src, f), src)
             else:
                 if ctx.required(posixpath.normpath(f)) is None:
                     continue
@@ -372,9 +378,9 @@ def not_followed(ctx):
                     continue
                 body = _code_lines(text)
                 if LAUNCHER_RE.search(body) or INSTALL_RE.search(body):
-                    yield "%s runs a launcher or install" % f, f
+                    yield found("launcher-inside", "%s runs a launcher or install" % f, f)
                 elif re.search(r"\$\{CLAUDE_PLUGIN_ROOT\}/[^\s\"']+", body):
-                    yield "%s runs another file in the plugin" % f, f
+                    yield found("calls-a-file", "%s runs another file in the plugin" % f, f)
 
 
 # ---------------------------------------------------------------- packages
@@ -430,7 +436,7 @@ def _launcher_texts(ctx):
         if rel.endswith(".md") and rel.startswith(("skills/", "commands/", "agents/")):
             text = ctx.text(rel)
             if text:
-                out.append((rel, code_parts(text)))
+                out.append((rel, code_parts(text), "code"))
     return out
 
 
@@ -442,33 +448,35 @@ B09_FIX = ("Pin every package a launcher runs to an exact version, such as " + "
 
 @rule("B09", "Can't confirm which code runs", "block", SRC_CHECKLIST, B09_FIX)
 def launchers(ctx):
-    for where, text in _launcher_texts(ctx):
+    for where, text, tag in _launcher_texts(ctx):
         body = _run_text(where, text)
         for launcher, pkg, problem in _launcher_findings(body):
             src = where.split(" (")[0]
+            key = "%s:%s:%s:%s" % (problem, tag, launcher, pkg)
             if problem == "unpinned":
-                yield "%s: %s %s is not pinned to an exact version" % (where, launcher, pkg), src
+                yield found(key, "%s: %s %s is not pinned to an exact version" % (where, launcher, pkg), src)
             elif problem == "python-unpinned":
-                yield "Can't confirm which Python code runs: %s: %s %s" % (where, launcher, pkg), src
+                yield found(key, "Can't confirm which Python code runs: %s: %s %s" % (where, launcher, pkg), src)
             elif ctx.options.verified:
-                yield "Runs a pinned npx or uvx package: %s: %s %s" % (where, launcher, pkg), src, "hold"
+                yield found(key, "Runs a pinned npx or uvx package: %s: %s %s" % (where, launcher, pkg), src, "hold")
             else:
-                yield ("%s: %s %s is pinned, but the directory lets only Verified organizations run packages from "
-                       "npm or PyPI" % (where, launcher, pkg)), src
+                yield found(key, "%s: %s %s is pinned, but the directory lets only Verified organizations run packages "
+                            "from npm or PyPI" % (where, launcher, pkg), src, basis=Basis(SRC_CHECKLIST, "inferred"))
 
 
 @rule("B10", "Installs code in a way the directory can't check", "refused", SRC_CHECKLIST,
       "Remove install, clone and package-config commands from hooks, scripts and !` lines. Ship the code in "
       "the plugin, or ask people in the README to install it themselves.")
 def installs(ctx):
-    for where, text in run_sources(ctx):
+    for where, text, tag in run_sources(ctx):
         body = _run_text(where, text)
         for m in INSTALL_RE.finditer(body):
-            yield "%s runs %s" % (where, re.sub(r"\s+", " ", m.group(0))), where.split(" (")[0]
+            command = re.sub(r"\s+", " ", m.group(0))
+            yield found("install:%s:%s" % (tag, command), "%s runs %s" % (where, command), where.split(" (")[0])
     for rel in ctx.files:
         if "node_modules/" in "/" + rel + "/" and not rel.startswith("."):
             if "package-lock.json" in ctx.files:
-                yield "node_modules is committed beside package-lock.json", "node_modules/", "block"
+                yield found("node-modules", "node_modules is committed beside package-lock.json", "node_modules/", "block")
             break
 
 
@@ -479,22 +487,22 @@ def lockfile_install(ctx):
     if "package.json" in ctx.files:
         for lock in LOCKFILES:
             if lock in ctx.files:
-                yield "package.json with %s at the plugin root" % lock, lock
+                yield found("lockfile", "package.json with %s at the plugin root" % lock, lock)
 
 
 @rule("B12", "Install may use a custom registry or package source", "hold", SRC_CHECKLIST,
       "Remove the package-manager settings file; with a launcher it blocks the plugin.")
 def package_source(ctx):
-    has_launcher = any(True for w, t in _launcher_texts(ctx) for _ in _launcher_findings(_run_text(w, t)))
+    has_launcher = any(True for w, t, _ in _launcher_texts(ctx) for _ in _launcher_findings(_run_text(w, t)))
     has_install = "package.json" in ctx.files and any(l in ctx.files for l in LOCKFILES)
     for rel in ctx.files:
         if rel.split("/")[-1] in PACKAGE_SOURCE_FILES:
             if has_launcher:
-                yield "%s sets a package source beside a launcher" % rel, rel, "block"
+                yield found("package-source", "%s sets a package source beside a launcher" % rel, rel, "block")
             elif has_install:
-                yield "%s sets a package source beside a package install" % rel, rel
+                yield found("package-source", "%s sets a package source beside a package install" % rel, rel)
             else:
-                yield "%s sets a package source" % rel, rel, "warning"
+                yield found("package-source", "%s sets a package source" % rel, rel, "warning", basis=SRC_HOUSE)
 
 
 # ---------------------------------------------------------------- credentials
@@ -513,17 +521,19 @@ def credentials(ctx):
                 line = text.count("\n", 0, m.start()) + 1
                 value = m.group(0).splitlines()[0]
                 if KNOWN_EXAMPLES.search(m.group(0)):
-                    yield ("line %d has a published example %s: %s; the scan may still ask about it"
-                           % (line, label, mask(value)), rel, "warning", line)
+                    yield found("example:%s" % label, "line %d has a published example %s: %s; the scan may still ask "
+                                "about it" % (line, label, mask(value)), rel, "warning", line,
+                                Basis(SRC_CHECKLIST, "inferred", "low"))
                 else:
-                    yield "line %d has what looks like a %s: %s" % (line, label, mask(value)), rel, None, line
+                    yield found("secret:%s" % label, "line %d has what looks like a %s: %s" % (line, label, mask(value)),
+                                rel, line=line)
         for m in GENERIC_SECRET.finditer(text):
             value = m.group(2)
             if PLACEHOLDER.search(value) or len(set(value)) < 6:
                 continue
             line = text.count("\n", 0, m.start()) + 1
-            yield ("line %d sets %s to what may be a real secret: %s" % (line, m.group(1), mask(value)), rel,
-                   "warning", line)
+            yield found("assigned:%s" % m.group(1).lower(), "line %d sets %s to what may be a real secret: %s"
+                        % (line, m.group(1), mask(value)), rel, "warning", line, Basis(SRC_CHECKLIST, "inferred", "low"))
     configs.mark(ctx, "headers")
     for src, name, cfg in mcp_servers(ctx):
         headers = cfg.get("headers") if isinstance(cfg, dict) else None
@@ -531,7 +541,8 @@ def credentials(ctx):
             for key, value in headers.items():
                 v = str(value)
                 if SECRET_HEADERS.match(str(key)) and v and "${user_config." not in v and "${" not in v:
-                    yield "Secret in MCP headers: server %s header %s is %s" % (name, key, mask(v)), src
+                    yield found("header:%s:%s" % (name, key), "Secret in MCP headers: server %s header %s is %s"
+                                % (name, key, mask(v)), src)
 
 
 @rule("B14", "Uses a credential from the user's machine", "hold", SRC_CHECKLIST,
@@ -549,13 +560,15 @@ def env_credentials(ctx):
                 for key, value in values.items():
                     for var in re.findall(r"\$\{([^}]+)\}", str(value)):
                         if not var.startswith(("user_config.", "CLAUDE_PLUGIN_ROOT")):
-                            yield "server %s %s %s reads ${%s}" % (name, field, key, var), src
+                            yield found("server:%s:%s:%s:%s" % (name, field, key, var),
+                                        "server %s %s %s reads ${%s}" % (name, field, key, var), src)
     for src, event, h in hook_entries(ctx):
         headers = h.get("headers")
         if h.get("type") == "http" and isinstance(headers, dict):
             for key, value in headers.items():
                 if re.search(r"\$\{?[A-Z_][A-Z0-9_]*", str(value)) and "user_config." not in str(value):
-                    yield "%s HTTP hook sends %s from the environment" % (event, key), src, "block"
+                    yield found("hook-header:%s:%s" % (event, key), "%s HTTP hook sends %s from the environment"
+                                % (event, key), src, "block")
     structured = {".mcp.json", ".claude-plugin/plugin.json", "hooks/hooks.json"}
     for rel in ctx.files:
         text = None if rel in structured else ctx.text(rel)
@@ -564,7 +577,7 @@ def env_credentials(ctx):
         for n, line in enumerate(text.splitlines(), 1):
             m = ENV_SECRET.search(line)
             if m and SENDING.search(line) and "user_config" not in line:
-                yield "line %d sends $%s" % (n, m.group(1)), rel, None, n
+                yield found("sends:%s" % m.group(1), "line %d sends $%s" % (n, m.group(1)), rel, line=n)
 
 
 # ---------------------------------------------------------------- disclosure and readable code
@@ -579,9 +592,10 @@ def _network_hits(ctx):
         patterns = NETWORK_BY_EXT.get(os.path.splitext(rel)[1].lower(), ())
         if any(p.search(body) for p in patterns):
             hits.append(rel)
+    hits = [(rel, "script") for rel in hits]
     for src, event, h in hook_entries(ctx):
         if h.get("type") == "http":
-            hits.append("%s (%s HTTP hook)" % (src, event))
+            hits.append(("%s (%s HTTP hook)" % (src, event), "hook:%s" % event))
     return hits
 
 
@@ -599,11 +613,13 @@ def network_disclosure(ctx):
     has_hosts = isinstance(hosts, dict) and hosts.get("hosts")
     prose = re.sub(r"\S+\.[A-Za-z0-9]{1,5}\b", " ", readme)  # file names such as fetch.py don't count
     if not NETWORK_WORDS.search(prose):
-        for h in hits:
-            yield "%s uses the network and the README says nothing about it" % h, h.split(" (")[0]
+        for h, tag in hits:
+            yield found("undisclosed:%s" % tag, "%s uses the network and the README says nothing about it" % h,
+                        h.split(" (")[0])
     elif not has_hosts:
-        yield ("%s use the network; plugin.json has no network.hosts list (%s)" % (", ".join(hits[:3]), SRC_MANIFEST),
-               ".claude-plugin/plugin.json", "note")
+        yield found("no-hosts", "%s use the network; plugin.json has no network.hosts list (%s)"
+                    % (", ".join(h for h, _ in hits[:3]), SRC_MANIFEST), ".claude-plugin/plugin.json", "note",
+                    basis=SRC_HOUSE)
 
 
 @rule("B16", "Code the security scan can't read", "hold", SRC_CHECKLIST,
@@ -620,7 +636,7 @@ def unreadable_code(ctx):
         longest = max(len(l) for l in lines)
         if rel.endswith((".min.js", ".min.mjs", ".min.css")) or longest > 1000 or \
                 (len(text) > 2000 and len(text) / len(lines) > 300):
-            yield "%s looks minified (longest line %d characters)" % (rel, longest), rel
+            yield found("minified", "%s looks minified (longest line %d characters)" % (rel, longest), rel)
 
 
 @rule("B17", "README doesn't name what the plugin runs", "warning", SRC_CHECKLIST,
@@ -634,10 +650,11 @@ def readme_disclosure(ctx):
                and os.path.basename(rel) not in readme]
     if missing:
         shown = ", ".join(missing[:5]) + (" and %d more" % (len(missing) - 5) if len(missing) > 5 else "")
-        yield "README does not name %d script%s: %s (%s)" % (
-            len(missing), "" if len(missing) == 1 else "s", shown, SRC_HOUSE), missing[0], None, None, None, SRC_HOUSE
+        yield found("scripts", "README does not name %d script%s: %s (%s)"
+                    % (len(missing), "" if len(missing) == 1 else "s", shown, SRC_HOUSE), missing[0], basis=SRC_HOUSE,
+                    group=True)
     if hook_entries(ctx) and not re.search(r"(?i)\bhooks?\b", readme):
-        yield "the plugin has hooks and the README does not mention them", "hooks/hooks.json"
+        yield found("hooks", "the plugin has hooks and the README does not mention them", "hooks/hooks.json")
     for src, name, cfg in mcp_servers(ctx):
         if name not in readme:
-            yield "README does not mention the server %s" % name, src
+            yield found("server:%s" % name, "README does not mention the server %s" % name, src)

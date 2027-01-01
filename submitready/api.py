@@ -14,7 +14,7 @@ import importlib.resources
 import json
 import os
 
-from .core import contract, engine, fixcopy, layout, safe_write
+from .core import contract, engine, evidence, fixcopy, layout, safe_write
 from .core import report as reports
 from .core.redact import redact
 from .rules import load as _load_rules
@@ -107,7 +107,7 @@ def _pick_plugin(path, notes):
     return path
 
 
-def _check(path, verified, fix_to, notes, out, replace):
+def _check(path, options, fix_to, notes, out, replace):
     _load_rules()
     try:
         root = _pick_plugin(path, notes)
@@ -116,7 +116,6 @@ def _check(path, verified, fix_to, notes, out, replace):
     if out is not None:
         # Before the copy is made, so that a refused run leaves nothing behind.
         safe_write.check_target(out, read_only=[root] + ([fix_to] if fix_to else []), replace_ok=replace)
-    options = engine.Options(verified=verified)
     result = engine.run(root, options)
     changes = original = None
     if fix_to:
@@ -131,14 +130,17 @@ def _check(path, verified, fix_to, notes, out, replace):
         changes = [redact(c) for c in changes]
     manifest = engine.Context(layout.read_layout(result.root, walk=bool(fix_to)), options).manifest
     notes[:] = [redact(n) for n in notes]
-    return Report(result, manifest, verified, changes, original, root, notes)
+    return Report(result, manifest, options.verified, changes, original, root, notes)
 
 
-def check(path=".", target="claude", verified=False, fix_to=None, report_path=None, replace=False):
+def check(path=".", target="claude", verified=False, fix_to=None, report_path=None, replace=False,
+          as_of=None, review_days=None, strict_freshness=False):
     """Check a plugin folder, or a repository that holds one plugin, and return a Report.
 
     verified: the caller states that the publishing organization has Verified status.
     fix_to: a folder that does not exist yet; a fixed copy is written there and checked.
+    as_of (a date or "YYYY-MM-DD"), review_days ({"policy": 30, ...}), strict_freshness: when a source
+    counts as stale, and whether that stops a pass. See core/evidence.py.
     report_path, replace: where Report.write() will be asked to write, so that a place it would
     refuse is refused before any copy is made.
     """
@@ -148,7 +150,11 @@ def check(path=".", target="claude", verified=False, fix_to=None, report_path=No
         path = os.fspath(path)
         fix_to = None if fix_to is None else os.fspath(fix_to)
         out = None if report_path is None else os.fspath(report_path)
-        return _check(path, verified, fix_to, [], out, replace)
+        try:
+            options = engine.Options(verified, as_of, review_days, strict_freshness)
+        except ValueError as exc:
+            raise InputError(redact("error: %s" % exc)) from None
+        return _check(path, options, fix_to, [], out, replace)
     except InputError:
         raise
     except (OSError, safe_write.RefusedWrite) as exc:
@@ -158,11 +164,26 @@ def check(path=".", target="claude", verified=False, fix_to=None, report_path=No
 
 
 def list_rules():
-    """Every rule, as dicts, in id order."""
-    return [{"id": r.id, "title": r.title, "severity": r.severity, "source": r.source,
-             "evidence_type": engine.EVIDENCE.get(r.source, "unknown"), "last_verified": r.checked, "fix": r.fix,
-             "remediation": {"action": contract.action(r.id), "automatic": engine.AUTOMATIC.get(r.id, "no")}}
-            for r in sorted(_load_rules().values(), key=lambda r: r.id)]
+    """Every rule with its metadata, as dicts, in id order."""
+    rules = []
+    for r in sorted(_load_rules().values(), key=lambda r: r.id):
+        meta = r.meta or {}
+        links = r.links()
+        first = evidence.source(links[0].source)
+        rules.append({
+            "id": r.id, "title": r.title, "severity": r.severity, "source": r.source,
+            "evidence_type": evidence.LEGACY_TYPE[evidence.kind_of(links[0])], "last_verified": r.checked,
+            "fix": r.fix,
+            "remediation": {"action": meta.get("action", "review"), "automatic": meta.get("automatic", "no")},
+            "platform": first.platform if first.platform != "submitready" else "claude",
+            "category": meta.get("category"), "description": meta.get("description"),
+            "publisher_level": meta.get("publisher"), "manifest_versions": meta.get("manifest_versions"),
+            "confidence": r.confidence,
+            "evidence": [{"source_id": evidence.source(x.source).id, "type": evidence.kind_of(x),
+                          "url": evidence.source(x.source).url} for x in links],
+            "conflicts": meta.get("conflicts") or None, "notes": meta.get("notes") or None,
+            "tests": {"passing": meta.get("passing_test"), "failing": meta.get("failing_test")}})
+    return rules
 
 
 def versions():

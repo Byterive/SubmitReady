@@ -1,4 +1,5 @@
 """The integration examples, run for real against a single-file build."""
+import json
 import os
 import shutil
 import subprocess
@@ -39,6 +40,15 @@ class ExampleTest(helpers.PluginTest):
     @unittest.skipUnless(os.name != "nt" and shutil.which("sh"), "needs a POSIX shell")
     def test_shell(self):
         self.check_both(shutil.which("sh"), "check_plugin.sh")
+
+    def test_migrate_ids_matches_findings_across_the_change(self):
+        paths = []
+        for name, ids in (("old", ["L04-aaa", "L04-gone"]), ("new", ["L04-bbb"])):
+            findings = [{"id": i, "rule": "L04", "path": ".DS_Store" if i != "L04-gone" else "x", "line": None,
+                         "detail": "d"} for i in ids]
+            paths.append(helpers.put(self.tmp, name + ".json", json.dumps({"findings": findings})))
+        p = self.run_example(sys.executable, "migrate_ids.py", *paths)
+        self.assertEqual((p.returncode, p.stdout.split()), (1, ["L04-aaa", "L04-bbb"]), p.stderr)
 
     def test_the_outside_project_loop_ends_with_a_pass(self):
         p = self.run_example(sys.executable, "fix_loop.py")

@@ -9,11 +9,13 @@ A status says how far a check ran; a finding's result says how serious the
 problem is. A check that crashed or could not read what it needs is never
 counted as passed.
 """
+import collections
 import os
 import re
 import traceback
 
 from . import contract
+from . import evidence
 from . import layout
 from .context import Context
 from .redact import mask, redact  # noqa: F401  (rules import mask from here)
@@ -42,20 +44,12 @@ SRC_ORG_SYNC = "https://claude.com/docs/plugins/org-sync"
 SRC_VERIFIED_ISSUE = "https://github.com/anthropics/claude-plugins-official/issues/7024"
 SRC_HOUSE = "submitready house rule"
 SRC_VALIDATE = "developer portal Validate report"
-# What kind of evidence stands behind a rule, by its source.
-EVIDENCE = {
-    SRC_CHECKLIST: "official_documentation",
-    SRC_MANIFEST: "official_documentation",
-    SRC_BUILD: "official_documentation",
-    SRC_ORG_SYNC: "official_documentation",
-    SRC_VALIDATE: "portal_observed",
-    SRC_VERIFIED_ISSUE: "community_report",
-    SRC_HOUSE: "submitready_rule",
-}
+# Rule id -> metadata. rules/__init__.py fills it before a rule registers.
+CATALOGUE = {}
 
 
 class Rule:
-    def __init__(self, rule_id, title, severity, source, fix, check, checked=CHECKED, applies=None):
+    def __init__(self, rule_id, title, severity, source, fix, check, checked=None, applies=None, meta=None):
         if severity not in RANK:
             raise ValueError("unknown result %r for rule %s" % (severity, rule_id))
         self.id = rule_id
@@ -64,33 +58,64 @@ class Rule:
         self.source = source
         self.fix = fix
         self.check = check
-        self.checked = checked
+        self.meta = meta
+        self.checked = checked or (meta or {}).get("verified") or CHECKED
         self.applies = applies
+
+    @property
+    def confidence(self):
+        return (self.meta or {}).get("confidence", "unknown")
+
+    def links(self):
+        """The evidence behind the rule: its source first, then what the catalogue adds."""
+        return [evidence.Basis(self.source)] + list((self.meta or {}).get("also", ()))
+
+
+# What a rule yields. key says which of the rule's findings this is, in words that never change;
+# group: the finding covers several files, so the path named first does not identify it.
+Item = collections.namedtuple("Item", "key detail path severity line basis group")
+
+
+def found(key, detail, path=None, severity=None, line=None, basis=None, group=False):
+    return Item(key, detail, path, severity, line, basis, group)
 
 
 class Finding:
-    def __init__(self, rule, severity, path, detail, line=None, key=None, basis=None):
+    def __init__(self, rule, severity, path, detail, line=None, key=None, basis=None, group=False):
         self.rule = rule
         self.severity = severity
         self.path = path
         self.detail = detail
         self.line = line  # only when the rule knows it
-        self.key = key  # what tells this finding apart, when the detail's wording can vary
-        # Where this one finding comes from, when it is not the rule's source: a SubmitReady opinion
+        self.key = key or ""  # the id comes from this, never from the detail's wording
+        self.group = group
+        # What this one finding rests on, when it is not what the rule rests on: a SubmitReady opinion
         # inside a rule from the documentation must not be reported as the documentation's.
-        self.basis = basis or rule.source
+        self.override = None if basis is None else evidence.basis(basis)
         self.id = None
 
-    def as_dict(self):
-        evidence = EVIDENCE.get(self.basis, "unknown")
+    def links(self):
+        return [self.override] if self.override else self.rule.links()
+
+    @property
+    def confidence(self):
+        return (self.override and self.override.confidence) or self.rule.confidence
+
+    def as_dict(self, freshness=None):
+        freshness = freshness or evidence.Freshness()
+        links = [evidence.link_dict(x, freshness) for x in self.links()]
+        first = links[0]
+        meta = self.rule.meta or {}
         return {
             "id": self.id,
             "severity": self.severity,
             "line": self.line,
-            "evidence_type": evidence,
-            "official_source": self.basis if evidence == "official_documentation" else None,
-            "confidence": None,  # no rule states one yet
-            "remediation": {"action": contract.action(self.rule.id), "automatic": AUTOMATIC.get(self.rule.id, "no")},
+            "evidence_type": evidence.LEGACY_TYPE[first["type"]],
+            "official_source": first["url"] if first["type"] == "official" else None,
+            "confidence": self.confidence,
+            "evidence": links,
+            "stale": any(x["stale"] for x in links),
+            "remediation": {"action": meta.get("action", "review"), "automatic": meta.get("automatic", "no")},
             "rule": self.rule.id,
             "title": self.rule.title,
             "result": self.severity,
@@ -104,9 +129,6 @@ class Finding:
 
 
 REGISTRY = {}
-# Which rules the fixed copy settles: "yes" always, "conditional" in some cases. fixcopy.py does the work.
-AUTOMATIC = {"L04": "yes", "L31": "yes", "L03": "conditional", "L08": "conditional", "L09": "conditional",
-             "L17": "conditional", "L27": "conditional"}
 
 
 def rule(rule_id, title, severity, source, fix, applies=None):
@@ -117,19 +139,21 @@ def rule(rule_id, title, severity, source, fix, applies=None):
     def wrap(func):
         if rule_id in REGISTRY:
             raise ValueError("rule %s is registered twice" % rule_id)
-        REGISTRY[rule_id] = Rule(rule_id, title, severity, source, fix, func, applies=applies)
+        REGISTRY[rule_id] = Rule(rule_id, title, severity, source, fix, func, applies=applies,
+                                 meta=CATALOGUE.get(rule_id))
         return func
     return wrap
 
 
 class Options:
-    def __init__(self, verified=False):
+    def __init__(self, verified=False, as_of=None, review_days=None, strict_freshness=False):
         # True when the publishing organization has Verified status in the developer portal.
         self.verified = verified
+        self.freshness = evidence.Freshness(as_of, review_days, strict_freshness)
 
 
 class Result:
-    def __init__(self, root, findings, file_count, rules_run, checks=(), problems=()):
+    def __init__(self, root, findings, file_count, rules_run, checks=(), problems=(), rules=(), freshness=None):
         self.root = root
         self.findings = findings
         self.file_count = file_count
@@ -138,6 +162,8 @@ class Result:
         self.problems = list(problems)
         self.target = "claude"
         self.ignored = False  # Git ignores the whole folder
+        self.rules = list(rules)
+        self.freshness = freshness or evidence.Freshness()
 
     def worst(self):
         return self.findings[0].severity if self.findings else None
@@ -147,6 +173,23 @@ class Result:
 
     def unreadable(self):
         return [p for p in self.problems if p["state"] == "unreadable"]
+
+    def stale_sources(self):
+        """Sources past their review date that this run's rules or findings rest on, with those rules."""
+        by_source = evidence.rules_by_source(self.rules)
+        for f in self.findings:
+            for link in f.links():
+                ids = by_source.get(evidence.source(link.source).id)
+                if ids is not None and f.rule.id not in ids:
+                    ids.append(f.rule.id)
+        out = []
+        for source_id, ids in sorted(by_source.items()):
+            src = evidence.source(source_id)
+            if ids and self.freshness.stale(src):
+                due = self.freshness.due(src)
+                out.append({"source_id": source_id, "last_checked": src.checked,
+                            "due": due and due.isoformat(), "rules": sorted(ids)})
+        return out
 
     def carry_over(self, original, left_out=()):
         """Keep what was not checked in the original: a copy made from it can't make that good."""
@@ -172,6 +215,8 @@ class Result:
             return 1
         if self.incomplete() or self.unreadable() or self.ignored:
             return 4
+        if self.freshness.strict and self.stale_sources():
+            return 4
         return 0
 
     def check_counts(self):
@@ -182,12 +227,15 @@ class Result:
         return counts
 
     def as_dict(self):
+        fresh = self.freshness
         return {
             "plugin": redact(self.root),
             "files": self.file_count,
             "rules": self.rules_run,
             "checked": CHECKED,
-            "findings": [f.as_dict() for f in self.findings],
+            "findings": [f.as_dict(fresh) for f in self.findings],
+            "freshness": {"as_of": fresh.as_of.isoformat(), "strict": fresh.strict,
+                          "review_days": dict(fresh.review_days), "stale_sources": self.stale_sources()},
             "exit_code": self.exit_code(),
             "check_counts": self.check_counts(),
             "checks": self.checks,
@@ -209,17 +257,15 @@ class UnknownResult(ValueError):
 
 
 def _finding(r, item):
-    if isinstance(item, str):
-        item = (item,)
-    detail = item[0]
-    path = item[1] if len(item) > 1 else None
-    severity = item[2] if len(item) > 2 and item[2] else r.severity
+    """A Finding from found(), or from a bare detail or (detail, path, severity, line) for a rule of a caller's own."""
+    if not isinstance(item, Item):
+        item = (item,) if isinstance(item, str) else tuple(item)
+        item = found(None, *item[:4])
+    severity = item.severity or r.severity
     if severity not in RANK:
         raise UnknownResult("rule %s gave unknown result %r" % (r.id, severity))
-    line = item[3] if len(item) > 3 else None
-    key = item[4] if len(item) > 4 else None
-    basis = item[5] if len(item) > 5 else None
-    return Finding(r, severity, redact(path), redact(str(detail)), line, key, basis)
+    key = None if item.key is None else redact(str(item.key))
+    return Finding(r, severity, redact(item.path), redact(str(item.detail)), item.line, key, item.basis, item.group)
 
 
 def _run_rule(ctx, r):
@@ -269,7 +315,8 @@ def run(root, options=None, rules=None, walk=False):
         found, status, reason = _run_rule(ctx, r)
         checks.append({"rule": r.id, "status": status, "reason": reason})
         for f in found:
-            key = (r.id, f.path, f.detail)
+            # Only the same thing said twice is dropped: the line keeps two of a kind apart whatever the wording.
+            key = (r.id, f.path, f.key, f.line, f.detail)
             if key not in seen:
                 seen.add(key)
                 findings.append(f)
@@ -282,7 +329,7 @@ def run(root, options=None, rules=None, walk=False):
                     "would not hold them")
     problems = [{"path": redact(path), "state": state, "reason": redact(reason)}
                 for (path, state), reason in sorted(ctx.problems.items())]
-    result = Result(lay.root, findings, len(lay.files), len(chosen), checks, problems)
+    result = Result(lay.root, findings, len(lay.files), len(chosen), checks, problems, chosen, options.freshness)
     result.ignored = lay.ignored
     return result
 

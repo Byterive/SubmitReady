@@ -1,0 +1,600 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SubmitReady report, schema version 1",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/report"
+    },
+    {
+      "$ref": "#/$defs/error"
+    }
+  ],
+  "$defs": {
+    "report": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "type": "string",
+          "pattern": "^1\\.\\d+$"
+        },
+        "tool_version": {
+          "type": "string"
+        },
+        "ruleset_version": {
+          "type": "string"
+        },
+        "target": {
+          "type": "string"
+        },
+        "exit_code": {
+          "enum": [
+            0,
+            1,
+            2,
+            3,
+            4
+          ]
+        },
+        "technical_verdict": {
+          "enum": [
+            "passed",
+            "held",
+            "blocked",
+            "incomplete",
+            "not_run"
+          ]
+        },
+        "eligibility": {
+          "$ref": "#/$defs/eligibility"
+        },
+        "verdict": {
+          "type": "string"
+        },
+        "plugin": {
+          "type": "string"
+        },
+        "files": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "rules": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "checked": {
+          "type": "string"
+        },
+        "findings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/finding"
+          }
+        },
+        "check_counts": {
+          "type": "object",
+          "properties": {
+            "passed": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "failed": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "not_applicable": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "not_checked": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "error": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "manual": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "total": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "passed",
+            "failed",
+            "not_applicable",
+            "not_checked",
+            "error",
+            "manual",
+            "total"
+          ]
+        },
+        "checks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/check"
+          }
+        },
+        "problems": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/problem"
+          }
+        },
+        "package": {
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string"
+            },
+            "name": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "version": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "files": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "path",
+            "name",
+            "version",
+            "files"
+          ]
+        },
+        "assumptions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "enum": [
+                  "verified_status"
+                ]
+              },
+              "stated_by": {
+                "enum": [
+                  "caller"
+                ]
+              }
+            },
+            "required": [
+              "name",
+              "stated_by"
+            ]
+          }
+        },
+        "summary": {
+          "type": "object",
+          "properties": {
+            "total": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "passed": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "failed": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "skipped": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "incomplete": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "manual": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "total",
+            "passed",
+            "failed",
+            "skipped",
+            "incomplete",
+            "manual"
+          ]
+        },
+        "revalidate": {
+          "type": "object",
+          "properties": {
+            "command": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "note": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "command",
+            "note"
+          ]
+        },
+        "fixed_copy": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "original": {
+          "$ref": "#/$defs/original"
+        }
+      },
+      "required": [
+        "schema_version",
+        "tool_version",
+        "ruleset_version",
+        "target",
+        "exit_code",
+        "technical_verdict",
+        "eligibility",
+        "verdict",
+        "plugin",
+        "files",
+        "rules",
+        "checked",
+        "findings",
+        "check_counts",
+        "checks",
+        "problems",
+        "package",
+        "assumptions",
+        "summary",
+        "revalidate"
+      ]
+    },
+    "error": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "type": "string",
+          "pattern": "^1\\.\\d+$"
+        },
+        "tool_version": {
+          "type": "string"
+        },
+        "ruleset_version": {
+          "type": "string"
+        },
+        "target": {
+          "type": "string"
+        },
+        "exit_code": {
+          "enum": [
+            0,
+            1,
+            2,
+            3,
+            4
+          ]
+        },
+        "technical_verdict": {
+          "enum": [
+            "passed",
+            "held",
+            "blocked",
+            "incomplete",
+            "not_run"
+          ]
+        },
+        "eligibility": {
+          "$ref": "#/$defs/eligibility"
+        },
+        "verdict": {
+          "type": "string"
+        },
+        "error": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "schema_version",
+        "tool_version",
+        "ruleset_version",
+        "target",
+        "exit_code",
+        "technical_verdict",
+        "eligibility",
+        "verdict",
+        "error"
+      ]
+    },
+    "eligibility": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "enum": [
+            "unknown"
+          ]
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "status",
+        "reason"
+      ]
+    },
+    "finding": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[LB]\\d\\d-[0-9a-f]{12}(-\\d+)?$"
+        },
+        "rule": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "result": {
+          "enum": [
+            "stops",
+            "block",
+            "refused",
+            "hold",
+            "warning",
+            "note"
+          ]
+        },
+        "severity": {
+          "enum": [
+            "stops",
+            "block",
+            "refused",
+            "hold",
+            "warning",
+            "note"
+          ]
+        },
+        "label": {
+          "type": "string"
+        },
+        "path": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "line": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "detail": {
+          "type": "string"
+        },
+        "fix": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string"
+        },
+        "checked": {
+          "type": "string"
+        },
+        "evidence_type": {
+          "enum": [
+            "official_documentation",
+            "portal_observed",
+            "community_report",
+            "submitready_rule",
+            "unknown"
+          ]
+        },
+        "official_source": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "confidence": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "remediation": {
+          "type": "object",
+          "properties": {
+            "action": {
+              "enum": [
+                "add",
+                "edit",
+                "remove",
+                "move",
+                "rename",
+                "replace",
+                "review"
+              ]
+            },
+            "automatic": {
+              "enum": [
+                "yes",
+                "conditional",
+                "no"
+              ]
+            }
+          },
+          "required": [
+            "action",
+            "automatic"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "rule",
+        "title",
+        "result",
+        "severity",
+        "label",
+        "path",
+        "line",
+        "detail",
+        "fix",
+        "source",
+        "checked",
+        "evidence_type",
+        "official_source",
+        "confidence",
+        "remediation"
+      ]
+    },
+    "check": {
+      "type": "object",
+      "properties": {
+        "rule": {
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "passed",
+            "failed",
+            "not_applicable",
+            "not_checked",
+            "error",
+            "manual"
+          ]
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "rule",
+        "status",
+        "reason"
+      ]
+    },
+    "problem": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "state": {
+          "enum": [
+            "missing",
+            "unreadable",
+            "unsupported",
+            "excluded",
+            "invalid"
+          ]
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "state",
+        "reason"
+      ]
+    },
+    "original": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "verdict": {
+          "type": "string"
+        },
+        "technical_verdict": {
+          "enum": [
+            "passed",
+            "held",
+            "blocked",
+            "incomplete"
+          ]
+        },
+        "exit_code": {
+          "enum": [
+            0,
+            1,
+            2,
+            4
+          ]
+        },
+        "findings": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "summary": {
+          "type": "object",
+          "properties": {
+            "total": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "passed": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "failed": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "skipped": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "incomplete": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "manual": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "total",
+            "passed",
+            "failed",
+            "skipped",
+            "incomplete",
+            "manual"
+          ]
+        }
+      },
+      "required": [
+        "path",
+        "verdict",
+        "technical_verdict",
+        "exit_code",
+        "findings",
+        "summary"
+      ]
+    }
+  }
+}

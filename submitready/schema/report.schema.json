@@ -239,6 +239,80 @@
         },
         "original": {
           "$ref": "#/$defs/original"
+        },
+        "freshness": {
+          "type": "object",
+          "properties": {
+            "as_of": {
+              "type": "string"
+            },
+            "strict": {
+              "type": "boolean"
+            },
+            "review_days": {
+              "type": "object",
+              "properties": {
+                "policy": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "technical": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "format": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "policy",
+                "technical",
+                "format"
+              ]
+            },
+            "stale_sources": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "source_id": {
+                    "type": "string"
+                  },
+                  "last_checked": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "due": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "rules": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": [
+                  "source_id",
+                  "last_checked",
+                  "due",
+                  "rules"
+                ]
+              }
+            }
+          },
+          "required": [
+            "as_of",
+            "strict",
+            "review_days",
+            "stale_sources"
+          ]
         }
       },
       "required": [
@@ -417,6 +491,13 @@
           "type": [
             "string",
             "null"
+          ],
+          "enum": [
+            "high",
+            "medium",
+            "low",
+            "unknown",
+            null
           ]
         },
         "remediation": {
@@ -445,6 +526,15 @@
             "action",
             "automatic"
           ]
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/evidence"
+          }
+        },
+        "stale": {
+          "type": "boolean"
         }
       },
       "required": [
@@ -594,6 +684,46 @@
         "exit_code",
         "findings",
         "summary"
+      ]
+    },
+    "evidence": {
+      "type": "object",
+      "properties": {
+        "source_id": {
+          "type": "string"
+        },
+        "type": {
+          "enum": [
+            "official",
+            "portal_observed",
+            "community",
+            "byterive_recommendation",
+            "inferred",
+            "unknown"
+          ]
+        },
+        "url": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "last_checked": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "stale": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "source_id",
+        "type",
+        "url",
+        "last_checked",
+        "stale"
       ]
     }
   }

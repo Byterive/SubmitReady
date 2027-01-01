@@ -76,6 +76,20 @@ reported as a warning, so check by hand that they hold placeholders only.
 The names decide. A secret kept in a file with another name is treated as an
 ordinary file, and a hard link to an environment file is not recognised.
 
+### Evidence and how old it is
+
+Every rule says what it rests on: an official page, Byterive's own portal report,
+a community report, or SubmitReady's own advice, and how confident SubmitReady is
+(`submitready rules list --format json`). Each source has the day it was read and
+a review date: 30 days for submission policies, 90 for technical requirements,
+180 for file formats. These intervals are SubmitReady's own, not a marketplace
+requirement, and nothing is looked up online.
+
+A source past its date is listed in the report and changes no verdict. With
+`--strict-freshness`, a run that would have exited 0 exits 4 instead.
+`--review-days policy=60` changes an interval and `--as-of 2027-03-01` judges on
+another day.
+
 ## What it runs, reads and writes
 
 Everything runs on your computer and nothing is sent anywhere. These scripts
@@ -87,9 +101,12 @@ being checked.
 - **scripts/build_pyz.py:** makes one file, submitready.pyz, holding the package.
 - **submitready/api.py:** the Python API that the command line and other programs use.
 - **submitready/core/contract.py:** versions, finding ids and the shape of the JSON report; the schema is in submitready/schema/.
-- **examples/:** check_plugin.py, check_plugin.js, check_plugin.sh and fix_loop.py show other projects calling SubmitReady. Nothing runs them on its own.
+- **examples/:** check_plugin.py, check_plugin.js, check_plugin.sh and fix_loop.py show other projects calling SubmitReady, and migrate_ids.py carries finding ids saved by an earlier version over to the current ones. Nothing runs them on its own.
 - **submitready/cli.py:** the command line. Finds the plugin folder, runs every rule and prints or writes the report.
-- **submitready/core/engine.py:** the rule engine: rule ids, results, sources and the date each source was read.
+- **submitready/core/engine.py:** the rule engine: rule ids, results, finding keys and check statuses.
+- **submitready/core/sources.py:** every source a rule rests on, and the day it was read.
+- **submitready/core/evidence.py:** evidence types, confidence, review dates and the metadata checks.
+- **submitready/rules/catalogue.py:** each rule's category, description, confidence, evidence and tests.
 - **submitready/core/context.py:** reads files for the rules and records anything that could not be read.
 - **submitready/core/layout.py:** lists the plugin's files (with `git ls-files` in a Git checkout) and reads them without following links out of the folder.
 - **submitready/rules/layout.py:** layout, manifest, name, README, licence, icon and file rules.
@@ -120,7 +137,7 @@ needs your decision, and the report says how to fix it.
 
 ## Where the rules come from
 
-The rules follow these pages, read on 31 December 2026, summarised in our own words:
+The rules follow these pages, compared on 2 January 2027 and summarised in our own words. The rules that rest on the portal report keep its date, 31 December 2026:
 
 - [Plugin pre-submission checklist](https://claude.com/docs/plugins/pre-submission-checklist)
 - [Plugins reference: manifest fields](https://code.claude.com/docs/en/plugins/manifest-reference)

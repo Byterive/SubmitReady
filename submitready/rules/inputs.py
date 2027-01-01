@@ -4,7 +4,7 @@ Both are SubmitReady's own rules, not the directory's.
 """
 from ..core import configs
 from ..core import layout
-from ..core.engine import SRC_HOUSE, rule
+from ..core.engine import SRC_HOUSE, found, rule
 
 
 @rule("L31", "Environment file", "hold", SRC_HOUSE,
@@ -15,9 +15,10 @@ def environment_files(ctx):
     for rel in ctx.files:
         kind = layout.env_kind(rel)
         if kind == "secret":
-            yield "an environment file; it was not opened, so check it yourself", layout.env_root(rel)
+            yield found("secret", "an environment file; it was not opened, so check it yourself", layout.env_root(rel))
         elif kind == "template":
-            yield "a template environment file, not opened; check that it holds placeholders only", rel, "warning"
+            yield found("template", "a template environment file, not opened; check that it holds placeholders only",
+                        rel, "warning")
 
 
 @rule("L32", "Configuration file can't be used", "hold", SRC_HOUSE,
@@ -28,4 +29,4 @@ def broken_configuration(ctx):
         if p.state == "unreadable":
             ctx.incomplete("%s %s" % (p.path, p.reason))
         if p.report:
-            yield "%s %s" % (p.path, p.reason), p.path, None, None, p.state
+            yield found(p.state, "%s %s" % (p.path, p.reason), p.path)

@@ -38,6 +38,11 @@ def _check_options(p):
                    help="the publishing organization has Verified status in the developer portal")
     p.add_argument("--fix-to", metavar="NEW_FOLDER",
                    help="write a fixed copy of the plugin to this new folder, then check the copy")
+    p.add_argument("--strict-freshness", action="store_true",
+                   help="exit 4 instead of 0 when a rule's source is past its review date")
+    p.add_argument("--as-of", metavar="YYYY-MM-DD", help="judge freshness on this day instead of today")
+    p.add_argument("--review-days", metavar="KIND=DAYS", action="append", default=[],
+                   help="change a review interval: policy (30), technical (90) or format (180)")
 
 
 def _emit(text, utf8=False):
@@ -91,8 +96,20 @@ def _guarded(run, argv):
         return _fail("error: submitready failed (%s)" % engine.where(exc), argv)
 
 
+def _review_days(values):
+    days = {}
+    for value in values:
+        kind, _, number = value.partition("=")
+        if not number.isdigit():
+            raise UsageError("--review-days takes KIND=DAYS, such as policy=30")
+        days[kind] = int(number)
+    return days
+
+
 def _run_check(args, eligibility):
-    report = api.check(args.plugin, args.target, args.verified, args.fix_to, args.out, args.replace)
+    report = api.check(args.plugin, args.target, args.verified, args.fix_to, args.out, args.replace,
+                       as_of=args.as_of, review_days=_review_days(args.review_days),
+                       strict_freshness=args.strict_freshness)
     for note in report.notes:
         print(note, file=sys.stderr)
     if args.out:
