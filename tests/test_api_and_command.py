@@ -96,6 +96,31 @@ class ApiTest(helpers.PluginTest):
             self.assertIn(copy, text)
 
 
+class HostileValueTest(helpers.PluginTest):
+    def test_a_credential_in_the_name_or_a_folder_is_masked_everywhere(self):
+        secret = "ghp_" + "a1b2" * 9
+        root = os.path.join(self.tmp, "repo")
+        helpers.write_plugin(os.path.join(root, secret),
+                             manifest=helpers.good_manifest(name=secret, displayName=secret, version=secret))
+        folder = os.path.abspath(os.path.join(root, secret, "plugin"))
+        # The folder's own path is printed as the caller gave it; nothing read from inside it may be.
+        for fmt in ("md", "text"):
+            self.assertNotIn(secret, command("check", folder, "--format", fmt)[1].replace(folder, ""))
+        data = api.check(folder).data
+        self.assertNotIn(secret, json.dumps(data["package"]["name"]) + json.dumps(data["package"]["version"])
+                         + json.dumps(data["findings"]))
+        self.assertNotIn(secret, " ".join(api.check(root).notes))
+
+    def test_a_lone_surrogate_in_a_name_does_not_stop_the_run(self):
+        root = self.plugin(manifest='{"name": "a\\ud800b", "version": "1.0.0", "description": "x", "license": "MIT", "homepage": "http://a\\ud800"}')
+        report = api.check(root)
+        self.assertEqual(report.exit_code, 2)
+        self.assertTrue(all(f["id"] for f in report.findings))
+        p = subprocess.run([sys.executable, WRAPPER, root, "--format", "json"], capture_output=True, timeout=60)
+        self.assertEqual(p.returncode, 2, p.stderr)
+        json.loads(p.stdout.decode("utf-8"))
+
+
 class CommandTest(helpers.PluginTest):
     def test_eligibility_is_shown_by_check_and_not_by_the_old_script(self):
         root = self.plugin()

@@ -116,6 +116,7 @@ def _check(path, verified, fix_to, notes):
             len(result.findings), "" if len(result.findings) == 1 else "s", len(before.findings)))
         changes = [redact(c) for c in changes]
     manifest = engine.Context(layout.read_layout(result.root), options).manifest
+    notes[:] = [redact(n) for n in notes]
     return Report(result, manifest, verified, changes, original, root, notes)
 
 

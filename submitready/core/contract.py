@@ -8,6 +8,7 @@ import re
 import unicodedata
 
 from .. import __version__
+from .redact import redact
 
 SCHEMA_VERSION = "1.0"
 RULESET_VERSION = "2027.01.01"
@@ -48,7 +49,7 @@ def assign_ids(findings):
     seen = {}
     for f in findings:
         parts = (f.rule.id, unicodedata.normalize("NFC", f.path or ""), f.key or _normal(f.detail))
-        digest = hashlib.sha256("\0".join(parts).encode("utf-8", "surrogateescape")).hexdigest()[:12]
+        digest = hashlib.sha256("\0".join(parts).encode("utf-8", "surrogatepass")).hexdigest()[:12]
         base = "%s-%s" % (f.rule.id, digest)
         seen[base] = seen.get(base, 0) + 1
         f.id = base if seen[base] == 1 else "%s-%d" % (base, seen[base])
@@ -80,8 +81,8 @@ def document(result, manifest, verified):
     """The result's own fields with the contract's added."""
     name = version = None
     if manifest:
-        name = manifest.get("name") if isinstance(manifest.get("name"), str) else None
-        version = manifest.get("version") if isinstance(manifest.get("version"), str) else None
+        name = redact(manifest.get("name")) if isinstance(manifest.get("name"), str) else None
+        version = redact(manifest.get("version")) if isinstance(manifest.get("version"), str) else None
     data = envelope()
     data.update(result.as_dict())
     command = ["submitready", "check", result.root, "--target", result.target]
