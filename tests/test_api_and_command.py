@@ -190,7 +190,7 @@ class OtherFolderTest(helpers.PluginTest):
 
     def test_the_module_form_drops_the_current_folder(self):
         # Only what is imported after the package starts. Python itself reads importlib and runpy
-        # from the current folder before that: docs/multiplatform/phase-02/CLI-REFERENCE.md.
+        # from the current folder before that: docs/cli-reference.md.
         self.made = self.plugin()
         self.check_from(self.planted(), ["-m", "submitready", "check"], PYTHONPATH=helpers.ROOT)
 

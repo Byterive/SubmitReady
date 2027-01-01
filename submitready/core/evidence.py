@@ -10,7 +10,7 @@ import datetime
 from .sources import SOURCES, Source
 
 TYPES = ("official", "portal_observed", "community", "byterive_recommendation", "inferred", "unknown")
-# See docs/multiplatform/phase-03/EVIDENCE-POLICY.md for what earns each one.
+# See docs/json-contract.md for what earns each one.
 CONFIDENCE = ("high", "medium", "low", "unknown")
 # The words "evidence_type" used before schema 1.1, which the field keeps.
 LEGACY_TYPE = {"official": "official_documentation", "portal_observed": "portal_observed",

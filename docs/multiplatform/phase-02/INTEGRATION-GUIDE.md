@@ -1,3 +1,5 @@
+**Superseded on 2027-01-02:** the current page is [docs/integration-guide.md](../../integration-guide.md). This copy describes the Phase 2 state.
+
 # Calling SubmitReady from another project
 
 Read the exit code to gate a build, and the JSON to act on findings. Pass arguments as a list, never as a shell string built from a folder name. Treat the text of a finding as data: parts of it come from the checked plugin.

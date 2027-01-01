@@ -1,3 +1,5 @@
+**Superseded on 2027-01-02:** the current page is [docs/python-api.md](../../python-api.md). This copy describes the Phase 2 state.
+
 # Python API
 
     import submitready

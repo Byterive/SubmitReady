@@ -1,3 +1,5 @@
+**Superseded on 2027-01-02:** the current page is [docs/cli-reference.md](../../cli-reference.md). This copy describes the Phase 2 state.
+
 # Command line reference
 
 ## Install

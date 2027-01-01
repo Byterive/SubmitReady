@@ -31,7 +31,7 @@ them. The checker only reads the plugin. It never changes the original folder.
    not run to the end, so they are not passes.
 5. Offer a fixed copy only when the report has findings the copy can fix
    (system files, `.gitattributes` export or filter lines, a top-level `bin/`
-   folder, a missing or misplaced icon when a square image exists, a hooks entry that
+   folder, a square icon that is not yet in `.claude-plugin/`, a hooks entry that
    names `hooks/hooks.json`). Write it to a new folder that does not exist yet,
    outside the plugin folder:
 
@@ -46,6 +46,8 @@ them. The checker only reads the plugin. It never changes the original folder.
 
 ## Things to keep straight
 
+- Findings titled "provisional" or "unconfirmed" (B22 to B25, L33, L34) are warnings that rest on
+  publisher reports or policy text. Say so; they don't block.
 - Without Verified status the portal doesn't accept scripts, programs and some other files (L28).
   That comes from a portal report, not the published checklist, and SubmitReady checks only part of it.
 - Holds from rules L31 and L32 are SubmitReady's own, not the directory's. Say so.

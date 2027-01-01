@@ -1,3 +1,5 @@
+**Superseded on 2027-01-02:** the current page is [docs/json-contract.md](../../json-contract.md). This copy describes the Phase 2 state.
+
 # JSON contract, schema version 1.0
 
 The schema is `submitready/schema/report.schema.json`. It has two shapes: a report, and an error (exit code 3).

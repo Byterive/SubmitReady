@@ -1,3 +1,5 @@
+**Superseded on 2027-01-02:** the current page is [docs/migration.md](../../migration.md).
+
 # Migration to schema 1.1
 
 ## Finding ids changed once

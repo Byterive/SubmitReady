@@ -2,6 +2,10 @@
 
 ## 0.1.0 (unreleased)
 
+- Claude rule changes (rule set 2027.01.02.1): fewer false positives in links,
+  names, README counting, bundle paths, server environment and manifest fields;
+  more Git attributes that rewrite files; six provisional warnings (B22 to B25,
+  L33, L34). See docs/migration.md for every result that changes.
 - First version: 53 rules from the plugin pre-submission checklist, the plugins
   reference and the build guide, read on 31 December 2026.
 - L28: files accepted only from Verified organizations, from the portal's

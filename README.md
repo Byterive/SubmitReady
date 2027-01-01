@@ -90,6 +90,14 @@ A source past its date is listed in the report and changes no verdict. With
 `--review-days policy=60` changes an interval and `--as-of 2027-03-01` judges on
 another day.
 
+## Documents
+
+- [Command line reference](docs/cli-reference.md)
+- [JSON contract](docs/json-contract.md)
+- [Python API](docs/python-api.md)
+- [Integration guide](docs/integration-guide.md)
+- [Migration notes](docs/migration.md)
+
 ## What it runs, reads and writes
 
 Everything runs on your computer and nothing is sent anywhere. These scripts
@@ -99,6 +107,7 @@ being checked.
 
 - **scripts/preflight.py:** runs the package from this folder, with nothing to install.
 - **scripts/build_pyz.py:** makes one file, submitready.pyz, holding the package.
+- **scripts/gen_docs.py:** writes a rule reference and a source list from the code, into a folder you name.
 - **submitready/api.py:** the Python API that the command line and other programs use.
 - **submitready/core/contract.py:** versions, finding ids and the shape of the JSON report; the schema is in submitready/schema/.
 - **examples/:** check_plugin.py, check_plugin.js, check_plugin.sh and fix_loop.py show other projects calling SubmitReady, and migrate_ids.py carries finding ids saved by an earlier version over to the current ones. Nothing runs them on its own.
@@ -109,8 +118,14 @@ being checked.
 - **submitready/rules/catalogue.py:** each rule's category, description, confidence, evidence and tests.
 - **submitready/core/context.py:** reads files for the rules and records anything that could not be read.
 - **submitready/core/layout.py:** lists the plugin's files (with `git ls-files` in a Git checkout) and reads them without following links out of the folder.
-- **submitready/rules/layout.py:** layout, manifest, name, README, licence, icon and file rules.
-- **submitready/rules/behaviour.py:** hooks, servers, launchers, installs, credentials, network and readable-code rules.
+- **submitready/rules/layout.py:** folder layout, repository and file rules.
+- **submitready/rules/manifest.py:** README, licence and plugin.json rules.
+- **submitready/rules/components.py:** bundled media, front matter and component names.
+- **submitready/rules/behaviour.py:** hook and MCP server rules.
+- **submitready/rules/packages.py:** launchers, installs and package sources.
+- **submitready/rules/disclosure.py:** credentials, network use, readable code and what the README names.
+- **submitready/rules/advisory.py:** provisional warnings that rest on community reports or policy text.
+- **submitready/rules/readers.py** and **common.py:** what the rules share.
 - **submitready/rules/restricted.py:** files the directory accepts only from Verified organizations.
 - **submitready/rules/config.py:** hook file, server environment, tool-approval, manifest field and policy text rules.
 - **submitready/rules/inputs.py:** rules for environment files and for configuration files that can't be used.
@@ -131,8 +146,8 @@ The copy goes to a folder that must not exist yet, outside the plugin. It only
 makes changes that can't alter what the plugin does: it leaves out macOS and
 Windows system files, links and environment files (without opening them), removes export and filter lines from
 `.gitattributes`, moves a top-level `bin/` folder to `scripts/` and updates
-`${CLAUDE_PLUGIN_ROOT}/bin/` paths, copies a square icon to `.claude-plugin/` (pointing
-an existing icon field at it), and removes a hooks entry that names `hooks/hooks.json`. Everything else
+`${CLAUDE_PLUGIN_ROOT}/bin/` paths, copies a square icon to `.claude-plugin/` (without
+adding or changing the icon field, which sources disagree about), and removes a hooks entry that names `hooks/hooks.json`. Everything else
 needs your decision, and the report says how to fix it.
 
 ## Where the rules come from
@@ -142,6 +157,9 @@ The rules follow these pages, compared on 2 January 2027 and summarised in our o
 - [Plugin pre-submission checklist](https://claude.com/docs/plugins/pre-submission-checklist)
 - [Plugins reference: manifest fields](https://code.claude.com/docs/en/plugins/manifest-reference)
 - [Build a plugin: top-level bin/ folder](https://claude.com/docs/plugins/build)
+- [Connect Claude Code to tools via MCP](https://code.claude.com/docs/en/mcp), [Plugin components](https://code.claude.com/docs/en/plugins/components), [How plugins load](https://code.claude.com/docs/en/plugins/loading) and [Mods reference](https://code.claude.com/docs/en/plugins/mods/reference)
+- [Software Directory Policy](https://support.claude.com/en/articles/13145358-anthropic-software-directory-policy), for two provisional warnings
+- [Git attributes](https://git-scm.com/docs/gitattributes)
 - [Plugin directory issue 7024](https://github.com/anthropics/claude-plugins-official/issues/7024),
   where plugin authors report the portal refusing command hooks and local MCP
   servers from organizations without Verified status. The published checklist
