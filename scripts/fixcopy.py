@@ -57,6 +57,8 @@ def plan(root):
     files = lay.files
     has_bin = any(f.startswith("bin/") for f in files)
     left = set()
+    for path, _ in lay.unreadable:
+        changes.append("left out %s; it could not be listed" % path)
     for rel in files:
         if layout.env_kind(rel):
             top = layout.env_root(rel)

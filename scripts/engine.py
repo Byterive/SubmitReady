@@ -118,6 +118,20 @@ class Result:
     def unreadable(self):
         return [p for p in self.problems if p["state"] == "unreadable"]
 
+    def carry_over(self, original, left_out=()):
+        """Keep what was not checked in the original: a copy made from it can't make that good."""
+        have = {p["path"] for p in self.unreadable()}
+        for path in [p["path"] for p in original.unreadable()] + list(left_out):
+            if path not in have:
+                have.add(path)
+                self.problems.append({"path": path, "state": "unreadable", "reason": "left out of the fixed copy"})
+        missed = {c["rule"]: c for c in original.incomplete()}
+        for check in self.checks:
+            before = missed.get(check["rule"])
+            if before and check["status"] not in INCOMPLETE:
+                check["status"] = before["status"]
+                check["reason"] = "in the original: %s" % before["reason"]
+
     def exit_code(self):
         """2 something blocks, stops or will be refused; else 1 a hold; else 4 incomplete; else 0."""
         worst = self.worst()

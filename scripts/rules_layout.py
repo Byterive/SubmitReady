@@ -226,10 +226,13 @@ def huge_files(ctx):
       "Keep the repository under 256 MiB unpacked and under 10,000 files and folders, and under 50 MiB "
       "as GitHub archives it. Move large or unrelated files to another repository.")
 def repo_size(ctx):
+    _needs_git(ctx)  # without git only the plugin's files are counted, not the repository
     top = ctx.layout.repo_root or ctx.root
     try:
         names = [n for n in layout.run_git(["ls-files", "-z"], top)[0].split("\0") if n]
     except (OSError, subprocess.SubprocessError):
+        if ctx.layout.repo_root:
+            ctx.incomplete("git could not list the repository")
         names = [os.path.relpath(os.path.join(ctx.root, f), top) for f in ctx.files]
     folders = set()
     total = 0

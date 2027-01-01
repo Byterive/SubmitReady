@@ -1,7 +1,7 @@
 """Turn a submitready result into a Markdown, plain-text or JSON report. Standard library only."""
 import json
 
-from engine import CHECKED, LABELS, SEVERITIES
+from engine import CHECKED, LABELS, SEVERITIES, SRC_HOUSE
 from redact import redact
 
 
@@ -37,9 +37,19 @@ def verdict(result):
             stop, "" if stop == 1 else "s") + also
     if c["refused"]:
         return "Not ready: the portal would let you submit, but the scan would refuse this version." + also
+    if c["hold"] and missed:
+        return "Not verified: %s, so this is not a pass. There %s also %d hold%s to check." % (
+            missed, "is" if c["hold"] == 1 else "are", c["hold"], "" if c["hold"] == 1 else "s")
     if c["hold"]:
-        return "Can be submitted, but a reviewer will read it first (%d hold%s)." % (
-            c["hold"], "" if c["hold"] == 1 else "s") + also
+        # SubmitReady's own holds say nothing about what the directory will do.
+        own = sum(1 for f in result.findings if f.severity == "hold" and f.rule.source == SRC_HOUSE)
+        theirs = c["hold"] - own
+        if not theirs:
+            return "SubmitReady holds %d item%s for you to check before you submit." % (own, "" if own == 1 else "s")
+        text = "Can be submitted, but a reviewer will read it first (%d hold%s)." % (theirs, "" if theirs == 1 else "s")
+        if own:
+            text += " SubmitReady also holds %d item%s for you to check." % (own, "" if own == 1 else "s")
+        return text
     if missed:
         return "Not verified: %s, so this is not a pass." % missed
     return "Ready to validate in the portal: nothing blocks or holds."

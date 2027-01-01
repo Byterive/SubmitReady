@@ -22,6 +22,12 @@ _CONTEXT = (
                r"([^\s\"'&$<>{}]{8,})"),
     re.compile(r"(?i)(\b(?:bearer|basic)\s+)([A-Za-z0-9._~+/=\-]{12,})"),
     re.compile(r"(://[^/\s:@\"']*:)([^/\s@\"']+)(?=@)"),
+    # A secret given after a flag with a space: --token VALUE. A following flag or variable is left alone.
+    re.compile(r"(?i)((?<![\w-])--?[\w-]*(?:token|secret|password|passwd|api[_-]?key|access[_-]?key|auth|apikey)[\w-]*"
+               r"\s+[\"']?)(?![-$\s\"'])([^\s\"'&<>{}]{4,})"),
+    re.compile(r"((?<![\w-])(?:-u|--user)\s*[\"']?[^\s:\"']+:)(?!\$)([^\s\"']{3,})"),
+    re.compile(r"(?i)(authorization\s*:\s*(?:(?:bearer|basic|token|apikey)\s+)?)(?!\$|bearer\b|basic\b|token\b|apikey\b)"
+               r"([^\s\"']{4,})"),
 )
 
 

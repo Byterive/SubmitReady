@@ -100,8 +100,8 @@ being checked.
 - **scripts/safe_write.py:** every write goes to a temporary file and is renamed into place; it never writes inside the plugin being checked, over an input, or through a link.
 
 The report masks anything that looks like a credential: it shows only the first
-four characters and the length. Masking works by shape and by the word before
-a value, so read a report before you share it.
+four characters and the length. Masking works by shape and by the word or flag
+before a value, so read a report before you share it.
 
 ## What the fixed copy changes
 

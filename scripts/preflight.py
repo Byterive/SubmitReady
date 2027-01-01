@@ -128,14 +128,13 @@ def _check(argv):
     changes = None
     result = engine.run(root, options)
     if args.fix_to:
+        original = result
         import fixcopy  # noqa: E402
         skipped = []
         changes = fixcopy.write_copy(root, args.fix_to, skipped)
         before = len(result.findings)
         result = engine.run(os.path.abspath(args.fix_to), options)
-        # A file left out because it could not be read must not make the copy look checked.
-        result.problems += [{"path": redact(s), "state": "unreadable", "reason": "left out of the fixed copy"}
-                            for s in skipped]
+        result.carry_over(original, [redact(s) for s in skipped])
         changes.append("the fixed copy has %d finding%s left (the original had %d)" % (
             len(result.findings), "" if len(result.findings) == 1 else "s", before))
         changes = [redact(c) for c in changes]
