@@ -93,6 +93,7 @@ field. They are two fields: manifest `description` and listing long description.
 | Marketplace | curated; needs `name`, `displayName`, `description`, `version`, `logo`, `suggestedPrompts`, `author`, README; partner intake form | AG-BUILD |
 | Logo | square, 128 px or more, SVG, PNG, JPEG or WebP | AG-BUILD |
 | Install | `agy plugin install` from GitHub URL or folder, no listing needed | AG-PLUGINS |
+| Updates | raise `version` on every release so installed clients detect updates | AG-BUILD |
 | Validator | `agy plugin validate`, `--strict`, `--json`; errors always fail, warnings only under `--strict` | AG-BUILD |
 | Import | `agy plugin import claude` converts manifest, skills, commands | AG-MIGRATE |
 
@@ -115,7 +116,8 @@ enterprise licences and paid API keys continue (GC-END).
 | Listing | public repository, topic `gemini-cli-extension`, manifest in the root; crawled daily, no review described | GC-RELEASE |
 | Updates | git commits or GitHub releases | GC-RELEASE |
 
-UNKNOWN: a local validate command, icon rules, privacy rules, and whether the
+UNKNOWN: a local validate command (none found in the reference, release,
+writing or best-practices pages), icon rules, privacy rules, and whether the
 gallery still accepts new entries.
 
 ## 5. Shared specifications

@@ -70,7 +70,7 @@ Every selected rule ends in exactly one status, separate from severity.
 [09-SOURCE-REGISTRY.md](09-SOURCE-REGISTRY.md). A test fails if a rule names a
 missing source, or if a blocking rule cites a source that was not read raw or
 seen in a portal. Community-only rules may block only after an explicit
-decision (B01 and B02 are the existing cases, Q50).
+decision (B01 and B02 are the existing cases: Q53 and Q50).
 
 ## 5. Existing rules
 

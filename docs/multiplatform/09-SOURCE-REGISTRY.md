@@ -14,8 +14,9 @@ All pages were checked on **2027-01-01**.
 C community report; B Byterive recommendation; I our inference.
 
 **Read method:** R raw page downloaded and read or searched; S search summary
-only; E carried over from earlier research and not re-read. Only R sources may
-back a rule that blocks.
+only; E carried over from earlier research and not re-read. A rule that blocks needs
+an R source or a portal observation (P); see
+[03-RULE-ENGINE.md](03-RULE-ENGINE.md) section 4.
 
 Not every R page was read end to end. Long pages were searched for limits and
 requirements, so a rule author rereads the cited section before coding it.
@@ -73,6 +74,8 @@ requirements, so a rule author rereads the cited section before coding it.
 | GC-MCP | https://geminicli.com/docs/tools/mcp-server/ | O | R |
 | GC-POLICY | https://geminicli.com/docs/reference/policy-engine/ | O | R |
 | GC-END | https://developers.googleblog.com/an-important-update-transitioning-gemini-cli-to-antigravity-cli/ | O | R |
+| GC-WRITE | https://geminicli.com/docs/extensions/writing-extensions/ | O | R |
+| GC-BEST | https://geminicli.com/docs/extensions/best-practices/ | O | R |
 
 ## Open specifications
 

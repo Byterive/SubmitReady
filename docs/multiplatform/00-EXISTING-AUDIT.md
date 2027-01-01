@@ -50,12 +50,13 @@ run successfully; no skill run in a live session.
 | id | defect | evidence | severity |
 |-|-|-|-|
 | D1 | A rule that raises becomes a **warning**, so a crashed blocking or hold rule ends "Ready", exit 0 | reproduced: a hook whose `headers` is a string crashes B14; exit 0 | high |
-| D2 | Invalid JSON in a hooks or MCP file named by `plugin.json` gives **no finding** | reproduced with two broken referenced files; only an unrelated icon finding appeared | high |
+| D2 | Invalid JSON in a hooks or MCP file named by `plugin.json` gives **no finding** | reproduced with two broken referenced files: exit 0, "Ready", only the unrelated L17 icon warning | high |
 | D3 | An unreadable file is skipped silently: `Context.data` returns None and L14, L28, B13 move on | code reading, not reproduced | medium |
 | D4 | Exit 2 means both "blocks" and a command-line usage error | reproduced with an unknown argument | medium |
 | D5 | One global check date; `rule()` never passes a per-rule date | code reading | medium |
 | D6 | `rules_layout.py` and `rules_behaviour.py` exceed the 400-line budget | line count | low |
 | D7 | The layout is read twice per run | preflight.py | low |
+| D8 | A `.env` file that git does not ignore is read like any text file (B13, L14, L28) and copied by `--fix-to`, against the project's own rule | code reading, not reproduced | high |
 
 ## 4. Hardcoded Claude dependencies
 

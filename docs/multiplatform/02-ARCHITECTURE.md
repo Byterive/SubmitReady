@@ -122,7 +122,8 @@ asks you to pick one, except under `--all-targets`.
 | 3 | folder could not be checked | also usage errors |
 | 4 | none | incomplete: a check errored or could not run, and nothing else gave 1 or 2 (Q45) |
 
-For a run over several packages the first that applies wins: 3, 2, 4, 1, 0.
+One order for one package and for several; the first that applies wins: 3, 2,
+1, 4, 0. Incomplete checks are always listed, whatever the code.
 Manual gates never change the exit code; they are always printed.
 
 This changes behaviour only where today's 0 is wrong (defects D1 and D2) and
@@ -162,6 +163,8 @@ this before it ships.
 ## 11. Safety rules kept
 
 Never execute, import or install anything from an inspected plugin. No network
-from our scripts. No `.env` reads: the file is listed by name only. Credentials
+from our scripts. `.env` files are to be flagged by
+name and never opened or copied; today's code does not do this (audit D8), and
+Phase 1 fixes it. Credentials
 stay masked. Archives, if supported later, are read with `zipfile` without
 extracting, with entry and size limits.

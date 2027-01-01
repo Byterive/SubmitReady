@@ -18,7 +18,7 @@ updated: 2027-01-01
 | R4 | the repo root is the shipped Claude plugin | new files, docs and other manifests ship in it and can trip portal word or file checks | keep foreign manifests out; decide Q43, Q51 |
 | R5 | adding platforms breaks Claude behaviour | regression | golden tests first |
 | R6 | Gemini CLI is winding down for consumers | wasted work | legacy, basic checks |
-| R7 | no Antigravity, Gemini or Codex tool installed, no OpenAI validator | rules unverified against reality | label confidence; compare when possible |
+| R7 | no Antigravity, Gemini or Codex tool installed, no OpenAI validator found in the pages read | rules unverified against reality | label confidence; compare when possible |
 | R8 | CI has not run; only Windows evidence | platform bugs | local Linux runs; get CI running |
 | R9 | a checker that reads hostile input | crash or leak | security tests, masking, no execution |
 | R10 | portal word matching flags a validator's own text | SubmitReady refused | keep pull request #12's check; appeal |
@@ -37,7 +37,7 @@ files, changes the Claude submission path). D) Command line only for now.
 **Q44. Which new target first?**
 A) OpenAI, then Antigravity, then Gemini CLI. B) Antigravity first.
 C) OpenAI and Antigravity in one phase. D) OpenAI only.
-**Recommend A:** OpenAI documents the most checks and has no local validator.
+**Recommend A:** OpenAI documents the most checks and no local validator was found in the pages read.
 
 **Q45. Exit code when a check errors or can't run?**
 A) New code 4 on every target. B) Count it as a hold (1). C) Keep codes, change
@@ -67,6 +67,16 @@ A) Before new platforms. B) After OpenAI. C) At the end. D) Not in this work.
 A) Downgrade to hold and cite both. B) Keep as block. C) Keep until a dummy
 plugin is run through Validate, then decide. D) Remove.
 **Recommend C.**
+
+**Q53. Rule B01 (command hooks block) rests on a community report.**
+A) Downgrade to hold. B) Keep as block. C) Keep until a dummy plugin is run
+through Validate, then decide. D) Remove.
+**Recommend C:** Anthropic's checklist describes hook commands and no ban was
+found in it.
+
+**Q54. Severity when a `.env` file is flagged by name (never opened)?**
+A) Warning. B) Hold. C) Block. D) Note.
+**Recommend B:** it may hold secrets that the checker will not read.
 
 **Q51. The Phase 0 branch?**
 A) Keep local until reviewed. B) Push the branch. C) Push and open a draft pull

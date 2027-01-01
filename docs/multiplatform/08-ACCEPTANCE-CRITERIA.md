@@ -43,7 +43,7 @@ Criteria marked with a question number depend on that answer.
 - AC15 The inspected folder is byte-identical after every command.
 - AC16 Our scripts import no network module; external validators run only on
   request.
-- AC17 No credential is printed in full; `.env` content is never read.
+- AC17 No credential is printed in full; `.env` content is never read or copied.
 
 ## 5. Quality
 

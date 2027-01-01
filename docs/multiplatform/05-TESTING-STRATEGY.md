@@ -42,8 +42,9 @@ into the shipped plugin.
 | file system snapshot before and after | identical |
 | imports of every script | no network module |
 
-B13 reads every text file, so a check that `.env` files are excluded from
-content reading is needed; whether they are today is not tested.
+Today a `.env` file that git does not ignore is read, and `--fix-to` copies it
+(audit D8, code reading). The test uses fake values in a temporary folder and
+fails until Phase 1.
 
 ## 3. Platforms to run on
 

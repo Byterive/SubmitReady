@@ -46,7 +46,7 @@ hyphen, no vendor name.
 | open install | own marketplace | repo marketplace | GitHub URL | git URL |
 | public listing | directory, reviewed | directory, reviewed; skills-only limited | curated marketplace | crawled gallery |
 | input | GitHub repository | ZIP | intake form | public repository |
-| update | push to tracked ref | new ZIP | UNKNOWN | git or releases |
+| update | push to tracked ref | new ZIP | raise `version` | git or releases |
 | identity | plan and role | verified individual or business | UNKNOWN | GitHub account |
 | local validator | yes | UNKNOWN | yes | UNKNOWN |
 

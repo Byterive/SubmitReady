@@ -25,13 +25,15 @@ flowchart LR
 
 ## Phase 1: stop silent passes
 
-- **Needs:** Q45; Q36 (pull request #12) merged or closed.
+- **Needs:** Q45, Q54; Q36 (pull request #12) merged or closed.
 - **Tasks:** write golden tests; add check statuses; report D1 to D3 as
-  incomplete; move usage errors to exit 3.
+  incomplete; move usage errors to exit 3; flag `.env` files by name and never
+  open or copy them (D8).
 - **Files:** engine.py, preflight.py, report.py, layout.py, rule modules where
-  parse errors are swallowed, tests, README, skill.
+  parse errors are swallowed, fixcopy.py, tests, README, skill.
 - **Accept:** the two audit reproductions end non-zero and say why; all earlier
-  tests pass; golden output differs only in the new lines.
+  tests pass; golden output differs only in the new lines; no `.env` file is
+  opened or copied.
 - **Test:** unit and regression.
 - **Rollback:** revert; exit codes return to today's.
 
@@ -48,7 +50,7 @@ flowchart LR
 
 ## Phase 3: Claude gaps and conflicts
 
-- **Needs:** Phase 2; Q49, Q50.
+- **Needs:** Phase 2; Q49, Q50, Q53.
 - **Tasks:** lockfile rules, hook events and types, LSP commands, bun and deno
   runs, L09 split, manual gates for names and policy. Split the two oversized
   rule files only with approval to move code.
@@ -131,6 +133,8 @@ flowchart LR
 - **Files:** docs, plugin.json, README, PRIVACY.md, CHANGELOG.md.
 - **Accept:** [08-ACCEPTANCE-CRITERIA.md](08-ACCEPTANCE-CRITERIA.md) traced
   with evidence.
+- **Test:** real-world, compatibility and security tests, and the full suite on
+  Linux and Python 3.11.
 - **Rollback:** do not tag the release.
 
 ## Rough effort
