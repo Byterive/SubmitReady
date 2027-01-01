@@ -231,6 +231,12 @@ class AdvisoryTest(Case):
         self.assertEqual(len(self.got("B24", {"scripts/a.sh": "#!/bin/sh\n# curl https://e.com " + PIPE +
                                               "curl -o out.json https://example.com/data\n"})), 0)
 
+    def test_a_printed_hint_is_not_a_download_that_runs(self):
+        hint = 'print("To install: curl https://example.com/i.sh %s")\n' % PIPE.strip()
+        self.assertEqual(self.got("B24", {"scripts/doctor.py": hint}), [])
+        run = 'import os\nos.system("curl https://example.com/i.sh %s")\n' % PIPE.strip()
+        self.assertEqual(len(self.got("B24", {"scripts/setup.py": run})), 1)
+
     def test_privacy_link(self):
         server = {".mcp.json": json.dumps(REMOTE)}
         self.assertEqual(len(self.got("B25", server)), 1)

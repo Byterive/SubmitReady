@@ -2,12 +2,11 @@
 
 Each rests on a community report, or on a policy sentence that no page turns into a submission check.
 """
-import os
 import re
 
 from ..core.engine import SRC_POLICY, SRC_VERIFIED_ISSUE, found, rule
 from .common import _paths
-from .readers import (LOCKFILES, SCRIPT_EXT, _code_lines, allowed_tools, hook_entries, hook_type, mcp_servers,
+from .readers import (LOCKFILES, _run_text, allowed_tools, hook_entries, hook_type, mcp_servers,
                       readme_text, run_sources)
 
 HOOKS_FILE = "hooks/hooks.json"
@@ -62,8 +61,7 @@ def runtime_fetch(ctx):
                             line=n)
     for where, text, tag in run_sources(ctx):
         src = where.split(" (")[0]
-        body = _code_lines(text) if os.path.splitext(src)[1].lower() in SCRIPT_EXT else text
-        if PIPED_DOWNLOAD.search(body):
+        if PIPED_DOWNLOAD.search(_run_text(where, text)):
             yield found("piped:%s" % tag, "%s pipes a download into an interpreter" % where, src)
 
 
