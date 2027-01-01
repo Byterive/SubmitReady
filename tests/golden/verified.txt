@@ -1,6 +1,8 @@
 submitready: Release Notes Dummy 1.0.0
 Checked 7 files in <PLUGIN>
 Ready to validate in the portal: nothing blocks or holds.
+Warning           B21 hooks/hooks.json                         hooks/hooks.json holds text the check may match: variable (${CLAUDE_PLUGIN_ROOT)
+                      fix: Remove install steps, commands, package manager names, variables and settings file names from the plugin's text, or explain in an appeal why the plugin needs them. The check matches words.
 Warning           L30 .claude-plugin/plugin.json               the directory reads icon for the listing; Claude Code ignores it
                       fix: No action needed: the directory reads icon for the listing, and Claude Code ignores it.
 Note              B01 hooks/hooks.json                         Stop hook runs ${CLAUDE_PLUGIN_ROOT}/scripts/a.sh; allowed for Verified organizations

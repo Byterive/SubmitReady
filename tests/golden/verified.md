@@ -4,10 +4,11 @@ Checked 7 files in `<PLUGIN>` against the plugin directory rules read on 2026-12
 
 **Ready to validate in the portal: nothing blocks or holds.**
 
-Findings: Warning 1, Note 2.
+Findings: Warning 2, Note 2.
 
 | Result | Rule | Where | What we found | Fix |
 | - | - | - | - | - |
+| Warning | B21 Text the directory policy check may flag | hooks/hooks.json | hooks/hooks.json holds text the check may match: variable (${CLAUDE_PLUGIN_ROOT) | Remove install steps, commands, package manager names, variables and settings file names from the plugin's text, or explain in an appeal why the plugin needs them. The check matches words. |
 | Warning | L30 Field from another tool's manifest | .claude-plugin/plugin.json | the directory reads icon for the listing; Claude Code ignores it | No action needed: the directory reads icon for the listing, and Claude Code ignores it. |
 | Note | B01 Command hook | hooks/hooks.json | Stop hook runs ${CLAUDE_PLUGIN_ROOT}/scripts/a.sh; allowed for Verified organizations | Without Verified status, remove command hooks from hooks/hooks.json and plugin.json, and turn each one into a skill step or an opt-in script the README explains. With Verified status, run with --verified. |
 | Note | L17 Listing icon | assets/icon.png | icon is at assets/icon.png; the portal asks for .claude-plugin/icon.png (icon.jpg for a JPEG) | Put a square PNG (we suggest 512 or 1024 pixels) at .claude-plugin/icon.png and set "icon": "./.claude-plugin/icon.png" in plugin.json (icon.jpg for a JPEG). The fixed copy sets the field when it finds a square image. |

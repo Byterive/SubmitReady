@@ -1,7 +1,7 @@
 {
   "plugin": "<PLUGIN>",
   "files": 6,
-  "rules": 50,
+  "rules": 53,
   "checked": "2026-12-31",
   "findings": [
     {

@@ -1,9 +1,20 @@
 {
   "plugin": "<PLUGIN>",
   "files": 7,
-  "rules": 50,
+  "rules": 53,
   "checked": "2026-12-31",
   "findings": [
+    {
+      "rule": "B21",
+      "title": "Text the directory policy check may flag",
+      "result": "warning",
+      "label": "Warning",
+      "path": "hooks/hooks.json",
+      "detail": "hooks/hooks.json holds text the check may match: variable (${CLAUDE_PLUGIN_ROOT)",
+      "fix": "Remove install steps, commands, package manager names, variables and settings file names from the plugin's text, or explain in an appeal why the plugin needs them. The check matches words.",
+      "source": "developer portal Validate report",
+      "checked": "2026-12-31"
+    },
     {
       "rule": "L30",
       "title": "Field from another tool's manifest",

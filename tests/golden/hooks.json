@@ -1,7 +1,7 @@
 {
   "plugin": "<PLUGIN>",
   "files": 9,
-  "rules": 50,
+  "rules": 53,
   "checked": "2026-12-31",
   "findings": [
     {
@@ -90,6 +90,28 @@
       "detail": "README does not name 2 scripts: scripts/a.sh, server.js (submitready house rule)",
       "fix": "Give the README one line for each script, hook and server: what it runs, reads, writes and sends.",
       "source": "https://claude.com/docs/plugins/pre-submission-checklist",
+      "checked": "2026-12-31"
+    },
+    {
+      "rule": "B21",
+      "title": "Text the directory policy check may flag",
+      "result": "warning",
+      "label": "Warning",
+      "path": ".mcp.json",
+      "detail": ".mcp.json holds text the check may match: variable (${CLAUDE_PLUGIN_ROOT)",
+      "fix": "Remove install steps, commands, package manager names, variables and settings file names from the plugin's text, or explain in an appeal why the plugin needs them. The check matches words.",
+      "source": "developer portal Validate report",
+      "checked": "2026-12-31"
+    },
+    {
+      "rule": "B21",
+      "title": "Text the directory policy check may flag",
+      "result": "warning",
+      "label": "Warning",
+      "path": "hooks/hooks.json",
+      "detail": "hooks/hooks.json holds text the check may match: variable (${CLAUDE_PLUGIN_ROOT)",
+      "fix": "Remove install steps, commands, package manager names, variables and settings file names from the plugin's text, or explain in an appeal why the plugin needs them. The check matches words.",
+      "source": "developer portal Validate report",
       "checked": "2026-12-31"
     },
     {

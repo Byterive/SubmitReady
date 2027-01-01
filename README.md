@@ -90,7 +90,7 @@ being checked.
 - **scripts/rules_layout.py:** layout, manifest, name, README, licence, icon and file rules.
 - **scripts/rules_behaviour.py:** hooks, servers, launchers, installs, credentials, network and readable-code rules.
 - **scripts/rules_restricted.py:** files the directory accepts only from Verified organizations.
-- **scripts/rules_config.py:** hook file, server environment, tool-approval and manifest field rules.
+- **scripts/rules_config.py:** hook file, server environment, tool-approval, manifest field and policy text rules.
 - **scripts/rules_inputs.py:** rules for environment files and for configuration files that can't be used.
 - **scripts/configs.py:** loads the hook, MCP and LSP configuration files and says what is wrong with them.
 - **scripts/redact.py:** masks anything that looks like a credential before it reaches a report or an error message.

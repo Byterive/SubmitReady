@@ -17,6 +17,10 @@ Warning           B17 hooks/hooks.json                         the plugin has ho
                       fix: Give the README one line for each script, hook and server: what it runs, reads, writes and sends.
 Warning           B17 scripts/a.sh                             README does not name 2 scripts: scripts/a.sh, server.js (submitready house rule)
                       fix: Give the README one line for each script, hook and server: what it runs, reads, writes and sends.
+Warning           B21 .mcp.json                                .mcp.json holds text the check may match: variable (${CLAUDE_PLUGIN_ROOT)
+                      fix: Remove install steps, commands, package manager names, variables and settings file names from the plugin's text, or explain in an appeal why the plugin needs them. The check matches words.
+Warning           B21 hooks/hooks.json                         hooks/hooks.json holds text the check may match: variable (${CLAUDE_PLUGIN_ROOT)
+                      fix: Remove install steps, commands, package manager names, variables and settings file names from the plugin's text, or explain in an appeal why the plugin needs them. The check matches words.
 Warning           L30 .claude-plugin/plugin.json               the directory reads icon for the listing; Claude Code ignores it
                       fix: No action needed: the directory reads icon for the listing, and Claude Code ignores it.
 Note              L17 assets/icon.png                          icon is at assets/icon.png; the portal asks for .claude-plugin/icon.png (icon.jpg for a JPEG)

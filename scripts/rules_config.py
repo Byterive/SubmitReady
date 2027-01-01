@@ -1,7 +1,8 @@
-"""Hook file, server environment, tool-approval and manifest field rules. Standard library only.
+"""Hook file, server environment, tool-approval, manifest field and policy text rules. Standard library only.
 
 In our own words, from the pre-submission checklist read on 2026-12-31.
 """
+import os
 import re
 
 from engine import SRC_CHECKLIST, SRC_VALIDATE, rule
@@ -87,3 +88,37 @@ def unrecognized_fields(ctx):
 def directory_icon_field(ctx):
     if "icon" in (ctx.manifest or {}):
         yield "the directory reads icon for the listing; Claude Code ignores it", ".claude-plugin/plugin.json"
+
+
+# Words the directory policy check is reported to match. Web addresses are left out:
+# the report says they don't stop a new plugin.
+POLICY_PATTERNS = (
+    ("package manager or download command", r"\b(npm|npx|pnpm|yarn|pip3?|pipx|uvx|brew|apt-get|curl|wget)\b"),
+    ("variable", r"\$\{?[A-Z][A-Z0-9_]{2,}"),
+    ("settings or credentials file name",
+     r"\.mcp\.json|\.env\b|\bsettings(\.local)?\.json|\.npmrc|\.netrc|\bcredentials\.json|\b(plugin|hooks|package)\.json"),
+    ("agent file name", r"\b(CLAUDE(\.local)?|AGENTS)\.md\b"),
+    ("hook name", r"\b(SessionStart|SessionEnd|PreToolUse|PostToolUse|UserPromptSubmit|PreCompact|SubagentStop)\b"),
+    ("Claude Code option", r"--(allowedTools|dangerously-skip-permissions|permission-mode)\b"),
+    ("character code", r"&#\d+;"),
+)
+POLICY_EXT = {".md", ".markdown", ".txt", ".json", ".yaml", ".yml"}
+
+
+@rule("B21", "Text the directory policy check may flag", "warning", SRC_VALIDATE,
+      "Remove install steps, commands, package manager names, variables and settings file names from the "
+      "plugin's text, or explain in an appeal why the plugin needs them. The check matches words.")
+def policy_text(ctx):
+    for rel in ctx.files:
+        if os.path.splitext(rel)[1].lower() not in POLICY_EXT:
+            continue
+        text = ctx.text(rel)
+        if text is None:
+            continue
+        hits = []
+        for kind, pattern in POLICY_PATTERNS:
+            match = re.search(pattern, text)
+            if match:
+                hits.append("%s (%s)" % (kind, match.group(0)))
+        if hits:
+            yield "%s holds text the check may match: %s" % (rel, ", ".join(hits)), rel

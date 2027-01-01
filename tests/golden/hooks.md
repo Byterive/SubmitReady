@@ -4,7 +4,7 @@ Checked 9 files in `<PLUGIN>` against the plugin directory rules read on 2026-12
 
 **Not ready: fix the 4 findings marked Validation stops or Blocks, then check again.**
 
-Findings: Blocks 4, Held for review 1, Warning 4, Note 1.
+Findings: Blocks 4, Held for review 1, Warning 6, Note 1.
 
 | Result | Rule | Where | What we found | Fix |
 | - | - | - | - | - |
@@ -16,6 +16,8 @@ Findings: Blocks 4, Held for review 1, Warning 4, Note 1.
 | Warning | B17 README doesn't name what the plugin runs | .mcp.json | README does not mention the server local-notes | Give the README one line for each script, hook and server: what it runs, reads, writes and sends. |
 | Warning | B17 README doesn't name what the plugin runs | hooks/hooks.json | the plugin has hooks and the README does not mention them | Give the README one line for each script, hook and server: what it runs, reads, writes and sends. |
 | Warning | B17 README doesn't name what the plugin runs | scripts/a.sh | README does not name 2 scripts: scripts/a.sh, server.js (submitready house rule) | Give the README one line for each script, hook and server: what it runs, reads, writes and sends. |
+| Warning | B21 Text the directory policy check may flag | .mcp.json | .mcp.json holds text the check may match: variable (${CLAUDE_PLUGIN_ROOT) | Remove install steps, commands, package manager names, variables and settings file names from the plugin's text, or explain in an appeal why the plugin needs them. The check matches words. |
+| Warning | B21 Text the directory policy check may flag | hooks/hooks.json | hooks/hooks.json holds text the check may match: variable (${CLAUDE_PLUGIN_ROOT) | Remove install steps, commands, package manager names, variables and settings file names from the plugin's text, or explain in an appeal why the plugin needs them. The check matches words. |
 | Warning | L30 Field from another tool's manifest | .claude-plugin/plugin.json | the directory reads icon for the listing; Claude Code ignores it | No action needed: the directory reads icon for the listing, and Claude Code ignores it. |
 | Note | L17 Listing icon | assets/icon.png | icon is at assets/icon.png; the portal asks for .claude-plugin/icon.png (icon.jpg for a JPEG) | Put a square PNG (we suggest 512 or 1024 pixels) at .claude-plugin/icon.png and set "icon": "./.claude-plugin/icon.png" in plugin.json (icon.jpg for a JPEG). The fixed copy sets the field when it finds a square image. |
 
