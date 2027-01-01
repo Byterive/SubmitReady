@@ -68,6 +68,21 @@ class NothingRunsTest(helpers.PluginTest):
             lay = layout.read_layout(root)
         self.assertIn("README.md", lay.files)
 
+    @unittest.skipUnless(helpers.has_git(), "needs git")
+    def test_commands_in_the_repository_config_do_not_run(self):
+        marker = os.path.join(self.tmp, "ran").replace("\\", "/")
+        command = "echo x > '%s'" % marker
+        root = self.plugin(files={".gitattributes": "*.md filter=evil\n"})
+        helpers.git_init(root)
+        for key in ("core.fsmonitor", "filter.evil.clean", "filter.evil.smudge", "core.pager"):
+            subprocess.run(["git", "-C", root, "config", key, command], check=True)
+        # The control: plain git does run the configured command, so the setup is real.
+        subprocess.run(["git", "-C", root, "status"], capture_output=True)
+        self.assertTrue(os.path.exists(marker))
+        os.remove(marker)
+        run_cli(root, "--fix-to", os.path.join(self.tmp, "fixed"))
+        self.assertFalse(os.path.exists(marker))
+
     def test_no_script_imports_a_network_module(self):
         banned = {"socket", "ssl", "http", "urllib", "urllib3", "ftplib", "smtplib", "requests", "httpx"}
         for name in os.listdir(helpers.SCRIPTS):
