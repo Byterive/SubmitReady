@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "submitready"
+dynamic = ["version"]
+description = "Check a plugin folder against directory submission rules before you submit it."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Byterive" }]
+requires-python = ">=3.11"
+dependencies = []
+
+[project.urls]
+Repository = "https://github.com/Byterive/SubmitReady"
+
+[project.scripts]
+submitready = "submitready.cli:main"
+
+[tool.setuptools]
+packages = ["submitready", "submitready.core", "submitready.rules", "submitready.schema"]
+
+[tool.setuptools.package-data]
+"submitready.schema" = ["*.json"]
+
+[tool.setuptools.dynamic]
+version = { attr = "submitready.__version__" }

@@ -1,22 +1,20 @@
-"""submitready: check a Claude plugin against the plugin directory's submission rules.
+"""The command line: "submitready", and the older scripts/preflight.py options.
 
-Standard library only; reads the plugin and never changes it.
-
-    python3 scripts/preflight.py PLUGIN_FOLDER [--format md|text|json] [--out FILE] [--replace]
-                                 [--verified] [--fix-to NEW_FOLDER] [--list-rules]
-
-Exit codes, the first that applies: 3 usage error or the folder could not be
-checked, 2 something blocks, stops validation or would be refused, 1 a reviewer
-hold, 4 incomplete (a check could not run to the end), 0 nothing of these.
+Nothing is asked: every choice is an option. Exit codes, the first that applies: 3 usage
+error or the folder could not be checked, 2 something blocks, stops validation or would be
+refused, 1 a reviewer hold, 4 incomplete (a check could not run to the end), 0 nothing of these.
 """
 import argparse
 import json
 import os
 import sys
 
-from .core import engine, layout, safe_write
+from . import api
+from .core import contract, engine, safe_write
 from .core.redact import redact
 from .rules import load as load_rules
+
+LEGACY_HELP = "submitready: check a Claude plugin against the plugin directory's submission rules."
 
 
 class UsageError(Exception):
@@ -30,60 +28,9 @@ class _Parser(argparse.ArgumentParser):
         raise UsageError(message)
 
 
-def pick_plugin(path):
-    """The plugin folder to check, or raise ValueError with the choices."""
-    path = os.path.abspath(path)
-    if os.path.isfile(os.path.join(path, layout.MANIFEST)):
-        return path, None
-    failed = []
-    found = layout.find_plugins(path, failed=failed)
-    for folder in failed:
-        print("could not look for plugins in %s" % folder, file=sys.stderr)
-    if len(found) == 1:
-        return found[0], "found the plugin in %s" % os.path.relpath(found[0], path)
-    if len(found) > 1:
-        names = "\n".join("  %s" % os.path.relpath(f, path) for f in found)
-        raise ValueError("Pick one plugin first. This folder holds %d plugins:\n%s" % (len(found), names))
-    return path, None
-
-
-def _emit(text):
-    try:
-        sys.stdout.write(text)
-    except UnicodeEncodeError:  # a console that cannot show a character in the plugin's name
-        sys.stdout.flush()
-        sys.stdout.buffer.write(text.encode("utf-8"))
-
-
-def _wants_json(argv):
-    return any(a == "--format=json" or (a == "--format" and argv[i + 1:i + 2] == ["json"])
-               for i, a in enumerate(argv))
-
-
-def _fail(message, argv):
-    """Report why nothing could be checked. Returns exit code 3."""
-    message = redact(message)
-    print(message, file=sys.stderr)
-    if _wants_json(argv):
-        _emit(json.dumps({"error": message, "exit_code": 3, "verdict": "Not checked: %s" % message}, indent=2) + "\n")
-    return 3
-
-
-def main(argv=None):
-    argv = list(sys.argv[1:] if argv is None else argv)
-    try:
-        return _check(argv)
-    except UsageError as exc:
-        return _fail("usage error: %s" % exc, argv)
-    except (OSError, safe_write.RefusedWrite) as exc:
-        return _fail("error: %s" % exc, argv)
-    except Exception as exc:  # Python would exit 1, which means "held for review" here
-        return _fail("error: submitready failed (%s)" % engine.where(exc), argv)
-
-
-def _check(argv):
-    p = _Parser(prog="preflight.py", description=__doc__.split("\n\n")[0])
+def _check_options(p):
     p.add_argument("plugin", nargs="?", default=".", help="plugin folder, or a repository that holds one plugin")
+    p.add_argument("--target", default="claude", help="the platform; claude is the only one so far")
     p.add_argument("--format", choices=("md", "text", "json"), default="md")
     p.add_argument("--out", help="write the report to this file instead of printing it")
     p.add_argument("--replace", action="store_true", help="let --out replace an existing report file")
@@ -91,44 +38,125 @@ def _check(argv):
                    help="the publishing organization has Verified status in the developer portal")
     p.add_argument("--fix-to", metavar="NEW_FOLDER",
                    help="write a fixed copy of the plugin to this new folder, then check the copy")
-    p.add_argument("--list-rules", action="store_true", help="list every rule and exit")
-    args = p.parse_args(argv)
 
-    rules = load_rules()
-    if args.list_rules:
-        for r in sorted(rules.values(), key=lambda r: r.id):
-            print("%s  %-16s %s  (%s, read %s)" % (r.id, engine.LABELS[r.severity], r.title, r.source, r.checked))
-        return 0
 
+def _emit(text, utf8=False):
+    """Print. With utf8, for JSON, the bytes are UTF-8 whatever the console or pipe would choose."""
+    buffer = getattr(sys.stdout, "buffer", None)
+    if utf8 and buffer is not None:
+        sys.stdout.flush()
+        buffer.write(text.encode("utf-8", "replace"))
+        buffer.flush()
+        return
     try:
-        root, note = pick_plugin(args.plugin)
-    except ValueError as exc:
+        sys.stdout.write(text)
+    except UnicodeEncodeError:  # a console that cannot show a character in the plugin's name
+        sys.stdout.flush()
+        sys.stdout.buffer.write(text.encode("utf-8"))
+
+
+def _dump(data):
+    _emit(json.dumps(data, indent=2, ensure_ascii=False) + "\n", utf8=True)
+
+
+def _option(argv, name, default=None):
+    """The value of --name in argv, read without the parser: it is needed when parsing failed."""
+    for i, a in enumerate(argv):
+        if a == name and argv[i + 1:i + 2]:
+            return argv[i + 1]
+        if a.startswith(name + "="):
+            return a.split("=", 1)[1]
+    return default
+
+
+def _fail(message, argv):
+    """Report why nothing could be checked. Returns exit code 3."""
+    message = redact(message)
+    print(message, file=sys.stderr)
+    if _option(argv, "--format") == "json":
+        _dump(contract.error(message, redact(_option(argv, "--target", "claude"))))
+    return 3
+
+
+def _guarded(run, argv):
+    try:
+        return run(argv)
+    except UsageError as exc:
+        return _fail("usage error: %s" % exc, argv)
+    except api.InputError as exc:
         return _fail(str(exc), argv)
-    if note:
+    except (OSError, safe_write.RefusedWrite) as exc:
+        return _fail("error: %s" % exc, argv)
+    except Exception as exc:  # Python would exit 1, which means "held for review" here
+        return _fail("error: submitready failed (%s)" % engine.where(exc), argv)
+
+
+def _run_check(args, eligibility):
+    report = api.check(args.plugin, args.target, args.verified, args.fix_to)
+    for note in report.notes:
         print(note, file=sys.stderr)
-
-    from .core import report  # noqa: E402
-    options = engine.Options(verified=args.verified)
-    changes = None
-    result = engine.run(root, options)
-    if args.fix_to:
-        original = result
-        from .core import fixcopy  # noqa: E402
-        skipped = []
-        changes = fixcopy.write_copy(root, args.fix_to, skipped)
-        before = len(result.findings)
-        result = engine.run(os.path.abspath(args.fix_to), options)
-        result.carry_over(original, [redact(s) for s in skipped])
-        changes.append("the fixed copy has %d finding%s left (the original had %d)" % (
-            len(result.findings), "" if len(result.findings) == 1 else "s", before))
-        changes = [redact(c) for c in changes]
-
-    ctx_manifest = engine.Context(layout.read_layout(result.root), options).manifest
-    out = report.FORMATS[args.format](result, ctx_manifest, changes)
+    out = report.render(args.format, eligibility=eligibility)
     if args.out:
-        safe_write.write_text(args.out, out, read_only=[root], replace_ok=args.replace)
+        safe_write.write_text(args.out, out, read_only=[report.source], replace_ok=args.replace)
         print("report written to %s" % os.path.abspath(args.out), file=sys.stderr)
     else:
-        _emit(out)
-    return result.exit_code()
+        _emit(out, utf8=args.format == "json")
+    return report.exit_code
 
+
+def _print_rules(rules):
+    for r in rules:
+        print("%s  %-16s %s  (%s, read %s)" % (r["id"], engine.LABELS[r["severity"]], r["title"], r["source"],
+                                               r["last_verified"]))
+
+
+def _legacy(argv):
+    p = _Parser(prog="preflight.py", description=LEGACY_HELP)
+    _check_options(p)
+    p.add_argument("--list-rules", action="store_true", help="list every rule and exit")
+    args = p.parse_args(argv)
+    if args.list_rules:
+        _print_rules(api.list_rules())
+        return 0
+    return _run_check(args, eligibility=False)
+
+
+def _command(argv):
+    p = _Parser(prog="submitready", description="Check a plugin folder before you submit it.")
+    p.add_argument("--version", action="store_true", help="show the versions and exit")
+    commands = p.add_subparsers(dest="command", metavar="COMMAND")
+    _check_options(commands.add_parser("check", help="check a plugin folder"))
+    rules = commands.add_parser("rules", help="the rules").add_subparsers(dest="action", metavar="ACTION",
+                                                                          required=True)
+    for name, sub in (("list", rules.add_parser("list", help="list every rule")),
+                      ("version", commands.add_parser("version", help="show the versions"))):
+        sub.add_argument("--format", choices=("text", "json"), default="text")
+    args = p.parse_args(argv)
+
+    if args.version or args.command == "version":
+        info = api.versions()
+        if getattr(args, "format", "text") == "json":
+            _dump(info)
+        else:
+            print("submitready %s (rules %s, JSON schema %s, targets: %s)" % (
+                info["tool_version"], info["ruleset_version"], info["schema_version"], ", ".join(info["targets"])))
+        return 0
+    if args.command == "rules":
+        if args.format == "json":
+            _dump(dict(contract.envelope(), rules=api.list_rules()))
+        else:
+            _print_rules(api.list_rules())
+        return 0
+    if args.command == "check":
+        return _run_check(args, eligibility=True)
+    p.error("give a command: check, rules list or version")
+
+
+def legacy_main(argv=None):
+    """The options scripts/preflight.py has always had."""
+    return _guarded(_legacy, list(sys.argv[1:] if argv is None else argv))
+
+
+def main(argv=None):
+    """The "submitready" command."""
+    return _guarded(_command, list(sys.argv[1:] if argv is None else argv))

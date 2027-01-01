@@ -72,14 +72,27 @@ def _name(manifest):
     return redact("%s %s" % (name, version) if version else str(name))
 
 
-def markdown(result, manifest=None, changes=None):
+ELIGIBILITY_LINE = "Publishing eligibility: unknown. SubmitReady checks files only."
+
+
+def markdown(result, manifest=None, changes=None, original=None, eligibility=False):
     c = counts(result)
     lines = ["# submitready report for %s" % _cell(_name(manifest)), ""]
     lines.append("Checked %d files in `%s` against the plugin directory rules read on %s." % (
         result.file_count, result.root, CHECKED))
     lines.append("")
-    lines.append("**%s**" % verdict(result))
+    if original is None:
+        lines.append("**%s**" % verdict(result))
+    else:
+        lines.append("**Original folder:** %s" % original["verdict"])
+        lines.append("")
+        lines.append("**Fixed copy:** %s" % verdict(result))
+        lines.append("")
+        lines.append("The findings and the exit code below are the fixed copy's.")
     lines.append("")
+    if eligibility:
+        lines.append(ELIGIBILITY_LINE)
+        lines.append("")
     summary = ", ".join("%s %d" % (LABELS[s], c[s]) for s in SEVERITIES if c[s])
     lines.append("Findings: %s." % (summary or "none"))
     lines.append("")
@@ -120,9 +133,15 @@ def markdown(result, manifest=None, changes=None):
     return "\n".join(lines) + "\n"
 
 
-def text(result, manifest=None, changes=None):
-    lines = ["submitready: %s" % _name(manifest), "Checked %d files in %s" % (result.file_count, result.root),
-             verdict(result)]
+def text(result, manifest=None, changes=None, original=None, eligibility=False):
+    lines = ["submitready: %s" % _name(manifest), "Checked %d files in %s" % (result.file_count, result.root)]
+    if original is None:
+        lines.append(verdict(result))
+    else:
+        lines += ["original folder: %s" % original["verdict"], "fixed copy: %s" % verdict(result),
+                  "The findings and the exit code are the fixed copy's."]
+    if eligibility:
+        lines.append(ELIGIBILITY_LINE)
     for f in result.findings:
         lines.append("%-17s %s %-40s %s" % (LABELS[f.severity], f.rule.id, (f.path or "plugin")[:40], f.detail))
         lines.append("%17s     fix: %s" % ("", f.rule.fix))
