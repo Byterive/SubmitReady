@@ -49,7 +49,7 @@ import no network modules and install nothing.
 - **scripts/rules_layout.py:** layout, manifest, name, README, licence, icon and file rules.
 - **scripts/rules_behaviour.py:** hooks, servers, launchers, installs, credentials, network and readable-code rules.
 - **scripts/rules_restricted.py:** files the directory accepts only from Verified organizations.
-- **scripts/rules_config.py:** hook file, server environment, tool-approval and manifest field rules.
+- **scripts/rules_config.py:** hook file, server environment, tool-approval, manifest field and policy text rules.
 - **scripts/images.py:** reads image sizes and checks that images are whole files.
 - **scripts/report.py:** writes the Markdown, text or JSON report.
 - **scripts/fixcopy.py:** writes the fixed copy to a new folder.

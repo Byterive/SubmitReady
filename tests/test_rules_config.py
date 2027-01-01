@@ -50,6 +50,15 @@ class ConfigRulesTest(helpers.PluginTest):
         self.assertNoRule(root, "L17")
         self.assertNoRule(root, "L30")
 
+    def test_policy_words_warn(self):
+        root = self.plugin(files={"docs/use.md": "Copy " + "CLAUDE" + ".md and read $" + "HOME first.\n"})
+        self.assertRule(root, "B21", "warning", contains="agent file name")
+        self.assertRule(root, "B21", "warning", contains="variable")
+
+    def test_plain_text_and_web_addresses_are_not_flagged(self):
+        root = self.plugin(files={"docs/use.md": "See https://byterive.com for more.\n"})
+        self.assertNoRule(root, "B21")
+
 
 if __name__ == "__main__":
     unittest.main()
