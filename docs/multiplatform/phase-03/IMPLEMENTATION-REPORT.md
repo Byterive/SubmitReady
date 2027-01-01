@@ -8,7 +8,9 @@ Date: 2027-01-02. Branch feature/multi-platform-validation.
 | - | - |
 | a56592b, 34546dc | Phase 2 correction. Pushed; GitHub CI run 53188297463 passed (Python 3.11 and 3.13, 272 tests). |
 | 8bb0ce7 | Phase 3: evidence, sources, freshness, keys, metadata, schema 1.1, tests. Not pushed. |
-| 0893b05 | Saved-report test gets a fixed date. Not pushed. |
+| 0893b05 | Saved-report test gets a fixed date. |
+| 5e90070 | Reports. |
+| 3bc45cb | Corrections from a second pass: disagreeing sources marked, ratings and publisher levels fixed, rest of the evidence read. None of 8bb0ce7 onward is pushed. |
 
 ## Done
 
@@ -50,4 +52,4 @@ The branch `records/multiplatform-docs` (local, not pushed) points at the last c
 
 ## Rollback
 
-`git revert --no-edit 0893b05 8bb0ce7` returns to the corrected Phase 2. Rehearsed for 8bb0ce7 in a scratch clone: 272 tests pass. Callers would see ids change back.
+`git revert --no-edit 3bc45cb 5e90070 0893b05 8bb0ce7` returns to the corrected Phase 2 (any later commit that only records reports goes first). Rehearsed in a scratch clone: 272 tests pass. Callers would see ids change back.

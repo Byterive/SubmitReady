@@ -1,6 +1,6 @@
 # Phase 3 review
 
-For an independent reviewer without access to the repository. Written 2027-01-02 at 0893b05, branch feature/multi-platform-validation.
+For an independent reviewer without access to the repository. Written 2027-01-02 at 3bc45cb, branch feature/multi-platform-validation.
 
 ## Requirement trace
 
@@ -34,11 +34,13 @@ Date: 2027-01-02. Branch feature/multi-platform-validation.
 | - | - |
 | a56592b, 34546dc | Phase 2 correction. Pushed; GitHub CI run 53188297463 passed (Python 3.11 and 3.13, 272 tests). |
 | 8bb0ce7 | Phase 3: evidence, sources, freshness, keys, metadata, schema 1.1, tests. Not pushed. |
-| 0893b05 | Saved-report test gets a fixed date. Not pushed. |
+| 0893b05 | Saved-report test gets a fixed date. |
+| 5e90070 | Reports. |
+| 3bc45cb | Corrections from a second pass: disagreeing sources marked, ratings and publisher levels fixed, rest of the evidence read. None of 8bb0ce7 onward is pushed. |
 
 ### Done
 
-- **Confidence:** high, medium, low, unknown, set by hand on all 53 rules (28, 20, 5, 0). Criteria in EVIDENCE-POLICY.md.
+- **Confidence:** high, medium, low, unknown, set by hand on all 53 rules (26, 22, 5, 0). Criteria in EVIDENCE-POLICY.md.
 - **Evidence:** six types, several links per rule, per-finding override with its own type and confidence.
 - **Sources:** 7 registered, each with the fields asked for; the rule lists are derived from the rules.
 - **Freshness:** 30, 90, 180 days, configurable; visible when stale; no verdict change unless `--strict-freshness`.
@@ -60,7 +62,9 @@ Date: 2027-01-02. Branch feature/multi-platform-validation.
 
 Nothing below was changed in behaviour. It is listed for Phase 4 in PHASE-04-HANDOFF.md.
 
-- Publishers report refusals the checklist does not state (B01, B02, B11, L28), and one says hooks of every type are refused.
+- Publishers report refusals the checklist does not state (B01, B02, B11, L28).
+- **Portal text that publishers quote says the hook rule covers hooks of every type. B01 checks command hooks only, so a plugin with a prompt, HTTP or mcp_tool hook passes B01.** Left as it is, as you instructed, until the probe results.
+- One publisher reports that the portal flagged the `icon` field itself; L17 advises setting it and the fixed copy sets it.
 - SubmitReady is stricter than its source in L09 and B19, and probably looser or silent elsewhere (mods, workflows, allowed-tools).
 - Some findings labelled official were our own or our inference; their labels are corrected (MIGRATION-GUIDE.md).
 
@@ -68,9 +72,13 @@ Nothing below was changed in behaviour. It is listed for Phase 4 in PHASE-04-HAN
 
 `git diff --stat 34546dc..HEAD` lists them. New: submitready/core/evidence.py, submitready/core/sources.py, submitready/rules/catalogue.py, examples/migrate_ids.py, tests/test_evidence.py, tests/test_rule_examples.py, tests/schema_1_0.json. Changed: engine, contract, report, api, cli, the five rule modules, the schema, README.md, CHANGELOG.md and tests.
 
+### A local copy of the documents
+
+The branch `records/multiplatform-docs` (local, not pushed) points at the last commit of Phase 3, so the documents stay reachable if the feature branch is rewritten.
+
 ### Rollback
 
-`git revert --no-edit 0893b05 8bb0ce7` returns to the corrected Phase 2. Rehearsed for 8bb0ce7 in a scratch clone: 272 tests pass. Callers would see ids change back.
+`git revert --no-edit 3bc45cb 5e90070 0893b05 8bb0ce7` returns to the corrected Phase 2 (any later commit that only records reports goes first). Rehearsed in a scratch clone: 272 tests pass. Callers would see ids change back.
 
 ---
 
@@ -78,30 +86,29 @@ Nothing below was changed in behaviour. It is listed for Phase 4 in PHASE-04-HAN
 
 Run on 2027-01-02. Command: `python -m unittest discover -s tests -t .`
 
-| Environment | Before (34546dc) | After (8bb0ce7) |
+| Environment | Before (34546dc) | After (3bc45cb) |
 | - | - | - |
-| Windows 11, Python 3.14 | 272 OK, 6 skipped | 408 OK, 6 skipped |
-| Windows 11, Python 3.13.17 | 272 OK, 6 skipped | 408 OK, 6 skipped |
-| Windows 11, Python 3.11.9 | 272 OK, 6 skipped | 408 OK, 6 skipped |
-| Linux (WSL Ubuntu), Python 3.14 | 272 OK, 4 skipped | 408 OK, 4 skipped |
+| Windows 11, Python 3.14 | 272 OK, 6 skipped | 410 OK, 6 skipped |
+| Windows 11, Python 3.13.17 | 272 OK, 6 skipped | 410 OK, 6 skipped |
+| Windows 11, Python 3.11.9 | 272 OK, 6 skipped | 410 OK, 6 skipped |
+| Linux (WSL Ubuntu), Python 3.14 | 272 OK, 4 skipped | 410 OK, 4 skipped |
 
 Also:
 
 | Check | Result |
 | - | - |
 | Self-check `python -I scripts/preflight.py . --verified` | ready: nothing blocks or holds (B21 warnings on documents) |
-| The suite with the date set to 2030-01-01 | 408, no failures |
-| pip install, upgrade, uninstall, reinstall (Windows) | ok, 53 rules, schema 1.1 |
-| pipx the same (Windows) | ok |
+| The suite with the date set to 2030-01-01 (at 8bb0ce7) | 408, no failures |
+| pip install, upgrade, uninstall, reinstall (Windows, at 8bb0ce7) | ok, 53 rules, schema 1.1 |
+| pipx the same (Windows, at 8bb0ce7) | ok |
 | Reports checked with the jsonschema library | 7 of 7 valid |
-| A copy from `git archive`, nothing installed | runs |
-| Rollback of 8bb0ce7 | 272 OK |
-| Migration of 19 real findings from 34546dc | all matched |
-| 0893b05 (test only) | 408 OK on Windows 3.14 |
+| A copy from `git archive`, nothing installed (at 8bb0ce7) | runs |
+| Rollback of all four Phase 3 commits | 272 OK |
+| Migration of 18 real findings from 34546dc | all matched |
 
-New tests: tests/test_rule_examples.py (106) and tests/test_evidence.py (28), plus frozen-schema, digest and migration tests.
+New tests: tests/test_rule_examples.py (106) and tests/test_evidence.py (30), plus frozen-schema, digest and migration tests.
 
-Changed tests: the pinned ids and ruleset digest (expected), the saved reports (only the per-finding `checked` date and added source lines), and two tests of the removed tables, replaced by metadata tests.
+Changed tests: the pinned ids and ruleset digest (expected), the saved reports (only the per-finding `checked` date and added source lines), and one test of the removed tables, replaced by metadata tests.
 
 Not run: macOS; GitHub CI for the Phase 3 commits (not pushed); the Linux install lifecycle; the skill in a live Claude session (its file and the script it calls by name are unchanged); the developer portal.
 
@@ -133,7 +140,9 @@ Confidence is about SubmitReady's claim: that what the rule reports is what the 
 | low | Only community reports, or a broad word or pattern list. |
 | unknown | No evidence located, or not compared. Also the default for a rule without metadata. |
 
-Enforced by tests: conflicting evidence rules out high; community or inferred evidence alone rules out high.
+A source that does not agree with a rule's result is marked `conflicts` on its evidence link. Findings and `rules list` carry the mark, and Markdown reports list it as "Disagrees with the result of ...", never as support.
+
+Enforced by tests: a conflict must be described and its source marked; it rules out high; community or inferred evidence alone rules out high.
 
 ### The words reports had before 1.1
 
@@ -141,7 +150,11 @@ Enforced by tests: conflicting evidence rules out high; community or inferred ev
 
 ### What was reviewed on 2027-01-02
 
-The Claude pages were downloaded again (identical to the copies of 2027-01-01), the issue thread was read again, and each rule was compared with the passage it rests on. L24, L28 and B21 keep 2026-12-31 because they rest on the portal report, which only a new Validate run can confirm. Reading the official page does not prove what the portal does.
+- The Claude pages were downloaded again; they were identical to the copies of 2027-01-01. The checklist was read whole. Of the manifest reference, the field table, name rules, listing fields and path rules were read and the rest searched. The build and organization pages were searched for the passages used.
+- Issue 7024 has a body and 59 comments; all were read, long ones only for their first 750 to 3000 characters.
+- Each rule was compared with the passage it rests on. L24, L28, L30 and B21 keep 2026-12-31 because they rest on the portal report, which only a new Validate run can confirm.
+
+Reading a page does not prove what the portal does.
 
 ---
 
@@ -178,7 +191,7 @@ To carry a saved list of accepted findings over, make a 1.0 report (the version 
 
     python examples/migrate_ids.py old.json new.json
 
-It prints `old new` pairs, matched on rule, path, line and message, which did not change in this release. Exit 1 means some old finding had no match. Tried on a plugin with 19 findings: all matched.
+It prints `old new` pairs, matched on rule, path, line and message, which did not change in this release. Exit 1 means some old finding had no match. Tried on a plugin with 18 findings: all matched.
 
 Nearly every id changes. A finding whose key is the same as its old wording, such as some B05 ones, can keep its id.
 
@@ -191,6 +204,7 @@ Nearly every id changes. A finding whose key is the same as its old wording, suc
 | confidence | was always null, now high, medium, low or unknown |
 | checked (per finding) | the rule's last review, mostly 2027-01-02. The top-level `checked` stays 2026-12-31, the oldest. |
 | evidence_type, official_source | house and inferred findings inside official rules are now submitready_rule with no official source: L11 archive estimate, L17 path findings, L20 spelling warning, L23 homepage, L25 name mismatch, B09 pinned, B12 plain warning, B13 example and assigned values, B15 hosts note |
+| evidence entries | each has `conflicts`: true when that source does not agree with the result |
 | verdict | a hold that is Byterive's own is counted by its evidence, not by the rule's source |
 | evidence, stale, freshness | new |
 | Markdown "Sources" | lists every source behind the findings shown |
@@ -210,6 +224,7 @@ A rule written against the engine by another program still registers with `engin
 - The policy checklist falls due 2027-02-01. A CI job with `--strict-freshness` returns 4 from 2027-01-31.
 - The MCP documentation that the checklist points to for B05 was not read.
 - Confidence values are one reviewer's judgement.
+- Until Phase 4, B01 passes hooks that are not commands, against what publishers report.
 
 ### Code
 
@@ -238,7 +253,7 @@ Each changes a result or adds a rule, so each needs your decision.
 
 | # | Where | Finding |
 | - | - | - |
-| 1 | B01 | A publisher reports hooks of every type are refused without Verified status; only command hooks are checked. |
+| 1 | B01 | Quoted portal text: hooks of every type are refused without Verified status; only command hooks are checked. The most serious gap. |
 | 2 | new | Mods and workflows/ are reported refused without Verified status; no rule looks at them. |
 | 3 | B20 | allowed-tools beyond Read, Grep, Glob and LS is reported refused without Verified status, even with no install. |
 | 4 | L09 | The checklist blocks only where the plugin loads the link and warns elsewhere; we block all. |
@@ -248,6 +263,17 @@ Each changes a result or adds a rule, so each needs your decision.
 | 8 | L08 | Other content-rewriting attributes are not checked. |
 | 9 | B10 | The refusal is stated for Verified organizations; we give it to everyone. |
 | 10 | B11, L28 | Held in the checklist, reported refused. |
+| 11 | L17 | One publisher reports the icon field itself flagged, and the default file with no field accepted. The fix text and the fixed copy set the field. |
+| 12 | new | Reported portal findings with no rule: a missing privacy policy link, and fetching a file at run time, data included. Monitors are reported refused. |
+| 13 | L14 | Quoted portal text lists ICO as an accepted image; we hold it. |
+| 14 | L21 | An https bundle under mcpServers is allowed by the reference and reported by us. |
+| 15 | L29 | Top-level themes and monitors load with a warning; we call them unrecognized. |
+
+### About Verified status
+
+Not a code item, but it bears on your own listing. The publishing page says to request it under Help and appeals, with a paid plan and a proven domain. In the issue, several people report refusal because there is no registered business; one private individual reports approval.
+
+The thread also mentions `claude plugin validate --profile directory`, for Phase 10.
 
 ### What to reuse
 
@@ -316,8 +342,8 @@ Generated from submitready/core/sources.py. The rule lists are derived from the 
 | Evidence type | community |
 | Last checked | 2027-01-02 |
 | Review interval | 30 days (policy), due 2027-02-01 |
-| Rules (3) | B01, B02, B11 |
-| Notes and conflicts | Many publishers quote portal refusals that the checklist does not state. One reports that hooks of every type are refused. |
+| Rules (4) | B01, B02, B11, L28 |
+| Notes and conflicts | Publishers quote portal refusals that the checklist does not state, including that the rule on hooks covers hooks of every type. One relays a support reply saying mcp_tool hooks limits are undocumented. Others report verification refused without a registered business. |
 
 ### BR-PORTAL: Byterive's own Validate report
 
@@ -353,7 +379,7 @@ docs/multiplatform/09-SOURCE-REGISTRY.md also lists pages that no rule rests on 
 
 Generated from `submitready rules list --format json`, ruleset 2027.01.02. Edit submitready/rules/catalogue.py, not this page.
 
-53 rules. Confidence: high 28, medium 20, low 5, unknown 0. First evidence: official 44, portal_observed 5, community 2, byterive_recommendation 2.
+53 rules. Confidence: high 26, medium 22, low 5, unknown 0. First evidence: official 44, portal_observed 5, community 2, byterive_recommendation 2.
 
 Every rule applies to platform `claude` and manifest version `any` (a Claude plugin.json carries no schema version). Publisher level is `all` except L28 (`not_verified`). Test references are `test_rule_examples.RuleExamples.test_<id>_passes` and `_fails`.
 
@@ -370,9 +396,9 @@ Every rule applies to platform `claude` and manifest version `any` (a Claude plu
 | B09 | Blocks | packages | medium | CL-CHECK: official | 2027-01-02 | no | edit |
 | B10 | Will be refused | packages | medium | CL-CHECK: official | 2027-01-02 | no | remove |
 | B11 | Held for review | packages | medium | CL-CHECK: official, CL-ISSUE-7024: community | 2027-01-02 | no | review |
-| B12 | Held for review | packages | high | CL-CHECK: official | 2027-01-02 | no | remove |
+| B12 | Held for review | packages | medium | CL-CHECK: official | 2027-01-02 | no | remove |
 | B13 | Blocks | credentials | medium | CL-CHECK: official | 2027-01-02 | no | remove |
-| B14 | Held for review | credentials | medium | CL-CHECK: official | 2027-01-02 | no | edit |
+| B14 | Held for review | credentials | medium | CL-CHECK: official | 2027-01-02 | no | review |
 | B15 | Warning | disclosure | low | CL-CHECK: official | 2027-01-02 | no | edit |
 | B16 | Held for review | files | medium | CL-CHECK: official | 2027-01-02 | no | replace |
 | B17 | Warning | disclosure | low | CL-CHECK: official | 2027-01-02 | no | edit |
@@ -391,7 +417,7 @@ Every rule applies to platform `claude` and manifest version `any` (a Claude plu
 | L09 | Blocks | files | medium | CL-CHECK: official | 2027-01-02 | conditional | replace |
 | L10 | Validation stops | files | high | CL-CHECK: official | 2027-01-02 | no | remove |
 | L11 | Validation stops | files | high | CL-CHECK: official | 2027-01-02 | no | remove |
-| L12 | Held for review | files | high | CL-CHECK: official | 2027-01-02 | no | edit |
+| L12 | Held for review | files | high | CL-CHECK: official | 2027-01-02 | no | review |
 | L13 | Held for review | files | high | CL-CHECK: official | 2027-01-02 | no | remove |
 | L14 | Held for review | files | high | CL-CHECK: official | 2027-01-02 | no | remove |
 | L15 | Blocks | documentation | medium | CL-CHECK: official | 2027-01-02 | no | edit |
@@ -407,15 +433,15 @@ Every rule applies to platform `claude` and manifest version `any` (a Claude plu
 | L25 | Blocks | manifest | medium | CL-CHECK: official | 2027-01-02 | no | edit |
 | L26 | Blocks | layout | high | CL-CHECK: official | 2027-01-02 | no | rename |
 | L27 | Warning | manifest | high | CL-CHECK: official | 2027-01-02 | conditional | edit |
-| L28 | Blocks | files | medium | BR-PORTAL: portal_observed, CL-CHECK: official | 2026-12-31 | no | remove |
+| L28 | Blocks | files | medium | BR-PORTAL: portal_observed, CL-CHECK: official, CL-ISSUE-7024: community | 2026-12-31 | no | remove |
 | L29 | Warning | manifest | high | BR-PORTAL: portal_observed, CL-MANIFEST: official | 2027-01-02 | no | review |
-| L30 | Warning | manifest | high | BR-PORTAL: portal_observed, CL-MANIFEST: official | 2027-01-02 | no | review |
+| L30 | Warning | manifest | medium | BR-PORTAL: portal_observed, CL-MANIFEST: official | 2026-12-31 | no | review |
 | L31 | Held for review | files | high | BR-HOUSE: byterive_recommendation | 2027-01-02 | yes | remove |
 | L32 | Held for review | configuration | high | BR-HOUSE: byterive_recommendation | 2027-01-02 | no | edit |
 
 ### Descriptions, conflicts and limits
 
-- **B01** The plugin has a command hook. *Conflict:* The checklist does not list command hooks as refused; publishers report that the portal refuses them. *Limit:* One publisher reports that hooks of every type are refused. Awaits Byterive's own Validate run.
+- **B01** The plugin has a command hook. *Conflict:* The checklist does not list command hooks as refused; publishers report that the portal refuses them. *Limit:* Portal text that publishers quote says the rule covers hooks of every type. SubmitReady checks command hooks only, so a prompt, HTTP or mcp_tool hook passes this rule. Awaits Byterive's own Validate run.
 - **B02** The plugin has an MCP server that runs on the user's machine. *Conflict:* The checklist says held; publishers report the portal refuses it without Verified status. *Limit:* Awaits Byterive's own Validate run.
 - **B03** A hook or server command uses another variable, a substitution, a wildcard or an inline program. *Limit:* Wildcards are found by pattern, so an argument holding ? or * can be flagged.
 - **B04** A command or script climbs above ${CLAUDE_PLUGIN_ROOT}.
@@ -426,7 +452,7 @@ Every rule applies to platform `claude` and manifest version `any` (a Claude plu
 - **B09** A launcher runs a package that is unpinned, or pinned without Verified status. *Limit:* That a pinned package blocks without Verified status is inferred. Launchers are found by pattern.
 - **B10** Something the plugin runs installs packages or fetches code. *Limit:* The checklist states the refusal for Verified organizations; applying it to all is our reading.
 - **B11** A root lockfile makes Claude Code install packages. *Conflict:* The checklist says held; publishers report the portal refuses it without Verified status.
-- **B12** A package-manager settings file names a package source.
+- **B12** A package-manager settings file is in the plugin. *Limit:* The file's name decides; its content is not read for a registry or proxy setting.
 - **B13** A file or server header holds what looks like a credential. *Limit:* Found by pattern: it can miss a secret and can flag one that is not real.
 - **B14** The plugin reads a credential from the user's environment and sends it. *Limit:* Found by pattern.
 - **B15** Code uses the network and the README does not say so. *Limit:* Judged by a list of words in the README.
@@ -449,23 +475,23 @@ Every rule applies to platform `claude` and manifest version `any` (a Claude plu
 - **L11** The repository is too large or holds too many files and folders. *Limit:* The 50 MiB archive limit is estimated from unpacked size.
 - **L12** A file that is not an image or font is 256 KiB or larger.
 - **L13** The plugin has more than 512 files.
-- **L14** A file is not text, a whole PNG, JPEG, GIF or WebP image, or a font.
+- **L14** A file is not text, a whole PNG, JPEG, GIF or WebP image, or a font. *Limit:* Portal text quoted in the community issue lists ICO among accepted images; the checklist holds .ico, so that finding is rated medium.
 - **L15** There is no README of at least 40 words outside code. *Limit:* SubmitReady also leaves out inline code, which the checklist does not mention.
 - **L16** There is no LICENSE file and no license field.
-- **L17** The listing icon is missing, unreadable, not square or not where expected. *Limit:* The reference asks for an image path. That a missing or non-square icon matters is Byterive's advice; the expected location comes from one portal report.
+- **L17** The listing icon is missing, unreadable, not square or not where expected. *Limit:* The reference asks for an image path. That a missing or non-square icon matters is Byterive's advice; the expected location comes from one portal report. One publisher reports that the portal flagged the icon field itself and accepted only .claude-plugin/icon.png with no field.
 - **L18** The plugin name breaks the pattern, is reserved or is only generic words. *Limit:* The list of generic words is SubmitReady's own.
 - **L19** displayName or author.name holds invisible characters or mixes writing systems. *Limit:* Mixed scripts are judged by Unicode names, so a name in Japanese can be flagged.
 - **L20** A component key is misspelled or sits inside experimental.
-- **L21** A component path climbs out, is absolute or does not start with ./.
+- **L21** A component path climbs out, is absolute or does not start with ./. *Limit:* The reference lets mcpServers name an https:// bundle; SubmitReady still reports it, rated medium.
 - **L22** description, version or author is not set.
 - **L23** A listing link is not https. *Limit:* The reference asks for https in four fields; homepage is SubmitReady's addition. The warning is our choice of result.
 - **L24** Code names a bundled image or font. *Conflict:* The checklist says held; the portal report refused it without Verified status.
 - **L25** A skill, command or agent has front matter that is missing, broken or has no text description. *Limit:* SubmitReady reads a simple subset of YAML.
 - **L26** A component folder or file is not spelled as Claude Code expects.
 - **L27** plugin.json names hooks/hooks.json, which loads by itself.
-- **L28** A file type or size the portal accepted only from Verified organizations. *Conflict:* The checklist says held; publishers report the portal refuses it without Verified status. *Limit:* The categories are rebuilt from one report and may not be complete.
+- **L28** A file type or size the portal accepted only from Verified organizations. *Conflict:* The checklist says held; publishers report the portal refuses it without Verified status. *Limit:* The categories are rebuilt from one report; portal text quoted in the community issue matches them.
 - **L29** plugin.json has a field Claude Code does not recognize.
-- **L30** plugin.json has the icon field, which only the directory reads.
+- **L30** plugin.json has the icon field, which only the directory reads. *Limit:* The reference says claude plugin validate (2.1.281 on) does not report this field, so the warning rests on the portal report alone.
 - **L31** An environment file, found by its name and never opened.
 - **L32** A configuration file the plugin names is missing, unreadable, unsupported or invalid.
 
@@ -473,7 +499,7 @@ The fix text of each rule is in `rules list`; it is not repeated here.
 
 ---
 
-## Code diff, 34546dc..0893b05
+## Code diff, 34546dc..3bc45cb
 
 Left out: the frozen 1.0 schema copy and the saved reports.
 
@@ -595,7 +621,7 @@ index 0000000..6f2a6be
 +if __name__ == "__main__":
 +    sys.exit(main(sys.argv[1:]))
 diff --git a/submitready/api.py b/submitready/api.py
-index 960d4f3..4044120 100644
+index 960d4f3..4384ca6 100644
 --- a/submitready/api.py
 +++ b/submitready/api.py
 @@ -14,7 +14,7 @@ import importlib.resources
@@ -657,7 +683,7 @@ index 960d4f3..4044120 100644
      except InputError:
          raise
      except (OSError, safe_write.RefusedWrite) as exc:
-@@ -158,11 +164,26 @@ def check(path=".", target="claude", verified=False, fix_to=None, report_path=No
+@@ -158,11 +164,27 @@ def check(path=".", target="claude", verified=False, fix_to=None, report_path=No
  
  
  def list_rules():
@@ -679,10 +705,11 @@ index 960d4f3..4044120 100644
 +            "remediation": {"action": meta.get("action", "review"), "automatic": meta.get("automatic", "no")},
 +            "platform": first.platform if first.platform != "submitready" else "claude",
 +            "category": meta.get("category"), "description": meta.get("description"),
-+            "publisher_level": meta.get("publisher"), "manifest_versions": meta.get("manifest_versions"),
++            "publisher_level": meta.get("publisher"),
++            "verified_publisher_effect": meta.get("verified_effect") or None, "manifest_versions": meta.get("manifest_versions"),
 +            "confidence": r.confidence,
 +            "evidence": [{"source_id": evidence.source(x.source).id, "type": evidence.kind_of(x),
-+                          "url": evidence.source(x.source).url} for x in links],
++                          "url": evidence.source(x.source).url, "conflicts": x.conflicts} for x in links],
 +            "conflicts": meta.get("conflicts") or None, "notes": meta.get("notes") or None,
 +            "tests": {"passing": meta.get("passing_test"), "failing": meta.get("failing_test")}})
 +    return rules
@@ -1057,10 +1084,10 @@ index 80788a3..0185873 100644
  
 diff --git a/submitready/core/evidence.py b/submitready/core/evidence.py
 new file mode 100644
-index 0000000..e92ced6
+index 0000000..8fc4785
 --- /dev/null
 +++ b/submitready/core/evidence.py
-@@ -0,0 +1,143 @@
+@@ -0,0 +1,148 @@
 +"""What a rule rests on: sources, evidence links, confidence and freshness. Standard library only.
 +
 +A source is a page or an observation that was read on a known day. A link ties a rule, or one
@@ -1084,8 +1111,9 @@ index 0000000..e92ced6
 +REVIEW_DAYS = {"policy": 30, "technical": 90, "format": 180}
 +
 +# source: a source's ref. type and confidence: None means the source's type and the rule's confidence.
-+Basis = collections.namedtuple("Basis", "source type confidence")
-+Basis.__new__.__defaults__ = (None, None)
++# conflicts: this source does not agree with the rule's result, so it is not shown as support for it.
++Basis = collections.namedtuple("Basis", "source type confidence conflicts")
++Basis.__new__.__defaults__ = (None, None, False)
 +
 +_BY_ID = {s.id: s for s in SOURCES}
 +_BY_REF = {s.ref: s for s in SOURCES}
@@ -1154,8 +1182,8 @@ index 0000000..e92ced6
 +
 +def link_dict(link, freshness):
 +    src = source(link.source)
-+    return {"source_id": src.id, "type": kind_of(link), "url": src.url, "last_checked": src.checked,
-+            "stale": freshness.stale(src)}
++    return {"source_id": src.id, "type": kind_of(link), "url": src.url, "conflicts": link.conflicts,
++            "last_checked": src.checked, "stale": freshness.stale(src)}
 +
 +
 +FIELDS = ("category", "description", "confidence", "verified", "action", "automatic", "publisher",
@@ -1187,6 +1215,10 @@ index 0000000..e92ced6
 +                problems.append("%s names a source that is not registered: %s" % (r.id, link.source))
 +            if link.type is not None and link.type not in TYPES:
 +                problems.append("%s has an unknown evidence type: %s" % (r.id, link.type))
++        if bool(meta.get("conflicts")) != any(x.conflicts for x in r.links()):
++            problems.append("%s must say what conflicts and mark the source that does" % r.id)
++        if meta.get("publisher") == "not_verified" and not meta.get("verified_effect"):
++            problems.append("%s does not say what a Verified publisher gets" % r.id)
 +        if meta.get("conflicts") and meta.get("confidence") == "high":
 +            problems.append("%s has conflicting evidence, which rules out high confidence" % r.id)
 +        if meta.get("confidence") == "high" and all(kind_of(x) in ("community", "inferred", "unknown")
@@ -1205,7 +1237,7 @@ index 0000000..e92ced6
 +                out[src.id].append(r.id)
 +    return out
 diff --git a/submitready/core/report.py b/submitready/core/report.py
-index 50f0eab..dbd7665 100644
+index 50f0eab..19c1cee 100644
 --- a/submitready/core/report.py
 +++ b/submitready/core/report.py
 @@ -2,7 +2,8 @@
@@ -1239,10 +1271,25 @@ index 50f0eab..dbd7665 100644
          theirs = c["hold"] - own
          if not theirs:
              return "SubmitReady holds %d item%s for you to check before you submit." % (own, "" if own == 1 else "s")
-@@ -66,6 +72,13 @@ def _not_checked(result):
+@@ -66,6 +72,28 @@ def _not_checked(result):
      return rows
  
  
++def _source_lines(result):
++    """What the findings rest on, and apart from that, what disagrees with them."""
++    support, against = set(), {}
++    for f in result.findings:
++        for link in f.links():
++            ref = evidence.source(link.source).ref or "unknown"
++            if link.conflicts:
++                against.setdefault(ref, set()).add(f.rule.id)
++            else:
++                support.add(ref)
++    return (["- %s" % ref for ref in sorted(support)]
++            + ["- Disagrees with the result of %s: %s" % (", ".join(sorted(ids)), ref)
++               for ref, ids in sorted(against.items())])
++
++
 +def _stale_lines(result):
 +    """One line for each source past its review date."""
 +    return ["%s, last read %s, was due %s: %s" % (s["source_id"], s["last_checked"] or "never",
@@ -1253,7 +1300,7 @@ index 50f0eab..dbd7665 100644
  def _name(manifest):
      if not manifest:
          return "this plugin"
-@@ -123,7 +136,16 @@ def markdown(result, manifest=None, changes=None, original=None, eligibility=Fal
+@@ -123,12 +151,20 @@ def markdown(result, manifest=None, changes=None, original=None, eligibility=Fal
          for change in changes:
              lines.append("- %s" % change)
          lines.append("")
@@ -1267,11 +1314,17 @@ index 50f0eab..dbd7665 100644
 +        lines.append("")
 +        lines += ["- %s" % line for line in stale]
 +        lines.append("")
-+    sources = sorted({evidence.source(x.source).ref or "unknown" for f in result.findings for x in f.links()})
++    sources = _source_lines(result)
      if sources:
          lines.append("## Sources")
          lines.append("")
-@@ -152,6 +174,8 @@ def text(result, manifest=None, changes=None, original=None, eligibility=False):
+-        for s in sources:
+-            lines.append("- %s" % s)
++        lines += sources
+         lines.append("")
+     lines.append("This is a local copy of the directory's checks. The portal's Validate button has the final word, "
+                  "and the security scan after you submit is not covered.")
+@@ -152,6 +188,8 @@ def text(result, manifest=None, changes=None, original=None, eligibility=False):
          lines.append("not checked: %s (%s): %s" % (what, status, why))
      for change in changes or ():
          lines.append("fixed copy: %s" % change)
@@ -1282,10 +1335,10 @@ index 50f0eab..dbd7665 100644
  
 diff --git a/submitready/core/sources.py b/submitready/core/sources.py
 new file mode 100644
-index 0000000..10772d6
+index 0000000..89d750b
 --- /dev/null
 +++ b/submitready/core/sources.py
-@@ -0,0 +1,40 @@
+@@ -0,0 +1,41 @@
 +"""The source registry. Standard library only.
 +
 +Change "checked" only after reading the source again and comparing its rules with it.
@@ -1316,8 +1369,9 @@ index 0000000..10772d6
 +    Source("CL-ISSUE-7024", CLAUDE, "https://github.com/anthropics/claude-plugins-official/issues/7024",
 +           "https://github.com/anthropics/claude-plugins-official/issues/7024",
 +           "Issue 7024: how can an organization become Verified?", "community", "policy", "2027-01-02", None,
-+           "Many publishers quote portal refusals that the checklist does not state. One reports that hooks "
-+           "of every type are refused."),
++           "Publishers quote portal refusals that the checklist does not state, including that the rule on "
++           "hooks covers hooks of every type. One relays a support reply saying mcp_tool hooks limits are "
++           "undocumented. Others report verification refused without a registered business."),
 +    Source("BR-PORTAL", CLAUDE, "developer portal Validate report", "https://claude.ai/directory/manage",
 +           "Byterive's own Validate report", "portal_observed", "policy", "2026-12-31", None,
 +           "One report, of one plugin, by an organization without Verified status. Needs the portal to "
@@ -1729,18 +1783,20 @@ index e031faf..92e1bc2 100644
 +            yield found("server:%s" % name, "README does not mention the server %s" % name, src)
 diff --git a/submitready/rules/catalogue.py b/submitready/rules/catalogue.py
 new file mode 100644
-index 0000000..4c93ec9
+index 0000000..5ac41be
 --- /dev/null
 +++ b/submitready/rules/catalogue.py
-@@ -0,0 +1,131 @@
+@@ -0,0 +1,145 @@
 +"""Every rule's metadata. Standard library only.
 +
 +The id, title, result, first source and fix step stay with the rule's check. Everything else is here.
-+"also" adds evidence beside the first source. "conflicts" records sources that disagree, and rules
-+out high confidence. "verified" is the day the rule was last compared with its sources.
++"also" adds evidence beside the first source. "conflicts" says how sources disagree, goes with a link
++marked as disagreeing, and rules out high confidence. "verified" is the day the rule was last compared
++with its sources. "publisher" is not_verified where the result is only for publishers without Verified
++status; "verified_effect" says what a Verified publisher gets where that differs.
 +"""
 +from ..core.evidence import Basis
-+from ..core.engine import SRC_CHECKLIST, SRC_MANIFEST, SRC_ORG_SYNC, SRC_VALIDATE
++from ..core.engine import SRC_CHECKLIST, SRC_MANIFEST, SRC_ORG_SYNC, SRC_VALIDATE, SRC_VERIFIED_ISSUE
 +
 +READ = "2027-01-02"  # compared with the official pages and the community issue as read that day
 +SEEN = "2026-12-31"  # rests on the portal report of that day, not seen again since
@@ -1748,11 +1804,12 @@ index 0000000..4c93ec9
 +
 +
 +def _meta(rule_id, category, confidence, action, description, automatic="no", also=(), conflicts="", notes="",
-+          publisher="all", verified=READ):
++          publisher="all", verified=READ, verified_effect=""):
 +    example = "test_rule_examples.RuleExamples.test_%s_" % rule_id
 +    META[rule_id] = {"category": category, "confidence": confidence, "action": action, "description": description,
 +                     "automatic": automatic, "also": tuple(also), "conflicts": conflicts, "notes": notes,
-+                     "publisher": publisher, "verified": verified, "manifest_versions": "any",
++                     "publisher": publisher, "verified": verified, "verified_effect": verified_effect,
++                     "manifest_versions": "any",
 +                     "passing_test": example + "passes", "failing_test": example + "fails"}
 +
 +
@@ -1780,29 +1837,34 @@ index 0000000..4c93ec9
 +_meta("L10", "files", "high", "remove", "A file is 5 MiB or larger.")
 +_meta("L11", "files", "high", "remove", "The repository is too large or holds too many files and folders.",
 +      notes="The 50 MiB archive limit is estimated from unpacked size.")
-+_meta("L12", "files", "high", "edit", "A file that is not an image or font is 256 KiB or larger.")
++_meta("L12", "files", "high", "review", "A file that is not an image or font is 256 KiB or larger.")
 +_meta("L13", "files", "high", "remove", "The plugin has more than 512 files.")
-+_meta("L14", "files", "high", "remove", "A file is not text, a whole PNG, JPEG, GIF or WebP image, or a font.")
++_meta("L14", "files", "high", "remove", "A file is not text, a whole PNG, JPEG, GIF or WebP image, or a font.",
++      notes="Portal text quoted in the community issue lists ICO among accepted images; the checklist holds .ico, so "
++            "that finding is rated medium.")
 +_meta("L15", "documentation", "medium", "edit", "There is no README of at least 40 words outside code.",
 +      notes="SubmitReady also leaves out inline code, which the checklist does not mention.")
 +_meta("L16", "documentation", "high", "add", "There is no LICENSE file and no license field.")
 +_meta("L17", "manifest", "medium", "edit", "The listing icon is missing, unreadable, not square or not where "
 +      "expected.", automatic="conditional", also=[Basis(SRC_VALIDATE)],
 +      notes="The reference asks for an image path. That a missing or non-square icon matters is Byterive's advice; the "
-+            "expected location comes from one portal report.")
++            "expected location comes from one portal report. One publisher reports that the portal flagged the icon "
++            "field itself and accepted only .claude-plugin/icon.png with no field.")
 +_meta("L18", "manifest", "medium", "edit", "The plugin name breaks the pattern, is reserved or is only generic words.",
 +      also=[Basis(SRC_MANIFEST)], notes="The list of generic words is SubmitReady's own.")
 +_meta("L19", "manifest", "medium", "edit", "displayName or author.name holds invisible characters or mixes writing "
 +      "systems.", notes="Mixed scripts are judged by Unicode names, so a name in Japanese can be flagged.")
 +_meta("L20", "manifest", "high", "edit", "A component key is misspelled or sits inside experimental.")
 +_meta("L21", "manifest", "high", "edit", "A component path climbs out, is absolute or does not start with ./.",
-+      also=[Basis(SRC_MANIFEST)])
++      also=[Basis(SRC_MANIFEST)],
++      notes="The reference lets mcpServers name an https:// bundle; SubmitReady still reports it, rated medium.")
 +_meta("L22", "manifest", "high", "edit", "description, version or author is not set.")
 +_meta("L23", "manifest", "medium", "edit", "A listing link is not https.",
 +      notes="The reference asks for https in four fields; homepage is SubmitReady's addition. The warning is our "
 +            "choice of result.")
-+_meta("L24", "files", "medium", "edit", "Code names a bundled image or font.", also=[Basis(SRC_CHECKLIST)],
-+      conflicts="The checklist says held; the portal report refused it without Verified status.", verified=SEEN)
++_meta("L24", "files", "medium", "edit", "Code names a bundled image or font.", also=[Basis(SRC_CHECKLIST, conflicts=True)],
++      conflicts="The checklist says held; the portal report refused it without Verified status.", verified=SEEN,
++      verified_effect="held instead of refused")
 +_meta("L25", "manifest", "medium", "edit", "A skill, command or agent has front matter that is missing, broken or "
 +      "has no text description.", notes="SubmitReady reads a simple subset of YAML.")
 +_meta("L26", "layout", "high", "rename", "A component folder or file is not spelled as Claude Code expects.")
@@ -1811,23 +1873,28 @@ index 0000000..4c93ec9
 +
 +# ---- Verified-only files, policy text, manifest fields
 +_meta("L28", "files", "medium", "remove", "A file type or size the portal accepted only from Verified "
-+      "organizations.", also=[Basis(SRC_CHECKLIST)], publisher="not_verified", verified=SEEN,
-+      conflicts=REFUSED_NOT_HELD, notes="The categories are rebuilt from one report and may not be complete.")
++      "organizations.", also=[Basis(SRC_CHECKLIST, conflicts=True), Basis(SRC_VERIFIED_ISSUE)], publisher="not_verified",
++      verified=SEEN, verified_effect="the rule is not run", conflicts=REFUSED_NOT_HELD,
++      notes="The categories are rebuilt from one report; portal text quoted in the community issue matches them.")
 +_meta("L29", "manifest", "high", "review", "plugin.json has a field Claude Code does not recognize.",
 +      also=[Basis(SRC_MANIFEST)])
-+_meta("L30", "manifest", "high", "review", "plugin.json has the icon field, which only the directory reads.",
-+      also=[Basis(SRC_MANIFEST)])
++_meta("L30", "manifest", "medium", "review", "plugin.json has the icon field, which only the directory reads.",
++      also=[Basis(SRC_MANIFEST)], verified=SEEN,
++      notes="The reference says claude plugin validate (2.1.281 on) does not report this field, so the warning rests "
++            "on the portal report alone.")
 +_meta("L31", "files", "high", "remove", "An environment file, found by its name and never opened.", automatic="yes")
 +_meta("L32", "configuration", "high", "edit", "A configuration file the plugin names is missing, unreadable, "
 +      "unsupported or invalid.")
 +
 +# ---- hooks and servers
-+_meta("B01", "hooks", "low", "remove", "The plugin has a command hook.", also=[Basis(SRC_CHECKLIST, "official")],
++_meta("B01", "hooks", "low", "remove", "The plugin has a command hook.", also=[Basis(SRC_CHECKLIST, conflicts=True)],
 +      conflicts="The checklist does not list command hooks as refused; publishers report that the portal refuses them.",
-+      notes="One publisher reports that hooks of every type are refused. Awaits Byterive's own Validate run.")
++      publisher="not_verified", verified_effect="a note",
++      notes="Portal text that publishers quote says the rule covers hooks of every type. SubmitReady checks command "
++            "hooks only, so a prompt, HTTP or mcp_tool hook passes this rule. Awaits Byterive's own Validate run.")
 +_meta("B02", "mcp", "low", "replace", "The plugin has an MCP server that runs on the user's machine.",
-+      also=[Basis(SRC_CHECKLIST, "official")], conflicts=REFUSED_NOT_HELD,
-+      notes="Awaits Byterive's own Validate run.")
++      also=[Basis(SRC_CHECKLIST, conflicts=True)], conflicts=REFUSED_NOT_HELD, publisher="not_verified",
++      verified_effect="a note", notes="Awaits Byterive's own Validate run.")
 +_meta("B03", "hooks", "medium", "edit", "A hook or server command uses another variable, a substitution, a wildcard "
 +      "or an inline program.", notes="Wildcards are found by pattern, so an argument holding ? or * can be flagged.")
 +_meta("B04", "hooks", "high", "edit", "A command or script climbs above ${CLAUDE_PLUGIN_ROOT}.")
@@ -1839,18 +1906,19 @@ index 0000000..4c93ec9
 +
 +# ---- packages
 +_meta("B09", "packages", "medium", "edit", "A launcher runs a package that is unpinned, or pinned without Verified "
-+      "status.", notes="That a pinned package blocks without Verified status is inferred. Launchers are found by "
-+      "pattern.")
++      "status.", verified_effect="a pinned package is held instead of blocked",
++      notes="That a pinned package blocks without Verified status is inferred. Launchers are found by pattern.")
 +_meta("B10", "packages", "medium", "remove", "Something the plugin runs installs packages or fetches code.",
 +      notes="The checklist states the refusal for Verified organizations; applying it to all is our reading.")
 +_meta("B11", "packages", "medium", "review", "A root lockfile makes Claude Code install packages.",
-+      also=[Basis("https://github.com/anthropics/claude-plugins-official/issues/7024")], conflicts=REFUSED_NOT_HELD)
-+_meta("B12", "packages", "high", "remove", "A package-manager settings file names a package source.")
++      also=[Basis(SRC_VERIFIED_ISSUE, conflicts=True)], conflicts=REFUSED_NOT_HELD)
++_meta("B12", "packages", "medium", "remove", "A package-manager settings file is in the plugin.",
++      notes="The file's name decides; its content is not read for a registry or proxy setting.")
 +
 +# ---- credentials and disclosure
 +_meta("B13", "credentials", "medium", "remove", "A file or server header holds what looks like a credential.",
 +      notes="Found by pattern: it can miss a secret and can flag one that is not real.")
-+_meta("B14", "credentials", "medium", "edit", "The plugin reads a credential from the user's environment and sends "
++_meta("B14", "credentials", "medium", "review", "The plugin reads a credential from the user's environment and sends "
 +      "it.", notes="Found by pattern.")
 +_meta("B15", "disclosure", "low", "edit", "Code uses the network and the README does not say so.",
 +      notes="Judged by a list of words in the README.")
@@ -1865,19 +1933,20 @@ index 0000000..4c93ec9
 +_meta("B21", "policy", "low", "edit", "Text holds words the directory's policy check may match.",
 +      verified=SEEN, notes="The word patterns are rebuilt from one report.")
 diff --git a/submitready/rules/config.py b/submitready/rules/config.py
-index f6c3e63..a093b0d 100644
+index f6c3e63..49ca948 100644
 --- a/submitready/rules/config.py
 +++ b/submitready/rules/config.py
-@@ -6,7 +6,7 @@ import os
+@@ -6,7 +6,8 @@ import os
  import re
  
  from ..core import configs
 -from ..core.engine import SRC_CHECKLIST, SRC_VALIDATE, rule
 +from ..core.engine import SRC_CHECKLIST, SRC_VALIDATE, found, rule
++from ..core.evidence import Basis
  from .behaviour import LOCKFILES, has_servers, mcp_servers
  from .layout import COMPONENT_KEYS, KNOWN_KEYS
  
-@@ -24,11 +24,11 @@ def hooks_file(ctx):
+@@ -24,11 +25,11 @@ def hooks_file(ctx):
          return
      value, error = ctx.json_file(rel)
      if error:
@@ -1891,7 +1960,7 @@ index f6c3e63..a093b0d 100644
          return
      groups = value.get("hooks") if isinstance(value.get("hooks"), dict) else {}
      for event, entries in groups.items():
-@@ -36,7 +36,7 @@ def hooks_file(ctx):
+@@ -36,7 +37,7 @@ def hooks_file(ctx):
              for hook in (entry.get("hooks") or []) if isinstance(entry, dict) else []:
                  if isinstance(hook, dict) and hook.get("type") == "http" \
                          and not str(hook.get("url", "")).startswith("https://"):
@@ -1900,7 +1969,7 @@ index f6c3e63..a093b0d 100644
  
  
  @rule("B19", "Server environment changes how packages run", "warning", SRC_CHECKLIST,
-@@ -48,7 +48,7 @@ def server_env(ctx):
+@@ -48,7 +49,7 @@ def server_env(ctx):
          env = cfg.get("env") if isinstance(cfg, dict) else None
          for key in env if isinstance(env, dict) else ():
              if key == "PATH" or key.startswith(ENV_PREFIXES):
@@ -1909,7 +1978,7 @@ index f6c3e63..a093b0d 100644
  
  
  @rule("B20", "Pre-approved tools are limited beside a dependency install", "block", SRC_CHECKLIST,
-@@ -69,7 +69,7 @@ def approved_tools(ctx):
+@@ -69,7 +70,7 @@ def approved_tools(ctx):
          tools = re.findall(r"[A-Za-z_][\w-]*(?:\([^)]*\))?", match.group(1))
          other = [t for t in tools if t not in READ_ONLY_TOOLS]
          if other:
@@ -1918,13 +1987,13 @@ index f6c3e63..a093b0d 100644
  
  
  @rule("L29", "Unrecognized field in plugin.json", "warning", SRC_VALIDATE,
-@@ -80,16 +80,18 @@ def unrecognized_fields(ctx):
+@@ -80,16 +81,18 @@ def unrecognized_fields(ctx):
      components = {squash(k) for k in COMPONENT_KEYS}
      for key in ctx.manifest or {}:
          if key in LISTING_ONLY:
 -            yield "%s is a listing field that only the directory reads" % key, ".claude-plugin/plugin.json"
 +            yield found("listing:%s" % key, "%s is a listing field that only the directory reads" % key,
-+                        ".claude-plugin/plugin.json")
++                        ".claude-plugin/plugin.json", basis=Basis(SRC_VALIDATE, None, "medium"))
          elif key not in KNOWN_KEYS and squash(key) not in components:
 -            yield "plugin.json has an unrecognized field: %s" % key, ".claude-plugin/plugin.json"
 +            yield found("unknown:%s" % key, "plugin.json has an unrecognized field: %s" % key, ".claude-plugin/plugin.json")
@@ -1940,7 +2009,7 @@ index f6c3e63..a093b0d 100644
  
  
  # Words the directory policy check is reported to match. Web addresses are left out:
-@@ -123,4 +125,4 @@ def policy_text(ctx):
+@@ -123,4 +126,4 @@ def policy_text(ctx):
              if match:
                  hits.append("%s (%s)" % (kind, match.group(0)))
          if hits:
@@ -1979,7 +2048,7 @@ index 066957a..15c8df3 100644
 -            yield "%s %s" % (p.path, p.reason), p.path, None, None, p.state
 +            yield found(p.state, "%s %s" % (p.path, p.reason), p.path)
 diff --git a/submitready/rules/layout.py b/submitready/rules/layout.py
-index b6a5682..53c7f1e 100644
+index b6a5682..854c2ee 100644
 --- a/submitready/rules/layout.py
 +++ b/submitready/rules/layout.py
 @@ -11,8 +11,9 @@ import unicodedata
@@ -2135,7 +2204,7 @@ index b6a5682..53c7f1e 100644
  
  
  @rule("L14", "Files the validator couldn't inspect: binary file", "hold", SRC_CHECKLIST,
-@@ -304,10 +306,10 @@ def binaries(ctx):
+@@ -304,10 +306,11 @@ def binaries(ctx):
              continue
          if ext in images.IMAGE_EXT:
              if not images.is_complete(data):
@@ -2144,11 +2213,12 @@ index b6a5682..53c7f1e 100644
              continue
          if not ctx.is_text(rel):
 -            yield "%s is not text, an image or a font" % rel, rel
-+            yield found("not-text", "%s is not text, an image or a font" % rel, rel)
++            yield found("not-text", "%s is not text, an image or a font" % rel, rel,
++                        basis=Basis(SRC_CHECKLIST, None, "medium") if ext == ".ico" else None)
  
  
  # ---------------------------------------------------------------- README and licence
-@@ -317,14 +319,14 @@ def binaries(ctx):
+@@ -317,14 +320,14 @@ def binaries(ctx):
  def readme(ctx):
      name = _top_name(ctx, README_NAMES)
      if name is None:
@@ -2165,7 +2235,7 @@ index b6a5682..53c7f1e 100644
  
  
  @rule("L16", "License missing", "block", SRC_CHECKLIST,
-@@ -332,7 +334,7 @@ def readme(ctx):
+@@ -332,7 +335,7 @@ def readme(ctx):
  def licence(ctx):
      m = ctx.manifest or {}
      if not m.get("license") and _top_name(ctx, LICENSE_NAMES) is None:
@@ -2174,7 +2244,7 @@ index b6a5682..53c7f1e 100644
  
  
  # ---------------------------------------------------------------- manifest
-@@ -353,42 +355,46 @@ def icon(ctx):
+@@ -353,42 +356,46 @@ def icon(ctx):
                      return
                  dims = images.size(ctx.data(rel) or b"")
                  if not dims:
@@ -2236,7 +2306,7 @@ index b6a5682..53c7f1e 100644
  
  
  @rule("L18", "Plugin name", "block", SRC_CHECKLIST,
-@@ -401,23 +407,25 @@ def name_rules(ctx):
+@@ -401,23 +408,25 @@ def name_rules(ctx):
      where = ".claude-plugin/plugin.json"
      name = m.get("name")
      if not isinstance(name, str) or not name:
@@ -2269,7 +2339,7 @@ index b6a5682..53c7f1e 100644
  
  
  def _scripts(text):
-@@ -447,11 +455,12 @@ def lookalikes(ctx):
+@@ -447,11 +456,12 @@ def lookalikes(ctx):
              continue
          hidden = [c for c in value if c in INVISIBLE or unicodedata.category(c) == "Cf"]
          if hidden:
@@ -2285,7 +2355,7 @@ index b6a5682..53c7f1e 100644
  
  
  @rule("L20", "Component key spelling", "block", SRC_CHECKLIST,
-@@ -468,14 +477,15 @@ def key_spelling(ctx):
+@@ -468,14 +478,15 @@ def key_spelling(ctx):
              continue
          right = norm_components.get(_norm_key(key))
          if right:
@@ -2304,7 +2374,7 @@ index b6a5682..53c7f1e 100644
  
  
  def _paths(value):
-@@ -497,11 +507,12 @@ def component_paths(ctx):
+@@ -497,11 +508,13 @@ def component_paths(ctx):
      for key in COMPONENT_KEYS:
          for p in _paths(m.get(key)):
              if ".." in re.split(r"[\\/]", p):
@@ -2316,11 +2386,12 @@ index b6a5682..53c7f1e 100644
              elif not (p.startswith("./") or p == "."):
 -                yield "%s path %s must start with ./" % (key, p), where
 +                yield found("no-dot-slash:%s:%s" % (key, p), "%s path %s must start with ./" % (key, p), where,
-+                            basis=SRC_MANIFEST)
++                            basis=Basis(SRC_MANIFEST, None, "medium" if key == "mcpServers" and p.startswith("https://")
++                                        else None))
  
  
  @rule("L22", "description, author or version not set", "warning", SRC_CHECKLIST,
-@@ -512,7 +523,7 @@ def basics(ctx):
+@@ -512,7 +525,7 @@ def basics(ctx):
          return
      for field in ("description", "version", "author"):
          if not m.get(field):
@@ -2329,7 +2400,7 @@ index b6a5682..53c7f1e 100644
  
  
  @rule("L23", "Listing link is not https", "warning", SRC_MANIFEST,
-@@ -524,7 +535,8 @@ def listing_urls(ctx):
+@@ -524,7 +537,8 @@ def listing_urls(ctx):
      for field in LISTING_URLS:
          value = m.get(field)
          if value and not str(value).startswith("https://"):
@@ -2339,7 +2410,7 @@ index b6a5682..53c7f1e 100644
  
  
  @rule("L24", "Image or font file that the plugin's code could run", "refused", SRC_VALIDATE,
-@@ -544,7 +556,15 @@ def image_in_code(ctx):
+@@ -544,7 +558,15 @@ def image_in_code(ctx):
          for img in media:
              if img in code:
                  # The published checklist holds these; the portal refuses them without Verified status.
@@ -2356,7 +2427,7 @@ index b6a5682..53c7f1e 100644
  
  
  def front_matter(text):
-@@ -558,23 +578,21 @@ def front_matter(text):
+@@ -558,23 +580,21 @@ def front_matter(text):
      try:
          end = [l.rstrip() for l in lines[1:]].index("---") + 1
      except ValueError:
@@ -2384,7 +2455,7 @@ index b6a5682..53c7f1e 100644
          key, _, value = line.partition(":")
          key = key.strip()
          data[key] = value.strip()
-@@ -597,20 +615,21 @@ def front_matters(ctx):
+@@ -597,20 +617,21 @@ def front_matters(ctx):
          try:
              fm = front_matter(text)
          except ValueError as exc:
@@ -2411,7 +2482,7 @@ index b6a5682..53c7f1e 100644
  
  
  @rule("L26", "Component folder or file spelling", "block", SRC_CHECKLIST,
-@@ -622,13 +641,13 @@ def component_spelling(ctx):
+@@ -622,13 +643,13 @@ def component_spelling(ctx):
          top = parts[0]
          if len(parts) > 1 and top.lower() in COMPONENT_DIRS and top != top.lower() and top not in seen:
              seen.add(top)
@@ -2429,7 +2500,7 @@ index b6a5682..53c7f1e 100644
  
  
  @rule("L27", "hooks/hooks.json named in plugin.json", "warning", SRC_CHECKLIST,
-@@ -639,4 +658,4 @@ def hooks_named(ctx):
+@@ -639,4 +660,4 @@ def hooks_named(ctx):
          return
      for p in _paths(m.get("hooks")):
          if p.lstrip("./") == "hooks/hooks.json":
@@ -2541,7 +2612,7 @@ index 2ade551..da475f8 100644
 -        yield "files other than images add up to %d KiB (limit 500 KiB)" % (total // KIB), None
 +        yield found("total-size", "files other than images add up to %d KiB (limit 500 KiB)" % (total // KIB))
 diff --git a/submitready/schema/report.schema.json b/submitready/schema/report.schema.json
-index fa932e9..550483f 100644
+index fa932e9..abbdb8d 100644
 --- a/submitready/schema/report.schema.json
 +++ b/submitready/schema/report.schema.json
 @@ -239,6 +239,80 @@
@@ -2655,7 +2726,7 @@ index fa932e9..550483f 100644
          }
        },
        "required": [
-@@ -595,6 +685,46 @@
+@@ -595,6 +685,50 @@
          "findings",
          "summary"
        ]
@@ -2690,6 +2761,9 @@ index fa932e9..550483f 100644
 +        },
 +        "stale": {
 +          "type": "boolean"
++        },
++        "conflicts": {
++          "type": "boolean"
 +        }
 +      },
 +      "required": [
@@ -2697,13 +2771,14 @@ index fa932e9..550483f 100644
 +        "type",
 +        "url",
 +        "last_checked",
-+        "stale"
++        "stale",
++        "conflicts"
 +      ]
      }
    }
  }
 diff --git a/tests/test_contract.py b/tests/test_contract.py
-index f463458..83d2e4b 100644
+index f463458..75c0106 100644
 --- a/tests/test_contract.py
 +++ b/tests/test_contract.py
 @@ -1,11 +1,13 @@
@@ -2818,16 +2893,16 @@ index f463458..83d2e4b 100644
 -PINNED = ["L04-76204f24ec44", "L16-a8d3a3994c2b", "L28-a1dcea3aa2f2", "L30-8b6927f541a4", "L17-1a34100c8039"]
 -PINNED_RULES = ("2027.01.01", "eb86a5b078fd0b04")
 +PINNED = ["L04-9290bd744309", "L16-4864da0740da", "L28-eee50ad5e97c", "L30-979f65a569b9", "L17-926b738fd6ee"]
-+PINNED_RULES = ("2027.01.02", "494f26e71f84d593")
++PINNED_RULES = ("2027.01.02", "abf13e0491c8b87b")
  
  if __name__ == "__main__":
      unittest.main()
 diff --git a/tests/test_evidence.py b/tests/test_evidence.py
 new file mode 100644
-index 0000000..ebfbb57
+index 0000000..bc2f8ea
 --- /dev/null
 +++ b/tests/test_evidence.py
-@@ -0,0 +1,282 @@
+@@ -0,0 +1,310 @@
 +"""Rule metadata, the source registry, freshness and finding keys."""
 +import ast
 +import copy
@@ -2838,6 +2913,7 @@ index 0000000..ebfbb57
 +import os
 +import subprocess
 +import sys
++import tempfile
 +import unittest
 +from unittest import mock
 +
@@ -2887,16 +2963,43 @@ index 0000000..ebfbb57
 +                         ["L01 has an unknown evidence type: rumour"])
 +
 +    def test_conflicting_evidence_rules_out_high(self):
-+        self.assertEqual(broken(conflicts="two pages disagree", confidence="high"),
++        against = [evidence.Basis("CL-BUILD", conflicts=True)]
++        self.assertEqual(broken(conflicts="two pages disagree", confidence="high", also=against),
 +                         ["L01 has conflicting evidence, which rules out high confidence"])
-+        self.assertEqual(broken(conflicts="two pages disagree", confidence="medium"), [])
++        self.assertEqual(broken(conflicts="two pages disagree", confidence="medium", also=against), [])
++        for half in ({"conflicts": "two pages disagree"}, {"also": against}):
++            self.assertIn("L01 must say what conflicts and mark the source that does",
++                          broken(confidence="medium", **half))
 +        for r in load().values():
 +            if r.meta["conflicts"]:
 +                self.assertNotEqual(r.confidence, "high", r.id)
 +
++    def test_a_source_that_disagrees_is_not_shown_as_support(self):
++        with tempfile.TemporaryDirectory() as tmp:
++            root = helpers.write_plugin(tmp, **EXAMPLES["B01"][1])
++            report = api.check(root, as_of="2027-01-02")
++        links = [f for f in report.findings if f["rule"] == "B01"][0]["evidence"]
++        self.assertEqual({x["source_id"]: x["conflicts"] for x in links}, {"CL-ISSUE-7024": False, "CL-CHECK": True})
++        listed = [r for r in api.list_rules() if r["id"] == "B01"][0]["evidence"]
++        self.assertEqual([x["conflicts"] for x in listed], [False, True])
++        md = report.render("md")
++        self.assertRegex(md, "Disagrees with the result of [A-Z0-9, ]*B01")
++
++    def test_what_a_verified_publisher_gets_is_stated_where_it_differs(self):
++        pinned = {"files": {"scripts/run.sh": "#!/bin/sh\n%s -y some-package@1.2.3\n" % helpers.NPX}}
++        differ = set()
++        with tempfile.TemporaryDirectory() as tmp:
++            for rule_id, (_, bad) in EXAMPLES.items():
++                root = helpers.write_plugin(os.path.join(tmp, rule_id), **(pinned if rule_id == "B09" else bad))
++                seen = [[f.severity for f in engine.run(root, engine.Options(v), [load()[rule_id]]).findings]
++                        for v in (False, True)]
++                if seen[0] != seen[1]:
++                    differ.add(rule_id)
++        self.assertEqual(differ, {r.id for r in load().values() if r.meta["verified_effect"]})
++
 +    def test_community_evidence_alone_is_never_high(self):
 +        r = copy.copy(load()["B01"])
-+        r.meta = dict(r.meta, confidence="high", conflicts="", also=[])
++        r.meta = dict(r.meta, confidence="high", conflicts="", also=[], publisher="all")
 +        self.assertEqual(evidence.metadata_problems([r]), ["B01 cannot be high on this evidence alone"])
 +
 +    def test_unknown_confidence_is_allowed_and_is_the_default_without_metadata(self):
