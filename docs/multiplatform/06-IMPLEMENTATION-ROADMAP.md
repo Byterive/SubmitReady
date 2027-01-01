@@ -1,6 +1,6 @@
 ---
 title: Implementation roadmap
-summary: Ten independently testable phases, each with prerequisites, tasks, files, acceptance, tests and rollback.
+summary: Twelve independently testable phases (revised 2027-01-01), each with dependencies, tasks, files, acceptance, tests and rollback.
 keywords: [roadmap, phases, rollback, acceptance]
 status: draft
 updated: 2027-01-01
@@ -8,85 +8,103 @@ updated: 2027-01-01
 
 # Implementation roadmap
 
-Each phase is its own branch and pull request into
-`feature/multi-platform-validation`. Rollback is reverting that merge unless a
-row says more. Nothing merges to main without approval.
+Revised when Phase 0 was approved: SubmitReady is a standalone product whose
+main interface is the command line ([02-ARCHITECTURE.md](02-ARCHITECTURE.md)
+section 12). Rollback is reverting the phase's commits unless a row says more.
+Nothing is pushed or merged without approval.
 
 ```mermaid
 flowchart LR
-  P1[1 trust fixes] --> P2[2 metadata] --> P3[3 Claude gaps]
-  P2 --> P4[4 adapters] --> P5[5 OpenAI]
-  P4 --> P6[6 Antigravity]
-  P4 --> P7[7 Gemini CLI]
-  P5 --> P8[8 multi-target]
-  P6 --> P8
-  P8 --> P9[9 native and fixes] --> P10[10 validation and release]
+  P1[1 reliability] --> P2[2 CLI, API, contract] --> P3[3 metadata]
+  P3 --> P4[4 Claude]
+  P3 --> P5[5 adapters]
+  P5 --> P6[6 OpenAI]
+  P5 --> P7[7 Antigravity]
+  P5 --> P8[8 Gemini CLI]
+  P4 --> P5
+  P6 --> P9[9 compatibility]
+  P7 --> P9
+  P8 --> P9
+  P9 --> P10[10 fixes, native validators] --> P11[11 ZIP, CI] --> P12[12 release]
 ```
 
-## Phase 1: stop silent passes
+Phase 4 comes before Phase 5 because Q49 puts the Claude gaps ahead of new
+platforms.
 
-- **Needs:** Q45, Q54; Q36 (pull request #12) merged or closed.
-- **Tasks:** write golden tests; add check statuses; report D1 to D3 as
-  incomplete; move usage errors to exit 3; flag `.env` files by name and never
-  open or copy them (D8).
-- **Files:** engine.py, preflight.py, report.py, layout.py, rule modules where
-  parse errors are swallowed, fixcopy.py, tests, README, skill.
-- **Accept:** the two audit reproductions end non-zero and say why; all earlier
-  tests pass; golden output differs only in the new lines; no `.env` file is
-  opened or copied.
-- **Test:** unit and regression.
-- **Rollback:** revert; exit codes return to today's.
+## Phase 1: reliability, security and silent passes
 
-## Phase 2: rule metadata and sources
+- **State:** built, waiting for review ([phase-01/REVIEW.md](phase-01/REVIEW.md)).
+- **Needs:** Q45, Q54.
+- **Tasks:** check statuses; D1, D2, D3, D4, D8; the security requirements;
+  golden reports.
+- **Files:** scripts/, tests/, README, PRIVACY.md, CHANGELOG.md, skill.
+- **Accept:** AC9, AC14 to AC17; old JSON keys unchanged.
+- **Test:** unit, regression, security, golden.
+- **Rollback:** revert; exit codes return to their old values.
+
+## Phase 2: standalone CLI, Python API and automation contract
 
 - **Needs:** Phase 1.
-- **Tasks:** add metadata fields with defaults; sources.py; per-rule dates;
-  meta-test; richer `--list-rules`.
+- **Tasks:** an importable `submitready` package; `check`, `rules list` and
+  `version` commands; `preflight.py` kept as it is; installation by pip and
+  pipx; the versioned JSON schema; technical verdict separate from publishing
+  eligibility.
+- **Files:** pyproject.toml and the package (new), preflight.py, report.py,
+  README, tests.
+- **Accept:** AC21 to AC24.
+- **Test:** install into a clean environment, run from another folder, schema
+  test, golden.
+- **Rollback:** remove the package; the scripts still run alone.
+
+## Phase 3: rule metadata, evidence and sources
+
+- **Needs:** Phase 2.
+- **Tasks:** evidence type, confidence and per-rule date; sources.py; ruleset
+  version; meta-test; richer `rules list`.
 - **Files:** engine.py, sources.py (new), rule modules, report.py, tests.
-- **Accept:** all 50 rules have source, evidence and confidence; findings and
-  exit codes unchanged.
+- **Accept:** AC11, AC12; findings and exit codes unchanged.
 - **Test:** golden, meta.
-- **Rollback:** revert; no behaviour depended on it.
+- **Rollback:** revert; no behaviour depends on it.
 
-## Phase 3: Claude gaps and conflicts
+## Phase 4: Claude validation improvements
 
-- **Needs:** Phase 2; Q49, Q50, Q53.
+- **Needs:** Phase 3. The dummy-plugin Validate run for B01 and B02 (Q50, Q53).
 - **Tasks:** lockfile rules, hook events and types, LSP commands, bun and deno
-  runs, L09 split, manual gates for names and policy. Split the two oversized
+  runs, L09 split, manual checks for names and policy. Split the two oversized
   rule files only with approval to move code.
 - **Files:** rule modules, README, tests.
 - **Accept:** each gap in the audit is closed or listed as not checked.
 - **Test:** unit; real-world spot check on kickoff and guidebook.
 - **Rollback:** per rule module.
 
-## Phase 4: adapters and targets
+## Phase 5: platform adapters
 
-- **Needs:** Phase 2; Q46.
+- **Needs:** Phases 3 and 4; Q46.
 - **Tasks:** adapter base and Claude adapter; detect.py; manifests.py; move
   front matter parsing to a shared module; `--target claude`; rules_skills.py.
-- **Files:** adapters/, detect.py, manifests.py, frontmatter.py, preflight.py,
-  engine.py, layout.py, rules_layout.py, tests.
-- **Accept:** `--target claude` output equals no target; detection table in the
-  architecture document is tested, including ambiguous cases.
+- **Files:** adapters/, detect.py, manifests.py, frontmatter.py, CLI, engine.py,
+  layout.py, rule modules, tests.
+- **Accept:** `--target claude` output equals no target; the detection table is
+  tested, ambiguous cases included; AC8.
 - **Test:** golden, unit.
 - **Rollback:** revert; no other platform exists yet.
 
-## Phase 5: OpenAI profile
+## Phase 6: OpenAI validation
 
-- **Needs:** Phase 4; re-read OA pages; Q44.
-- **Tasks:** manifest, listing (upload and final limits), skills, archive-like
-  limits on the folder, icons, hooks and apps, Claude-only parts, manual gates
-  including the skills-only publisher limit and local execution.
+- **Needs:** Phase 5; re-read the OA pages; Q44.
+- **Tasks:** manifest, listing (upload and final limits), skills, size limits,
+  icons, hooks and apps, Claude-only parts, manual checks including the
+  skills-only publisher limit and local execution.
 - **Files:** adapters/openai.py, rules_openai.py, sources.py, tests, README.
-- **Accept:** every error family in OA-ERRORS is either a rule or listed as not
-  checked; the gate appears on every OpenAI report.
+- **Accept:** every error family in OA-ERRORS is a rule or listed as not
+  checked; the eligibility notice is on every OpenAI report.
 - **Test:** unit at each limit; one hand-made upload compared if the account
   allows, without submitting.
 - **Rollback:** remove the adapter and module.
 
-## Phase 6: Antigravity profile
+## Phase 7: Antigravity validation
 
-- **Needs:** Phase 4; re-read AG pages.
+- **Needs:** Phase 5; re-read the AG pages.
 - **Tasks:** both manifest locations, schema checks without fetching the
   schema, naming, marketplace fields, logo, ignored files, hooks and MCP.
 - **Files:** adapters/antigravity.py, rules_antigravity.py, sources.py, tests.
@@ -94,9 +112,9 @@ flowchart LR
 - **Test:** unit; compare with `agy plugin validate` once installed.
 - **Rollback:** remove the adapter and module.
 
-## Phase 7: Gemini CLI profile (legacy)
+## Phase 8: Gemini CLI validation (legacy)
 
-- **Needs:** Phase 4; Q48.
+- **Needs:** Phase 5; Q48.
 - **Tasks:** manifest, name and folder, TOML commands and policies, skills,
   hooks path, settings, shutdown notice.
 - **Files:** adapters/gemini_cli.py, rules_gemini.py, tests.
@@ -104,40 +122,67 @@ flowchart LR
 - **Test:** unit.
 - **Rollback:** remove the adapter and module.
 
-## Phase 8: all targets and compatibility
+## Phase 9: cross-platform compatibility
 
-- **Needs:** Phases 5 and 6; 7 if kept.
+- **Needs:** Phases 6 and 7; 8 if kept.
 - **Tasks:** `--all-targets`, `--compatibility`, JSON keys, combined exit code,
   skill update.
-- **Files:** preflight.py, report.py, engine.py, skill, README, tests.
-- **Accept:** a folder of mixed builds gives one report per package; ambiguous
-  packages are never guessed.
+- **Files:** CLI, report.py, engine.py, skill, README, tests.
+- **Accept:** AC5 to AC7, AC13; ambiguous packages are never guessed.
 - **Test:** integration, compatibility.
 - **Rollback:** revert; single targets keep working.
 
-## Phase 9: native validators and per-target fixes
+## Phase 10: safe fixes and native validators
 
-- **Needs:** Phase 8; Q47.
-- **Tasks:** `--native` runner; shared safe fixes for new targets.
+- **Needs:** Phase 9; Q47.
+- **Tasks:** shared safe fixes for new targets; `--native` runner.
 - **Files:** native.py (new), fixcopy.py, adapters, PRIVACY.md, README.
-- **Accept:** nothing external runs without the flag; snapshot of the inspected
-  folder unchanged.
+- **Accept:** nothing external runs without the flag; the inspected folder is
+  unchanged.
 - **Test:** fake executables, timeout, huge output, security.
 - **Rollback:** remove the flag.
 
-## Phase 10: real-world validation and release
+## Phase 11: ZIP inspection and CI/CD
+
+- **Needs:** Phases 2 and 5.
+- **Tasks:** read a `.zip` with `zipfile` without extracting, with entry and
+  size limits and no path escapes; a GitHub Action and shell, Node.js and Go
+  examples that call the CLI and read its JSON.
+- **Files:** archive.py (new), context.py, layout.py, action definition, docs,
+  tests.
+- **Accept:** a ZIP gives the same findings as its folder; hostile archives are
+  refused; environment files in an archive are never decompressed.
+- **Test:** security (zip bombs, traversal, links), integration.
+- **Rollback:** remove ZIP input and the action.
+
+## Phase 12: real-world testing, packaging and release
 
 - **Needs:** all chosen phases.
-- **Tasks:** the read-only repository runs, Linux and Python 3.11 runs, docs,
-  plugin.json description, CHANGELOG, version.
-- **Files:** docs, plugin.json, README, PRIVACY.md, CHANGELOG.md.
+- **Tasks:** the read-only repository runs, Linux, macOS and Python 3.11 runs,
+  plugin packages per platform (Q43: command line first), docs, version.
+- **Files:** docs, manifests, README, PRIVACY.md, CHANGELOG.md.
 - **Accept:** [08-ACCEPTANCE-CRITERIA.md](08-ACCEPTANCE-CRITERIA.md) traced
   with evidence.
-- **Test:** real-world, compatibility and security tests, and the full suite on
-  Linux and Python 3.11.
+- **Test:** real-world, compatibility and security tests and the full suite on
+  each system.
 - **Rollback:** do not tag the release.
 
-## Rough effort
+## Superseded: the ten-phase sequence of Phase 0
 
-Phases 1, 2 and 4 are the smallest risk and unlock the rest. Phase 5 is the
-largest. No time estimate is given: there is no measured basis for one.
+Replaced on 2027-01-01. Kept so that older references can be followed.
+
+| Phase 0 number | Phase 0 name | now |
+|-|-|-|
+| 1 | stop silent passes | 1 |
+| 2 | rule metadata and sources | 3 |
+| 3 | Claude gaps and conflicts | 4 |
+| 4 | adapters and targets | 5 |
+| 5 | OpenAI profile | 6 |
+| 6 | Antigravity profile | 7 |
+| 7 | Gemini CLI profile | 8 |
+| 8 | all targets and compatibility | 9 |
+| 9 | native validators and per-target fixes | 10 |
+| 10 | real-world validation and release | 12 |
+| none | new | 2 and 11 |
+
+No time estimate is given: there is no measured basis for one.

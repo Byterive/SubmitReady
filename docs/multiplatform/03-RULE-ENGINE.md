@@ -42,8 +42,8 @@ Every selected rule ends in exactly one status, separate from severity.
 
 | status | meaning | counts as passed |
 |-|-|-|
-| passed | ran and found nothing | yes |
-| failed | produced findings | no |
+| passed | ran and found nothing, or only notes | yes |
+| failed | produced a finding of any result except Note | no |
 | not_applicable | the plugin has nothing of that kind | not counted |
 | not_checked | could have been checked, wasn't: unreadable or unparseable input, missing tool, unknown schema version | no |
 | error | the rule raised | no |
@@ -51,7 +51,9 @@ Every selected rule ends in exactly one status, separate from severity.
 
 - `not_checked` and `error` make the verdict **Incomplete** (exit 4, see
   [02-ARCHITECTURE.md](02-ARCHITECTURE.md)).
-- `manual` items are listed on every run, with the source.
+- `manual` items are listed on every run, with the source. No rule is manual yet.
+- When several apply, the order is error, not_checked, failed, then passed or
+  not_applicable. Findings are kept whatever the status.
 - A rule may not swallow a parse error; the loader records it once and every
   dependent rule is `not_checked`.
 - An unknown `$schema` version is reported, never treated as the nearest one.

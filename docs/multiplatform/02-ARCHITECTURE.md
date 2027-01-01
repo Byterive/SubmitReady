@@ -8,7 +8,8 @@ updated: 2027-01-01
 
 # Architecture proposal
 
-All of this is a Byterive recommendation awaiting review. Nothing is built.
+A Byterive recommendation, approved with changes on 2027-01-01 (section 12).
+Only Phase 1 is built: statuses, exit codes and safe reading.
 
 ## 1. Approach
 
@@ -120,7 +121,7 @@ asks you to pick one, except under `--all-targets`.
 | 1 | hold | unchanged |
 | 2 | blocks, stops or refused; also usage errors | blocks, stops or refused only |
 | 3 | folder could not be checked | also usage errors |
-| 4 | none | incomplete: a check errored or could not run, and nothing else gave 1 or 2 (Q45) |
+| 4 | none | incomplete: a check errored or could not run, and nothing else gave 1 or 2 (Q45 A, built) |
 
 One order for one package and for several; the first that applies wins: 3, 2,
 1, 4, 0. Incomplete checks are always listed, whatever the code.
@@ -168,3 +169,52 @@ name and never opened or copied; today's code does not do this (audit D8), and
 Phase 1 fixes it. Credentials
 stay masked. Archives, if supported later, are read with `zipfile` without
 extracting, with entry and size limits.
+
+## 12. Amendment: a standalone product (approved 2027-01-01)
+
+SubmitReady is an independent validator for several platforms. The command line
+is the main interface, and other projects call it while they develop, build and
+release. It stays useful whether or not any marketplace lists it.
+
+```mermaid
+flowchart TB
+  E[one validation engine and rule set]
+  E --> API[Python API]
+  API --> CLI[command line]
+  API -.-> M[MCP server, optional, later]
+  CLI --> C[Claude plugin]
+  CLI -.-> O[OpenAI plugin]
+  CLI -.-> G[Antigravity plugin]
+  CLI -.-> A[GitHub Action, shell, Node.js, Go]
+```
+
+No interface holds platform rules of its own.
+
+**Commands intended** (built in later phases):
+`submitready check PATH` with `--target`, `--compatibility`, `--all-targets`,
+`--format json`, `--fix-to`, a `.zip` path; `submitready rules list`;
+`submitready version`. `preflight.py` keeps working as it does.
+
+**Requirements:** install by pip or pipx, or run portably; work from any folder;
+Windows, Linux and macOS; no prompts; JSON with a versioned schema; stable exit
+codes; no AI subscription; standard library at run time; Python 3.11 or later.
+
+**Result contract** (Phase 2 fixes the schema). "Now" is what Phase 1 reports.
+
+| field | now |
+|-|-|
+| schema version, SubmitReady version, rule-set version, target | no |
+| inspected package | `plugin` |
+| technical verdict | `verdict` |
+| publishing eligibility status | no |
+| exit code | `exit_code` |
+| total, passed, failed, not applicable, not checked, error, manual | `check_counts` |
+| finding id | `rule` (a per-finding id is not defined yet) |
+| severity, file, description, fix, source, date | `result`, `path`, `detail`, `fix`, `source`, `checked` |
+| line number | only inside some descriptions |
+| automatic fix availability, evidence type, confidence, how to revalidate | no |
+
+**Technical validation and eligibility are separate.** A technical pass says
+nothing about whether the publisher may submit or whether a marketplace will
+approve. Eligibility is reported only from stated facts, and otherwise as
+unknown. Nothing is made up to fill a field.

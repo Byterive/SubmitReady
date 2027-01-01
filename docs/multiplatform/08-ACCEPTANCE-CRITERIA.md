@@ -53,7 +53,18 @@ Criteria marked with a question number depend on that answer.
   service.
 - AC20 Each rule has a triggering and a clean test.
 
-## 6. Phase 0
+## 6. Standalone product (amendment of 2027-01-01)
+
+- AC21 `submitready check` works after a pip or pipx install, from any folder,
+  without prompts.
+- AC22 The Python API and the command line give the same findings; no interface
+  holds rules of its own.
+- AC23 The JSON output names its schema, tool and rule-set versions, and a
+  schema test fails when a field changes type.
+- AC24 The report keeps publishing eligibility apart from the technical verdict
+  and never implies approval.
+
+## 7. Phase 0
 
 | required by the brief | where |
 |-|-|

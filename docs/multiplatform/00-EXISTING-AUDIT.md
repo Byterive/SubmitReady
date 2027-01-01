@@ -45,6 +45,12 @@ Skipped: `test_L06_names_differ_only_by_capitals` and
 Limits of this evidence: Windows only; Python 3.11 not run; GitHub CI has not
 run successfully; no skill run in a live session.
 
+**Superseded on 2027-01-01.** The sentence about CI was wrong when written: the
+workflow had passed on Ubuntu with Python 3.11 and 3.13 for pull request #12 on
+2026-12-31. Only the runs on earlier commits had failed. For the Phase 1
+baseline, which adds Python 3.11 and Linux, see
+[phase-01/TEST-RESULTS.md](phase-01/TEST-RESULTS.md).
+
 ## 3. Defects found in this audit
 
 | id | defect | evidence | severity |
@@ -120,3 +126,14 @@ run successfully; no skill run in a live session.
 
 Finding counts for L24 differed between the portal and SubmitReady on one
 plugin. The portal did not name the files, so the cause is UNKNOWN.
+
+## 9. Found during Phase 1, and what happened to each defect
+
+| id | defect | state |
+|-|-|-|
+| D1, D2, D3, D4, D8 | see section 3 | fixed in Phase 1 |
+| D9 | in a normal Windows terminal, a `git.exe` in the current folder was run instead of Git | found and fixed in Phase 1 |
+| D10 | a password in an MCP URL, or a token in a hook command, was printed in full | found and fixed in Phase 1 |
+| D5, D6, D7 | see section 3 | open |
+
+Details: [phase-01/SECURITY-REVIEW.md](phase-01/SECURITY-REVIEW.md).

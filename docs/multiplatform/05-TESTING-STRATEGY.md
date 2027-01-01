@@ -20,9 +20,9 @@ into the shipped plugin.
 | unit | loaders: bad JSON and TOML, wrong types at every level, unknown `$schema` | every commit |
 | integration | CLI flags, exit codes, each format, `--all-targets`, `--compatibility`, `--fix-to` | every commit |
 | regression | golden Markdown, text and JSON for fixed Claude fixtures, captured before refactoring | every commit |
-| regression | D1 to D4 from the audit | Phase 1 |
-| compatibility | one source built for four targets; matrix matches expected | Phase 7 |
-| meta | every rule has metadata, a source and both test cases | Phase 2 |
+| regression | D1 to D4 and D8 to D10 from the audit | Phase 1, done |
+| compatibility | one source built for four targets; matrix matches expected | Phase 9 |
+| meta | every rule has metadata, a source and both test cases | Phase 3 |
 | security | see below | every commit |
 | real-world | compare with native validators and portals | each release |
 
@@ -46,6 +46,8 @@ Today a `.env` file that git does not ignore is read, and `--fix-to` copies it
 (audit D8, code reading). The test uses fake values in a temporary folder and
 fails until Phase 1.
 
+**Superseded:** fixed in Phase 1; the test passes.
+
 ## 3. Platforms to run on
 
 Windows, Linux and macOS; Python 3.11 and the newest. Today only Windows and
@@ -54,7 +56,7 @@ unavailable.
 
 ## 4. Real-world validation
 
-Read-only candidates, for Phase 10, not run in Phase 0:
+Read-only candidates, for Phase 12, not run yet:
 
 | repository | why |
 |-|-|

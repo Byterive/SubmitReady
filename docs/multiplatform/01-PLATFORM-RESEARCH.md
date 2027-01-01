@@ -38,7 +38,7 @@ Statements are official documentation unless marked **Observed** (portal),
 |-|-|-|
 | CONFLICT: local MCP servers | CL-PUBLISH says to distribute a local server inside a plugin bundle and names no status condition. Community reports (CL-ISSUE) say the portal refused them without Verified status. Rule B02 follows the reports. | Decision Q50 |
 | CONFLICT: images named in code | CL-CHECK says held. **Observed:** refused without Verified status. Rule L24 follows the portal. | keep, cite both |
-| CONFLICT: links | CL-CHECK blocks a link only where the plugin loads it, warns elsewhere. Rule L09 blocks all. | Phase 3 |
+| CONFLICT: links | CL-CHECK blocks a link only where the plugin loads it, warns elsewhere. Rule L09 blocks all. | Phase 4 |
 | Restricted files | **Observed:** scripts, package files and others blocked without Verified status. Not in CL-CHECK. Rule L28. | label as portal |
 | Policy G | CL-POLICY says software must not query or extract data from user-uploaded files. How it applies to a tool whose job is reading the user's own plugin folder is UNKNOWN. | risk R3 |
 | Credential finding | **Observed** "may use a credential from the user's machine" with an unknown trigger. | not checked |

@@ -19,13 +19,16 @@ updated: 2027-01-01
 | R5 | adding platforms breaks Claude behaviour | regression | golden tests first |
 | R6 | Gemini CLI is winding down for consumers | wasted work | legacy, basic checks |
 | R7 | no Antigravity, Gemini or Codex tool installed, no OpenAI validator found in the pages read | rules unverified against reality | label confidence; compare when possible |
-| R8 | CI has not run; only Windows evidence | platform bugs | local Linux runs; get CI running |
+| R8 | macOS never run; Phase 1 not run in CI because nothing is pushed (an earlier line said CI had not run at all: wrong) | platform bugs | local Windows and Linux runs; CI on the next approved push |
 | R9 | a checker that reads hostile input | crash or leak | security tests, masking, no execution |
 | R10 | portal word matching flags a validator's own text | SubmitReady refused | keep pull request #12's check; appeal |
 
 ## 2. Decisions needed
 
 Numbers continue the project's question list. Each needs its own answer.
+
+**Answered on 2027-01-01** (the questions below are kept as asked): Q43 D, Q44 A,
+Q45 A, Q46 A, Q47 A, Q48 A, Q49 A, Q50 C, Q51 A, Q52 A, Q53 C, Q54 B.
 
 **Q43. How should SubmitReady itself be packaged for other platforms?**
 A) Keep this repo as the Claude plugin; later generate other packages into an
@@ -109,5 +112,5 @@ B20). Q43 does not answer Q38.
 | Antigravity review process, limits, privacy rules | intake form, Google |
 | Whether `agy plugin validate` runs code or uses the network | install in a disposable environment and observe |
 | Gemini CLI gallery state and any validate command | gallery and CLI help |
-| Claude directory terms and OpenAI remote-server review | read in full before Phase 3 and any MCP rules |
-| Agent Plugins 1.1.0 schema files | download before Phase 5 and 6 |
+| Claude directory terms and OpenAI remote-server review | read in full before Phase 4 and any MCP rules |
+| Agent Plugins 1.1.0 schema files | download before Phases 6 and 7 |
