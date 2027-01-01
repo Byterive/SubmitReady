@@ -5,6 +5,7 @@ our own words, with the page it comes from. Read on 2026-12-31.
 """
 import os
 import re
+import stat
 import subprocess
 import unicodedata
 
@@ -155,6 +156,18 @@ def _needs_git(ctx):
         ctx.incomplete("this is a Git checkout and git could not be used")
 
 
+def _lines_above(path):
+    """A file above the plugin: [] if there is none. OSError means it is there and could not be read."""
+    try:
+        info = os.lstat(path)
+    except (FileNotFoundError, NotADirectoryError):
+        return []
+    if not stat.S_ISREG(info.st_mode):
+        return []  # Git does not follow a linked .gitattributes either
+    with open(path, encoding="utf-8", errors="replace") as fh:
+        return fh.readlines()
+
+
 def _gitattributes_lines(ctx):
     """(where, line number, code) for .gitattributes in the plugin, at the repository root and in folders above."""
     for rel in ctx.files:
@@ -169,11 +182,15 @@ def _gitattributes_lines(ctx):
     real_top = os.path.realpath(top)
     while os.path.realpath(here).startswith(real_top) and os.path.realpath(ctx.root) != real_top:
         path = os.path.join(here, ".gitattributes")
-        if os.path.isfile(path) and not os.path.islink(path):
-            with open(path, encoding="utf-8", errors="replace") as fh:
-                for n, line in enumerate(fh, 1):
-                    label = os.path.relpath(path, ctx.root).replace(os.sep, "/")
-                    yield label, n, line.split("#", 1)[0], "above"
+        label = os.path.relpath(path, ctx.root).replace(os.sep, "/")
+        try:
+            lines = _lines_above(path)
+        except OSError:
+            ctx.problem(label, "unreadable", "it could not be opened")
+            ctx.incomplete("could not read %s" % label)
+            lines = []
+        for n, line in enumerate(lines, 1):
+            yield label, n, line.split("#", 1)[0], "above"
         if os.path.realpath(here) == real_top:
             break
         here = os.path.dirname(here)

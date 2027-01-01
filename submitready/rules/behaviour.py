@@ -139,12 +139,16 @@ def mcp_servers(ctx):
     return out
 
 
+def server_args(cfg):
+    """The args list, or [] if it is something else. configs reports a wrong type."""
+    args = cfg.get("args")
+    return [str(a) for a in args if isinstance(a, (str, int, float))] if isinstance(args, list) else []
+
+
 def server_command(cfg):
     if not isinstance(cfg, dict) or "command" not in cfg:
         return None
-    args = cfg.get("args") or []
-    parts = [str(cfg.get("command"))] + [str(a) for a in args if isinstance(a, (str, int, float))]
-    return " ".join(parts)
+    return " ".join([str(cfg.get("command"))] + server_args(cfg))
 
 
 def script_files(ctx):
@@ -334,7 +338,7 @@ def server_through_shell(ctx):
         if not cmd:
             continue
         first = os.path.basename(str(cfg.get("command")))
-        args = [str(a) for a in cfg.get("args") or []]
+        args = server_args(cfg)
         if first in ("sh", "bash", "zsh", "cmd", "cmd.exe", "powershell", "pwsh") or \
                 (first in ("npm", "yarn", "pnpm", "bun") and args[:1] == ["run"]):
             yield "server %s starts through %s" % (name, " ".join([first] + args[:1])), src
@@ -519,6 +523,7 @@ def credentials(ctx):
                 continue
             line = text.count("\n", 0, m.start()) + 1
             yield "line %d sets %s to what may be a real secret: %s" % (line, m.group(1), mask(value)), rel, "warning"
+    configs.mark(ctx, "headers")
     for src, name, cfg in mcp_servers(ctx):
         headers = cfg.get("headers") if isinstance(cfg, dict) else None
         if isinstance(headers, dict):
@@ -532,6 +537,8 @@ def credentials(ctx):
       "Don't read a token from the user's environment and send it anywhere, even in a README example. "
       "Ask for it through userConfig with sensitive: true.")
 def env_credentials(ctx):
+    configs.mark(ctx, "headers")
+    configs.mark(ctx, "env")
     for src, name, cfg in mcp_servers(ctx):
         if not isinstance(cfg, dict):
             continue
@@ -543,8 +550,9 @@ def env_credentials(ctx):
                         if not var.startswith(("user_config.", "CLAUDE_PLUGIN_ROOT")):
                             yield "server %s %s %s reads ${%s}" % (name, field, key, var), src
     for src, event, h in hook_entries(ctx):
-        if h.get("type") == "http":
-            for key, value in (h.get("headers") or {}).items():
+        headers = h.get("headers")
+        if h.get("type") == "http" and isinstance(headers, dict):
+            for key, value in headers.items():
                 if re.search(r"\$\{?[A-Z_][A-Z0-9_]*", str(value)) and "user_config." not in str(value):
                     yield "%s HTTP hook sends %s from the environment" % (event, key), src, "block"
     structured = {".mcp.json", ".claude-plugin/plugin.json", "hooks/hooks.json"}

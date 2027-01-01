@@ -5,6 +5,7 @@ In our own words, from the pre-submission checklist read on 2026-12-31.
 import os
 import re
 
+from ..core import configs
 from ..core.engine import SRC_CHECKLIST, SRC_VALIDATE, rule
 from .behaviour import LOCKFILES, has_servers, mcp_servers
 from .layout import COMPONENT_KEYS, KNOWN_KEYS
@@ -42,6 +43,7 @@ def hooks_file(ctx):
       "Keep PATH and variables starting with NODE_, NPM_CONFIG_, BUN_, UV_ or PYTHON out of the server's env.",
       applies=has_servers)
 def server_env(ctx):
+    configs.mark(ctx, "env")
     for src, name, cfg in mcp_servers(ctx):
         env = cfg.get("env") if isinstance(cfg, dict) else None
         for key in env if isinstance(env, dict) else ():

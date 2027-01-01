@@ -124,7 +124,8 @@ class Result:
         for path in [p["path"] for p in original.unreadable()] + list(left_out):
             if path not in have:
                 have.add(path)
-                self.problems.append({"path": path, "state": "unreadable", "reason": "left out of the fixed copy"})
+                reason = "could not be read in the original" if path.startswith("../") else "left out of the fixed copy"
+                self.problems.append({"path": path, "state": "unreadable", "reason": reason})
         missed = {c["rule"]: c for c in original.incomplete()}
         for check in self.checks:
             before = missed.get(check["rule"])

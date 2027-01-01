@@ -44,6 +44,31 @@ def _events_error(events):
     return None
 
 
+def _header_errors(events):
+    """("headers", reason) for HTTP hooks whose headers can't be read. The events have a sound shape."""
+    for groups in events.values():
+        for group in groups:
+            for h in group["hooks"]:
+                if h.get("type") == "http" and h.get("headers") is not None and not isinstance(h["headers"], dict):
+                    yield "headers", "has an HTTP hook whose headers are not an object"
+
+
+def _server_errors(servers):
+    """(key, reason) for server fields of a type the rules can't read. The key says which rules depend on it."""
+    for name, cfg in servers.items():
+        if name.startswith("$"):
+            continue
+        if not isinstance(cfg, dict):
+            yield "mcpServers", "has a server that is not an object"
+            continue
+        for field in ("headers", "env"):
+            if cfg.get(field) is not None and not isinstance(cfg[field], dict):
+                yield field, "has a server whose %s is not an object" % field
+        args = cfg.get("args")
+        if args is not None and not (isinstance(args, list) and all(isinstance(a, (str, int, float)) for a in args)):
+            yield "mcpServers", "has a server whose args are not a list of text values"
+
+
 def shape_error(key, value):
     """What is wrong with the shape of a configuration file's content, or None."""
     if not isinstance(value, dict):
@@ -70,6 +95,16 @@ class _Finder:
             self.found[path].keys.add(key)
         else:
             self.found[path] = Problem(key, path, state, reason, report)
+
+    def fields(self, path, errors):
+        """One problem for the file, shared by every kind of rule its bad fields affect."""
+        errors = list(errors)
+        if not errors:
+            return
+        reason = "; ".join(sorted({reason for _, reason in errors}))
+        self.ctx.problem(path, "invalid", reason)
+        for key, _ in errors:
+            self.add(key, path, "invalid", reason, True)
 
     def read(self, key, path, is_default):
         """Check one configuration file."""
@@ -99,16 +134,23 @@ class _Finder:
             top_level = not isinstance(value, dict) or (key == "hooks" and not isinstance(value.get("hooks"), dict))
             ctx.problem(path, "invalid", error)
             self.add(key, path, "invalid", error, not (is_default and key == "hooks" and top_level))
+        elif key == "hooks" and isinstance(value.get("hooks"), dict):
+            self.fields(path, _header_errors(value["hooks"]))
+        elif key == "mcpServers":
+            self.fields(path, _server_errors(value.get("mcpServers", value)))
 
     def item(self, key, item):
         """One entry of a manifest key: a path or an inline object."""
         if isinstance(item, dict):
-            error = None
             if key == "hooks":
                 events = item.get("hooks", item)
                 error = _events_error(events) if isinstance(events, dict) else "has no hooks object"
-            if error:
-                self.add(key, MANIFEST, "invalid", "%s %s" % (key, error), True)
+                if error:
+                    self.add(key, MANIFEST, "invalid", "%s %s" % (key, error), True)
+                else:
+                    self.fields(MANIFEST, _header_errors(events))
+            elif key == "mcpServers":
+                self.fields(MANIFEST, _server_errors(item))
             return
         if not isinstance(item, str):
             self.add(key, MANIFEST, "invalid", "%s has a value of the wrong type" % key, True)

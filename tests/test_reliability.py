@@ -60,8 +60,9 @@ class CrashedRuleTest(helpers.PluginTest):
     def test_an_http_hook_with_text_headers(self):
         hooks = {"hooks": {"Stop": [{"hooks": [{"type": "http", "url": "https://example.com", "headers": "x"}]}]}}
         res = self.run_rules(self.plugin(files={"hooks/hooks.json": json.dumps(hooks)}))
-        self.assertEqual(status(res, "B14"), "error")
-        self.assertNotEqual(res.exit_code(), 0)
+        # Until Phase 2 this crashed the rule ("error"); now it is reported and the rule is not_checked.
+        self.assertEqual(status(res, "B14"), "not_checked")
+        self.assertEqual(res.exit_code(), 1)
 
     def test_every_rule_has_one_status(self):
         res = self.run_rules(self.plugin())
