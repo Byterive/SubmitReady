@@ -18,7 +18,7 @@ Rule set 2027.01.02.1, schema 1.1 (unchanged). 59 rules (was 53). B01 and B02 re
 | c0591de | Rule changes and six provisional advisories. |
 | 310d14c | Piped-download advisory reads scripts the way the package rules do (a false positive found on a real plugin). |
 | 869f9dc | User documents outside docs/multiplatform, page generator. |
-| next | Six gaps found in review: L09 fixed copy, absolute links and .gitmodules; L21 limited to bundle addresses; L33 unreadable and named hook files; L19 fullwidth. |
+| 07ca173 | Six gaps found in review: L09 fixed copy, absolute links and .gitmodules; L21 limited to bundle addresses; L33 unreadable and named hook files; L19 fullwidth. |
 
 ## Judgement calls to check
 
