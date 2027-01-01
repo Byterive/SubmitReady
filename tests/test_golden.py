@@ -2,11 +2,15 @@
 
 Set SUBMITREADY_UPDATE_GOLDEN=1 to write the copies again, and read the diff before committing it.
 """
+import datetime
 import io
 import json
 import os
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
+from unittest import mock
+
+from submitready.core import evidence
 
 from tests import helpers
 import preflight
@@ -68,6 +72,8 @@ class GoldenTest(helpers.PluginTest):
             self.assertEqual(text, saved)
         return code
 
+    # The day is fixed: later, sources fall due and the reports gain a "Stale evidence" section.
+    @mock.patch.object(evidence, "today", lambda: datetime.date(2027, 1, 2))
     def test_reports_match_the_saved_copies(self):
         expected = {"clean": 0, "blocking": 2, "held": 1, "hooks": 2, "verified": 0}
         for name in CASES:
