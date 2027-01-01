@@ -3,6 +3,7 @@
 Only fixes that can't change what the plugin does are made:
 - macOS and Windows system files are left out;
 - symbolic links and submodules are left out (and reported);
+- environment files are left out without being opened;
 - export-ignore, export-subst and filter lines are removed from .gitattributes;
 - a top-level bin/ folder moves to scripts/, and ${CLAUDE_PLUGIN_ROOT}/bin/ paths are updated;
 - the icon is copied to .claude-plugin/, an existing icon field is pointed at it, and plugin.json loses a
@@ -41,6 +42,13 @@ def _clean_gitattributes(data):
     return "".join(out).encode("utf-8"), removed
 
 
+def _read(root, rel):
+    try:
+        return layout.read_bytes(root, rel)
+    except OSError:
+        return None
+
+
 def plan(root):
     """Return (entries, changes, manifest) where entries maps new relative path -> (source rel, bytes or None)."""
     lay = layout.read_layout(root)
@@ -48,7 +56,14 @@ def plan(root):
     entries = {}
     files = lay.files
     has_bin = any(f.startswith("bin/") for f in files)
+    left = set()
     for rel in files:
+        if layout.env_kind(rel):
+            top = layout.env_root(rel)
+            if top not in left:
+                left.add(top)
+                changes.append("left out %s; environment files are never opened or copied" % top)
+            continue
         if _is_system(rel):
             changes.append("left out the system file %s" % rel)
             continue
@@ -70,7 +85,7 @@ def plan(root):
     # .gitattributes
     for target, (src, _) in list(entries.items()):
         if target.split("/")[-1] == ".gitattributes":
-            data = layout.read_bytes(root, src)
+            data = _read(root, src)
             if data is None:
                 continue
             new, removed = _clean_gitattributes(data)
@@ -85,7 +100,7 @@ def plan(root):
             for target, (src, data) in list(entries.items()):
                 if os.path.splitext(target)[1].lower() not in TEXT_EXT and target != ".claude-plugin/plugin.json":
                     continue
-                raw = data if data is not None else layout.read_bytes(root, src)
+                raw = data if data is not None else _read(root, src)
                 if raw is None or b"\0" in raw[:8192]:
                     continue
                 txt = raw.decode("utf-8", "replace")
@@ -99,7 +114,7 @@ def plan(root):
     mpath = ".claude-plugin/plugin.json"
     if mpath in entries:
         src, data = entries[mpath]
-        raw = data if data is not None else layout.read_bytes(root, src)
+        raw = data if data is not None else _read(root, src)
         try:
             manifest = json.loads(raw.decode("utf-8")) if raw is not None else None
         except (UnicodeDecodeError, ValueError):
@@ -118,7 +133,7 @@ def plan(root):
             for cand in candidates:
                 if cand not in entries:
                     continue
-                img = layout.read_bytes(root, entries[cand][0])
+                img = _read(root, entries[cand][0])
                 dims = images.size(img or b"")
                 if not (dims and dims[0] == dims[1] and images.is_complete(img)):
                     continue
@@ -129,7 +144,7 @@ def plan(root):
                     entries[wanted] = (entries[cand][0], None)
                     changes.append("copied %s to %s" % (cand, wanted))
                     target = wanted
-                elif layout.read_bytes(root, entries[wanted][0]) == img:
+                elif _read(root, entries[wanted][0]) == img:
                     target = wanted
                 if value and value != "./" + target:
                     manifest["icon"] = "./" + target
@@ -155,17 +170,22 @@ def plan(root):
     return entries, changes, manifest
 
 
-def write_copy(root, dest):
-    """Write the fixed copy to dest, a folder that must not exist yet. Returns the list of changes."""
+def write_copy(root, dest, skipped=None):
+    """Write the fixed copy to dest, a folder that must not exist yet. Returns the list of changes.
+
+    The path of each file that could not be read, and so is not in the copy, is added to skipped.
+    """
     root = os.path.abspath(root)
     entries, changes, _ = plan(root)
     dest = safe_write.make_new_folder(dest, read_only=[root])
     for target in sorted(entries):
         src, data = entries[target]
         if data is None:
-            data = layout.read_bytes(root, src)
+            data = _read(root, src)
             if data is None:
                 changes.append("could not read %s; left it out" % src)
+                if skipped is not None:
+                    skipped.append(src)
                 continue
         folder = os.path.dirname(target)
         if folder:

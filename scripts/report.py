@@ -2,6 +2,7 @@
 import json
 
 from engine import CHECKED, LABELS, SEVERITIES
+from redact import redact
 
 
 def _cell(text):
@@ -15,18 +16,41 @@ def counts(result):
     return c
 
 
+def gaps(result):
+    """How many checks, or else files, were not covered: "" when everything was."""
+    n = len(result.incomplete())
+    if n:
+        return "%d check%s could not run to the end" % (n, "" if n == 1 else "s")
+    n = len(result.unreadable())
+    if n:
+        return "%d file%s could not be read" % (n, "" if n == 1 else "s")
+    return ""
+
+
 def verdict(result):
     c = counts(result)
     stop = c["stops"] + c["block"]
+    missed = gaps(result)
+    also = " Also, %s." % missed if missed else ""
     if stop:
         return "Not ready: fix the %d finding%s marked Validation stops or Blocks, then check again." % (
-            stop, "" if stop == 1 else "s")
+            stop, "" if stop == 1 else "s") + also
     if c["refused"]:
-        return "Not ready: the portal would let you submit, but the scan would refuse this version."
+        return "Not ready: the portal would let you submit, but the scan would refuse this version." + also
     if c["hold"]:
         return "Can be submitted, but a reviewer will read it first (%d hold%s)." % (
-            c["hold"], "" if c["hold"] == 1 else "s")
+            c["hold"], "" if c["hold"] == 1 else "s") + also
+    if missed:
+        return "Not verified: %s, so this is not a pass." % missed
     return "Ready to validate in the portal: nothing blocks or holds."
+
+
+def _not_checked(result):
+    """(what, status, why) for each check and file that was not covered."""
+    rows = [(c["rule"], c["status"], c["reason"]) for c in result.incomplete()]
+    # Environment files are left unread on purpose; rule L31 lists them.
+    rows += [(p["path"], p["state"], p["reason"]) for p in result.problems if p["state"] != "excluded"]
+    return rows
 
 
 def _name(manifest):
@@ -34,7 +58,7 @@ def _name(manifest):
         return "this plugin"
     name = manifest.get("displayName") or manifest.get("name") or "this plugin"
     version = manifest.get("version")
-    return "%s %s" % (name, version) if version else str(name)
+    return redact("%s %s" % (name, version) if version else str(name))
 
 
 def markdown(result, manifest=None, changes=None):
@@ -55,6 +79,17 @@ def markdown(result, manifest=None, changes=None):
             lines.append("| %s | %s %s | %s | %s | %s |" % (
                 LABELS[f.severity], f.rule.id, _cell(f.rule.title), _cell(f.path or "plugin"),
                 _cell(f.detail), _cell(f.rule.fix)))
+        lines.append("")
+    rows = _not_checked(result)
+    if rows:
+        lines.append("## Not checked")
+        lines.append("")
+        lines.append("These are not passes. Check them by hand, or remove the cause and run again.")
+        lines.append("")
+        lines.append("| Rule or file | Status | Why |")
+        lines.append("| - | - | - |")
+        for what, status, why in rows:
+            lines.append("| %s | %s | %s |" % (_cell(what), status, _cell(why)))
         lines.append("")
     if changes:
         lines.append("## Fixed copy")
@@ -80,6 +115,8 @@ def text(result, manifest=None, changes=None):
     for f in result.findings:
         lines.append("%-17s %s %-40s %s" % (LABELS[f.severity], f.rule.id, (f.path or "plugin")[:40], f.detail))
         lines.append("%17s     fix: %s" % ("", f.rule.fix))
+    for what, status, why in _not_checked(result):
+        lines.append("not checked: %s (%s): %s" % (what, status, why))
     for change in changes or ():
         lines.append("fixed copy: %s" % change)
     return "\n".join(lines) + "\n"

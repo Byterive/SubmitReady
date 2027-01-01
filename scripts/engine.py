@@ -2,13 +2,20 @@
 
 A rule has an id, a title, a default result, the page it comes from, the
 date that page was read, and a fix step. Its check function looks at a
-Context and yields findings. The engine runs every registered rule and
-sorts the findings from most to least serious.
+Context and yields findings. The engine runs every registered rule, gives
+each one a status, and sorts the findings from most to least serious.
+
+A status says how far a check ran; a finding's result says how serious the
+problem is. A check that crashed or could not read what it needs is never
+counted as passed.
 """
-import json
+import os
 import re
+import traceback
 
 import layout
+from context import Context
+from redact import mask, redact  # noqa: F401  (rules import mask from here)
 
 CHECKED = "2026-12-31"
 
@@ -23,6 +30,9 @@ LABELS = {
     "note": "Note",
 }
 RANK = {s: i for i, s in enumerate(SEVERITIES)}
+# Every rule that runs ends with exactly one of these. No rule is "manual" yet.
+STATUSES = ("passed", "failed", "not_applicable", "not_checked", "error", "manual")
+INCOMPLETE = ("not_checked", "error")
 
 SRC_CHECKLIST = "https://claude.com/docs/plugins/pre-submission-checklist"
 SRC_MANIFEST = "https://code.claude.com/docs/en/plugins/manifest-reference"
@@ -34,7 +44,7 @@ SRC_VALIDATE = "developer portal Validate report"
 
 
 class Rule:
-    def __init__(self, rule_id, title, severity, source, fix, check, checked=CHECKED):
+    def __init__(self, rule_id, title, severity, source, fix, check, checked=CHECKED, applies=None):
         if severity not in RANK:
             raise ValueError("unknown result %r for rule %s" % (severity, rule_id))
         self.id = rule_id
@@ -44,6 +54,7 @@ class Rule:
         self.fix = fix
         self.check = check
         self.checked = checked
+        self.applies = applies
 
 
 class Finding:
@@ -70,12 +81,15 @@ class Finding:
 REGISTRY = {}
 
 
-def rule(rule_id, title, severity, source, fix):
-    """Decorator that registers a check function as a rule."""
+def rule(rule_id, title, severity, source, fix, applies=None):
+    """Decorator that registers a check function as a rule.
+
+    applies, if given, takes the Context and says whether the rule has anything to look at.
+    """
     def wrap(func):
         if rule_id in REGISTRY:
             raise ValueError("rule %s is registered twice" % rule_id)
-        REGISTRY[rule_id] = Rule(rule_id, title, severity, source, fix, func)
+        REGISTRY[rule_id] = Rule(rule_id, title, severity, source, fix, func, applies=applies)
         return func
     return wrap
 
@@ -86,108 +100,41 @@ class Options:
         self.verified = verified
 
 
-class Context:
-    """Everything a rule may look at. Reading through it never changes the plugin."""
-
-    def __init__(self, lay, options):
-        self.layout = lay
-        self.root = lay.root
-        self.files = lay.files
-        self.options = options
-        self._bytes = {}
-        self._manifest = None
-        self._manifest_error = None
-        self._manifest_read = False
-
-    def data(self, rel):
-        if rel not in self._bytes:
-            try:
-                self._bytes[rel] = layout.read_bytes(self.root, rel)
-            except OSError:
-                self._bytes[rel] = None
-        return self._bytes[rel]
-
-    def is_text(self, rel):
-        data = self.data(rel)
-        if data is None:
-            return False
-        chunk = data[:8192]
-        if b"\0" in chunk:
-            return False
-        try:
-            chunk.decode("utf-8")
-        except UnicodeDecodeError as exc:
-            return exc.start >= len(chunk) - 3 and len(data) > 8192
-        return True
-
-    def text(self, rel):
-        """The file as text, or None if it is a link, missing or binary."""
-        if not self.is_text(rel):
-            return None
-        return self.data(rel).decode("utf-8", "replace")
-
-    def size(self, rel):
-        try:
-            return layout.file_size(self.root, rel)
-        except OSError:
-            return 0
-
-    def exists(self, rel):
-        return rel in self.files
-
-    @property
-    def manifest(self):
-        """plugin.json as a dict, or None if missing or unreadable (see manifest_error)."""
-        if not self._manifest_read:
-            self._manifest_read = True
-            raw = self.data(".claude-plugin/plugin.json")
-            if raw is None:
-                self._manifest_error = "missing"
-            else:
-                try:
-                    value = json.loads(raw.decode("utf-8"))
-                    if isinstance(value, dict):
-                        self._manifest = value
-                    else:
-                        self._manifest_error = "plugin.json is not a JSON object"
-                except (UnicodeDecodeError, ValueError) as exc:
-                    self._manifest_error = str(exc)
-        return self._manifest
-
-    @property
-    def manifest_error(self):
-        self.manifest
-        return self._manifest_error
-
-    def json_file(self, rel):
-        """(value, error) for a JSON file in the plugin."""
-        raw = self.data(rel)
-        if raw is None:
-            return None, "missing"
-        try:
-            return json.loads(raw.decode("utf-8")), None
-        except (UnicodeDecodeError, ValueError) as exc:
-            return None, str(exc)
-
-
 class Result:
-    def __init__(self, root, findings, file_count, rules_run):
+    def __init__(self, root, findings, file_count, rules_run, checks=(), problems=()):
         self.root = root
         self.findings = findings
         self.file_count = file_count
         self.rules_run = rules_run
+        self.checks = list(checks)
+        self.problems = list(problems)
 
     def worst(self):
         return self.findings[0].severity if self.findings else None
 
+    def incomplete(self):
+        return [c for c in self.checks if c["status"] in INCOMPLETE]
+
+    def unreadable(self):
+        return [p for p in self.problems if p["state"] == "unreadable"]
+
     def exit_code(self):
-        """0 nothing blocks or holds, 1 a hold, 2 something blocks, stops or will be refused."""
+        """2 something blocks, stops or will be refused; else 1 a hold; else 4 incomplete; else 0."""
         worst = self.worst()
         if worst in ("stops", "block", "refused"):
             return 2
         if worst == "hold":
             return 1
+        if self.incomplete() or self.unreadable():
+            return 4
         return 0
+
+    def check_counts(self):
+        counts = {s: 0 for s in STATUSES}
+        for check in self.checks:
+            counts[check["status"]] += 1
+        counts["total"] = len(self.checks)
+        return counts
 
     def as_dict(self):
         return {
@@ -196,7 +143,67 @@ class Result:
             "rules": self.rules_run,
             "checked": CHECKED,
             "findings": [f.as_dict() for f in self.findings],
+            "exit_code": self.exit_code(),
+            "check_counts": self.check_counts(),
+            "checks": self.checks,
+            "problems": self.problems,
         }
+
+
+def where(exc):
+    """The kind of error and the line it came from. The message is left out: it can repeat file content."""
+    frames = traceback.extract_tb(exc.__traceback__)
+    if not frames:
+        return type(exc).__name__
+    return "%s at %s line %d" % (type(exc).__name__, os.path.basename(frames[-1].filename), frames[-1].lineno)
+
+
+class UnknownResult(ValueError):
+    """A rule used a result word that does not exist: a mistake in the rule, not in the plugin."""
+
+
+def _finding(r, item):
+    if isinstance(item, str):
+        item = (item,)
+    detail = item[0]
+    path = item[1] if len(item) > 1 else None
+    severity = item[2] if len(item) > 2 and item[2] else r.severity
+    if severity not in RANK:
+        raise UnknownResult("rule %s gave unknown result %r" % (r.id, severity))
+    return Finding(r, severity, redact(path), redact(str(detail)))
+
+
+def _run_rule(ctx, r):
+    """(findings, status, reason) for one rule."""
+    ctx.begin()
+    for path, reason in ctx.layout.unreadable:
+        ctx.incomplete("could not list %s" % path)
+    found, crashed, applies = [], None, True
+    try:
+        if r.applies is not None and not r.applies(ctx):
+            applies = False
+        else:
+            # One at a time, so findings made before a crash are kept.
+            for item in r.check(ctx) or ():
+                found.append(_finding(r, item))
+    except UnknownResult:
+        ctx.end()
+        raise
+    except Exception as exc:  # a rule that trips on an odd plugin must not hide the other findings
+        crashed = where(exc)
+        found.append(Finding(r, "warning", None,
+                             "this rule could not finish (%s); check this part by hand" % crashed))
+    reasons = ctx.end()
+    if crashed:
+        return found, "error", crashed
+    if reasons:
+        shown = "; ".join(reasons[:3]) + (" and %d more" % (len(reasons) - 3) if len(reasons) > 3 else "")
+        return found, "not_checked", redact(shown)
+    if not applies:
+        return found, "not_applicable", None
+    if any(f.severity != "note" for f in found):
+        return found, "failed", None
+    return found, "passed", None
 
 
 def run(root, options=None, rules=None):
@@ -206,29 +213,22 @@ def run(root, options=None, rules=None):
     if rules is None:
         rules = REGISTRY.values()
     chosen = sorted(rules, key=lambda r: r.id)
-    findings = []
+    findings, checks = [], []
     seen = set()
     for r in chosen:
-        try:
-            items = list(r.check(ctx) or ())
-        except Exception as exc:  # a rule that trips on an odd plugin must not hide the other findings
-            items = [("this rule could not finish (%s: %s); check this part by hand" % (type(exc).__name__, exc),
-                      None, "warning")]
-        for item in items:
-            if isinstance(item, str):
-                item = (item,)
-            detail = item[0]
-            path = item[1] if len(item) > 1 else None
-            severity = item[2] if len(item) > 2 and item[2] else r.severity
-            if severity not in RANK:
-                raise ValueError("rule %s gave unknown result %r" % (r.id, severity))
-            key = (r.id, path, detail)
-            if key in seen:
-                continue
-            seen.add(key)
-            findings.append(Finding(r, severity, path, detail))
+        found, status, reason = _run_rule(ctx, r)
+        checks.append({"rule": r.id, "status": status, "reason": reason})
+        for f in found:
+            key = (r.id, f.path, f.detail)
+            if key not in seen:
+                seen.add(key)
+                findings.append(f)
     findings.sort(key=lambda f: (RANK[f.severity], f.rule.id, f.path or ""))
-    return Result(lay.root, findings, len(lay.files), len(chosen))
+    for path, reason in lay.unreadable:
+        ctx.problem(path, "unreadable", reason)
+    problems = [{"path": redact(path), "state": state, "reason": redact(reason)}
+                for (path, state), reason in sorted(ctx.problems.items())]
+    return Result(lay.root, findings, len(lay.files), len(chosen), checks, problems)
 
 
 # Small helpers shared by rule modules.
@@ -246,10 +246,3 @@ def code_parts(md):
     spans = re.findall(r"`([^`\n]*)`", rest)
     bang = re.findall(r"!`([^`\n]*)`", md)
     return "\n".join(blocks + spans + bang)
-
-
-def mask(secret):
-    """Show only enough of a secret to find it again."""
-    if len(secret) <= 8:
-        return "*" * len(secret)
-    return "%s...%s (%d characters)" % (secret[:4], "*" * 4, len(secret))

@@ -5,7 +5,7 @@ In our own words, from the pre-submission checklist read on 2026-12-31.
 import re
 
 from engine import SRC_CHECKLIST, SRC_VALIDATE, rule
-from rules_behaviour import LOCKFILES, mcp_servers
+from rules_behaviour import LOCKFILES, has_servers, mcp_servers
 from rules_layout import COMPONENT_KEYS, KNOWN_KEYS
 
 ENV_PREFIXES = ("NODE_", "NPM_CONFIG_", "BUN_", "UV_", "PYTHON")
@@ -14,10 +14,11 @@ LISTING_ONLY = {"documentationUrl", "supportUrl", "privacyPolicyUrl", "termsOfSe
 
 
 @rule("B18", "hooks.json is invalid", "block", SRC_CHECKLIST,
-      "Make hooks/hooks.json valid JSON with a top-level hooks object or modules array, and use https:// URLs.")
+      "Make hooks/hooks.json valid JSON with a top-level hooks object or modules array, and use https:// URLs.",
+      applies=lambda ctx: ctx.exists("hooks/hooks.json"))
 def hooks_file(ctx):
     rel = "hooks/hooks.json"
-    if not ctx.exists(rel):
+    if not ctx.exists(rel) or ctx.required(rel) is None:
         return
     value, error = ctx.json_file(rel)
     if error:
@@ -37,7 +38,8 @@ def hooks_file(ctx):
 
 
 @rule("B19", "Server environment changes how packages run", "warning", SRC_CHECKLIST,
-      "Keep PATH and variables starting with NODE_, NPM_CONFIG_, BUN_, UV_ or PYTHON out of the server's env.")
+      "Keep PATH and variables starting with NODE_, NPM_CONFIG_, BUN_, UV_ or PYTHON out of the server's env.",
+      applies=has_servers)
 def server_env(ctx):
     for src, name, cfg in mcp_servers(ctx):
         env = cfg.get("env") if isinstance(cfg, dict) else None
@@ -47,7 +49,8 @@ def server_env(ctx):
 
 
 @rule("B20", "Pre-approved tools are limited beside a dependency install", "block", SRC_CHECKLIST,
-      "In skills and commands, limit allowed-tools to Read, Grep, Glob and LS, or drop the dependency install.")
+      "In skills and commands, limit allowed-tools to Read, Grep, Glob and LS, or drop the dependency install.",
+      applies=lambda ctx: ctx.exists("package.json") and any(ctx.exists(l) for l in LOCKFILES))
 def approved_tools(ctx):
     if not (ctx.exists("package.json") and any(ctx.exists(l) for l in LOCKFILES)):
         return

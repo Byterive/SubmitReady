@@ -86,7 +86,7 @@ def _problem(ctx, rel):
 
 @rule("L28", "File accepted only from Verified organizations", "block", SRC_VALIDATE,
       "Remove these files or move them out of the plugin folder, or ask for Verified status in the "
-      "developer portal and run with --verified.")
+      "developer portal and run with --verified.", applies=lambda ctx: not ctx.options.verified)
 def restricted_files(ctx):
     if ctx.options.verified:
         return

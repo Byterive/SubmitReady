@@ -35,34 +35,79 @@ portal. Command hooks, local servers and pinned packages are then reported as
 allowed or held instead of blocking, and scripts and other restricted files are
 not reported. Without it, those files block.
 
-Exit codes: 0 nothing blocks or holds, 1 a reviewer hold, 2 something blocks,
-stops validation or would be refused, 3 the folder could not be checked.
+### Exit codes
+
+The first that applies wins.
+
+| code | meaning |
+| - | - |
+| 3 | usage error, or the folder could not be checked |
+| 2 | something blocks, stops validation or would be refused |
+| 1 | held for a reviewer |
+| 4 | incomplete: a check crashed or could not read what it needs |
+| 0 | none of the above |
+
+Code 0 means that every automated check ran and nothing blocks or holds. It does
+not mean that the directory will accept the plugin, or that you are allowed to
+publish it. A run with warnings still exits 0.
+
+### Check statuses
+
+Every rule ends with one status, shown in the JSON report under `checks`:
+`passed`, `failed` (it found something; a finding of any result except Note),
+`not_applicable`, `not_checked` (something it needs was missing, unreadable or
+not valid), `error` (the rule crashed) or `manual` (no rule uses this yet).
+`not_checked` and `error` are never passes: they are listed in every report,
+whatever the exit code. A status says how far a check ran; a finding's result
+says how serious the problem is.
+
+### Environment files
+
+A file named `.env`, `.env.something`, `something.env`, `.envrc`, `.dev.vars` or
+`.flaskenv`, and everything in a folder with such a name, is **never opened,
+printed or copied**. It is reported by name as held for a reviewer (rule L31),
+because the checker can't know what is in it. Files that git ignores are not
+part of the plugin and are not listed.
+
+Templates (`.env.example`, `.env.sample`, `.env.template`, `.env.dist`,
+`env.example`, `example.env` and the like) are not opened either. They are
+reported as a warning, so check by hand that they hold placeholders only.
+
+The names decide. A secret kept in a file with another name is treated as an
+ordinary file, and a hard link to an environment file is not recognised.
 
 ## What it runs, reads and writes
 
 Everything runs on your computer and nothing is sent anywhere. These scripts
-import no network modules and install nothing.
+import no network modules and install nothing. The one outside program they
+run is Git, looked up by full path on your PATH and never inside the folder
+being checked.
 
 - **scripts/preflight.py:** the command line. Finds the plugin folder, runs every rule and prints or writes the report.
 - **scripts/engine.py:** the rule engine: rule ids, results, sources and the date each source was read.
+- **scripts/context.py:** reads files for the rules and records anything that could not be read.
 - **scripts/layout.py:** lists the plugin's files (with `git ls-files` in a Git checkout) and reads them without following links out of the folder.
 - **scripts/rules_layout.py:** layout, manifest, name, README, licence, icon and file rules.
 - **scripts/rules_behaviour.py:** hooks, servers, launchers, installs, credentials, network and readable-code rules.
 - **scripts/rules_restricted.py:** files the directory accepts only from Verified organizations.
 - **scripts/rules_config.py:** hook file, server environment, tool-approval and manifest field rules.
+- **scripts/rules_inputs.py:** rules for environment files and for configuration files that can't be used.
+- **scripts/configs.py:** loads the hook, MCP and LSP configuration files and says what is wrong with them.
+- **scripts/redact.py:** masks anything that looks like a credential before it reaches a report or an error message.
 - **scripts/images.py:** reads image sizes and checks that images are whole files.
 - **scripts/report.py:** writes the Markdown, text or JSON report.
 - **scripts/fixcopy.py:** writes the fixed copy to a new folder.
 - **scripts/safe_write.py:** every write goes to a temporary file and is renamed into place; it never writes inside the plugin being checked, over an input, or through a link.
 
 The report masks anything that looks like a credential: it shows only the first
-four characters and the length.
+four characters and the length. Masking works by shape and by the word before
+a value, so read a report before you share it.
 
 ## What the fixed copy changes
 
 The copy goes to a folder that must not exist yet, outside the plugin. It only
 makes changes that can't alter what the plugin does: it leaves out macOS and
-Windows system files and links, removes export and filter lines from
+Windows system files, links and environment files (without opening them), removes export and filter lines from
 `.gitattributes`, moves a top-level `bin/` folder to `scripts/` and updates
 `${CLAUDE_PLUGIN_ROOT}/bin/` paths, copies a square icon to `.claude-plugin/` (pointing
 an existing icon field at it), and removes a hooks entry that names `hooks/hooks.json`. Everything else
@@ -97,8 +142,11 @@ only environment variables that are sent or passed to a server.
 SubmitReady itself is made of Python scripts, so only a Verified organization can
 publish it.
 
-Two checks are house rules rather than directory rules: a square listing icon,
-and a README line for every script.
+Some checks are house rules rather than directory rules: a square listing icon,
+a README line for every script, environment files (L31) and configuration files
+that can't be used (L32). L32 covers `hooks/hooks.json`, `.mcp.json`,
+`.lsp.json` and the files `plugin.json` names under `hooks`, `mcpServers` and
+`lspServers`. Paths to skills, commands and agents are not looked up.
 
 SubmitReady is a local copy of the directory's checks, not a replacement for
 them. The portal's Validate button has the final word, and the security scan

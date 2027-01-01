@@ -86,7 +86,7 @@ def no_manifest(ctx):
       "Make plugin.json valid JSON with one top-level object; run claude plugin validate for the exact error.")
 def bad_manifest(ctx):
     err = ctx.manifest_error
-    if err and err != "missing":
+    if ctx.manifest_state == "invalid":
         yield ("plugin.json can't be read: %s" % err, ".claude-plugin/plugin.json")
 
 
@@ -134,8 +134,11 @@ def case_clash(ctx):
 
 @rule("L07", "Couldn't validate that repository: plugin path", "stops", SRC_CHECKLIST,
       "Name each folder from the repository root to the plugin with letters, digits, dots, hyphens "
-      "and underscores only, and type the path in the portal with the same capitals.")
+      "and underscores only, and type the path in the portal with the same capitals.",
+      applies=lambda ctx: ctx.layout.git_unused or
+      (bool(ctx.layout.repo_root) and os.path.relpath(ctx.root, ctx.layout.repo_root) != "."))
 def plugin_path(ctx):
+    _needs_git(ctx)
     top = ctx.layout.repo_root
     if not top:
         return
@@ -145,6 +148,11 @@ def plugin_path(ctx):
     for part in rel.split(os.sep):
         if not PATH_FOLDER_RE.match(part):
             yield "folder %r on the path to the plugin has other characters" % part, rel.replace(os.sep, "/")
+
+
+def _needs_git(ctx):
+    if ctx.layout.git_unused:
+        ctx.incomplete("this is a Git checkout and git could not be used")
 
 
 def _gitattributes_lines(ctx):
@@ -175,6 +183,7 @@ def _gitattributes_lines(ctx):
       "Delete export-ignore, export-subst and filter (Git LFS included) lines from .gitattributes. "
       "The fixed copy removes them from the plugin's own .gitattributes files.")
 def gitattributes(ctx):
+    _needs_git(ctx)  # files above the plugin are only found through git
     for where, n, code, _ in _gitattributes_lines(ctx):
         for attr in ("export-ignore", "export-subst"):
             if re.search(r"(^|\s)[-!]?%s(\s|$|=)" % attr, code):
@@ -186,8 +195,10 @@ def gitattributes(ctx):
 @rule("L09", "Link, submodule or Git LFS pointer", "block", SRC_CHECKLIST,
       "Commit the real file or folder in its place. The fixed copy skips links and reports them.")
 def links_and_pointers(ctx):
+    _needs_git(ctx)  # submodules are only found through git
     for rel in sorted(ctx.layout.links):
-        yield "this is a symbolic link", rel
+        junction = layout.is_junction(os.path.join(ctx.root, rel))
+        yield "this is a %s" % ("Windows junction, a kind of link" if junction else "symbolic link"), rel
     for rel in ctx.layout.submodules:
         yield "this is a Git submodule", rel
     if ctx.exists(".gitmodules"):
@@ -217,9 +228,7 @@ def huge_files(ctx):
 def repo_size(ctx):
     top = ctx.layout.repo_root or ctx.root
     try:
-        out = subprocess.run(["git"] + layout.SAFE_GIT + ["ls-files", "-z"], cwd=top, stdout=subprocess.PIPE,
-                             stderr=subprocess.DEVNULL, check=True, timeout=60).stdout
-        names = [n for n in out.decode("utf-8", "replace").split("\0") if n]
+        names = [n for n in layout.run_git(["ls-files", "-z"], top)[0].split("\0") if n]
     except (OSError, subprocess.SubprocessError):
         names = [os.path.relpath(os.path.join(ctx.root, f), top) for f in ctx.files]
     folders = set()
@@ -290,6 +299,8 @@ def readme(ctx):
     if name is None:
         yield "README missing", None
         return
+    if ctx.data(name) is None and ctx.state(name) == "unreadable":
+        return
     text = ctx.text(name) or ""
     words = len(re.findall(r"[^\W_][\w'\-]*", strip_code(text)))
     if words < MIN_README_WORDS:
@@ -318,6 +329,8 @@ def icon(ctx):
         # The directory picks up this file without an icon field.
         for rel in (".claude-plugin/icon.png", ".claude-plugin/icon.jpg"):
             if rel in ctx.files:
+                if ctx.data(rel) is None and ctx.state(rel) == "unreadable":
+                    return
                 dims = images.size(ctx.data(rel) or b"")
                 if not dims:
                     yield "icon %s is not an image we can read" % rel, rel
@@ -346,6 +359,8 @@ def icon(ctx):
     if rel not in (".claude-plugin/icon.png", ".claude-plugin/icon.jpg"):
         yield "icon is at %s; the portal asks for .claude-plugin/icon.png (icon.jpg for a JPEG)" % rel, rel, "note"
     data = ctx.data(rel)
+    if data is None and ctx.state(rel) == "unreadable":
+        return
     dims = images.size(data or b"")
     if not dims:
         yield "icon %s is not a PNG, JPEG, GIF or WebP image we can read" % value, rel
@@ -522,7 +537,7 @@ def front_matter(text):
     except ValueError:
         raise ValueError("front matter is not closed with ---")
     data, key = {}, None
-    for line in lines[1:end]:
+    for number, line in enumerate(lines[1:end], 2):
         if not line.strip() or line.lstrip().startswith("#"):
             continue
         if "\t" in line[:len(line) - len(line.lstrip())]:
@@ -533,7 +548,8 @@ def front_matter(text):
             data[key] = (data[key] + "\n" + line).strip()
             continue
         if ":" not in line:
-            raise ValueError("front matter line has no colon: %r" % line[:60])
+            # The line itself is not shown: it could hold a secret.
+            raise ValueError("front matter line %d has no colon" % number)
         key, _, value = line.partition(":")
         key = key.strip()
         data[key] = value.strip()

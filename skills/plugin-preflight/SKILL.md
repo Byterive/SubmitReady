@@ -22,11 +22,13 @@ them. The checker only reads the plugin. It never changes the original folder.
    ```
 
    Exit code 0 means nothing blocks or holds, 1 means a reviewer hold, 2 means
-   something blocks, stops validation or would be refused, 3 means the folder
-   could not be checked.
+   something blocks, stops validation or would be refused, 3 means a usage error
+   or that the folder could not be checked, and 4 means the check is incomplete.
 4. Show the person the verdict line and the findings table as the report gives
    them. Group the fixes by file. Put findings marked Validation stops and Blocks
    first, because the portal won't take the plugin until those are fixed.
+   If the report has a "Not checked" section, say so plainly: those checks did
+   not run to the end, so they are not passes.
 5. Offer a fixed copy only when the report has findings the copy can fix
    (system files, `.gitattributes` export or filter lines, a top-level `bin/`
    folder, a missing or misplaced icon when a square image exists, a hooks entry that
@@ -46,6 +48,8 @@ them. The checker only reads the plugin. It never changes the original folder.
 
 - Without Verified status the portal doesn't accept scripts, programs and some other files (L28).
   That comes from a portal report, not the published checklist, and SubmitReady checks only part of it.
+- Environment files such as `.env` are never opened. Don't open one yourself to
+  fill the gap; ask the person to check it.
 - Credentials are masked in the report. Never print a full credential, and tell
   the person to revoke any real credential the report finds, because removing it
   from the files doesn't undo the leak.

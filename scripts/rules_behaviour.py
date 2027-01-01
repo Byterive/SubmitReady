@@ -5,11 +5,14 @@ page it comes from. Read on 2026-12-31. Credentials are never printed in
 full: findings show the first four characters and the length.
 """
 import os
+import posixpath
 import re
 import shlex
 
+import configs
 from engine import (SRC_CHECKLIST, SRC_HOUSE, SRC_MANIFEST, SRC_VERIFIED_ISSUE, code_parts, mask,
                     rule)
+from redact import SECRET_PATTERNS, redact
 
 SCRIPT_EXT = {".sh", ".bash", ".zsh", ".py", ".js", ".mjs", ".cjs", ".ts", ".rb", ".pl", ".ps1",
               ".bat", ".cmd", ".php", ".go", ".rs", ".lua"}
@@ -47,17 +50,6 @@ NETWORK_BY_EXT = {".py": PY_NETWORK, ".js": JS_NETWORK, ".mjs": JS_NETWORK, ".cj
                   ".ps1": SHELL_NETWORK, ".bat": SHELL_NETWORK, ".cmd": SHELL_NETWORK}
 NETWORK_WORDS = re.compile(r"\b(network|internet|online|fetch(es|ed)?|download(s|ed)?|upload(s|ed)?|"
                            r"sends?|http|https|api|connects?|web|server|url)\b", re.I)
-SECRET_PATTERNS = (
-    ("AWS access key", re.compile(r"\b(AKIA|ASIA)[0-9A-Z]{16}\b")),
-    ("GitHub token", re.compile(r"\b(gh[pousr]_[A-Za-z0-9]{36,}|github_pat_[A-Za-z0-9_]{50,})\b")),
-    ("Anthropic API key", re.compile(r"\bsk-ant-[A-Za-z0-9_\-]{20,}")),
-    ("OpenAI API key", re.compile(r"\bsk-(proj-)?(?!ant-)[A-Za-z0-9_\-]{32,}")),
-    ("Slack token", re.compile(r"\bxox[abposr]-[A-Za-z0-9\-]{10,}")),
-    ("Stripe live key", re.compile(r"\b[sr]k_live_[A-Za-z0-9]{16,}")),
-    ("Google API key", re.compile(r"\bAIza[0-9A-Za-z_\-]{35}\b")),
-    ("private key", re.compile(r"-----BEGIN (RSA |EC |DSA |OPENSSH |PGP |ENCRYPTED )?PRIVATE KEY-----"
-                               r"(\\n|\r?\n)[A-Za-z0-9+/=\r\n]{40,}")),
-)
 # Published example values, such as the access key in AWS's own documentation.
 KNOWN_EXAMPLES = re.compile(r"EXAMPLE|0{8,}|1234567890abcdef", re.I)
 GENERIC_SECRET = re.compile(r"(?i)\b(api[_-]?key|secret|token|passwd|password|auth)\b[\"']?\s*[:=]\s*[\"']([^\"'\s]{16,})[\"']")
@@ -78,12 +70,9 @@ def _json_paths(value):
     return []
 
 
-def _rel(p):
-    return p[2:] if p.startswith("./") else p
-
-
 def hook_entries(ctx):
     """Every hook as (source file, event, hook dict)."""
+    configs.mark(ctx, "hooks")
     sources = []
     if ctx.exists("hooks/hooks.json"):
         value, err = ctx.json_file("hooks/hooks.json")
@@ -95,10 +84,13 @@ def hook_entries(ctx):
     for item in items:
         if isinstance(item, dict):
             sources.append((".claude-plugin/plugin.json", item.get("hooks", item)))
-        elif isinstance(item, str) and item.endswith(".json") and _rel(item) != "hooks/hooks.json":
-            value, err = ctx.json_file(_rel(item))
+        elif isinstance(item, str) and item.lower().endswith(".json"):
+            rel = configs.normalize(item)
+            if rel is None or rel == "hooks/hooks.json" or not ctx.exists(rel):
+                continue
+            value, err = ctx.json_file(rel)
             if err is None and isinstance(value, dict):
-                sources.append((_rel(item), value.get("hooks")))
+                sources.append((rel, value.get("hooks")))
     out = []
     for src, hooks in sources:
         if not isinstance(hooks, dict):
@@ -113,6 +105,7 @@ def hook_entries(ctx):
 
 def mcp_servers(ctx):
     """Every MCP server as (source file, name, config). Bundles appear with config {'bundle': path}."""
+    configs.mark(ctx, "mcpServers")
     out = []
 
     def take(src, value):
@@ -136,10 +129,13 @@ def mcp_servers(ctx):
         elif isinstance(item, str):
             if item.lower().endswith((".mcpb", ".dxt")):
                 out.append((".claude-plugin/plugin.json", os.path.basename(item), {"bundle": item}))
-            elif item.endswith(".json") and _rel(item) != ".mcp.json":
-                value, err = ctx.json_file(_rel(item))
+            elif item.lower().endswith(".json"):
+                rel = configs.normalize(item)
+                if rel is None or rel == ".mcp.json" or not ctx.exists(rel):
+                    continue
+                value, err = ctx.json_file(rel)
                 if err is None:
-                    take(_rel(item), value)
+                    take(rel, value)
     return out
 
 
@@ -182,10 +178,17 @@ def run_sources(ctx):
 
 
 def readme_text(ctx):
+    """The README's text, "" if there is none, or None if it is there and could not be read."""
     for name in ("README.md", "README", "README.markdown", "README.txt", "readme.md", "Readme.md"):
         if name in ctx.files:
+            if ctx.data(name) is None and ctx.state(name) == "unreadable":
+                return None
             return ctx.text(name) or ""
     return ""
+
+
+def has_servers(ctx):
+    return bool(mcp_servers(ctx)) or ctx.exists(".mcp.json")
 
 
 CALL_MARKERS = re.compile(r"\b(subprocess|os\.system|os\.popen|os\.exec\w*|check_call|check_output|Popen|"
@@ -225,7 +228,7 @@ def _code_lines(text):
 def command_hooks(ctx):
     for src, event, h in hook_entries(ctx):
         if h.get("type", "command") == "command":
-            cmd = str(h.get("command", ""))[:80]
+            cmd = redact(str(h.get("command", "")))[:80]
             if ctx.options.verified:
                 yield "%s hook runs %s; allowed for Verified organizations" % (event, cmd), src, "note"
             else:
@@ -235,7 +238,7 @@ def command_hooks(ctx):
 
 @rule("B02", "Local MCP server", "block", SRC_VERIFIED_ISSUE,
       "Without Verified status, use a remote server (type http, sse or ws with an https:// url) or leave the "
-      "server out. With Verified status, run with --verified.")
+      "server out. With Verified status, run with --verified.", applies=has_servers)
 def local_servers(ctx):
     for src, name, cfg in mcp_servers(ctx):
         if isinstance(cfg, dict) and "command" in cfg:
@@ -270,7 +273,7 @@ def command_paths(ctx):
         if INLINE_PROGRAM_RE.search(cmd):
             problems.append("an inline program")
         for p in problems:
-            yield "%s uses %s: %s" % (src, p, cmd[:120]), src
+            yield "%s uses %s: %s" % (src, p, redact(cmd)[:120]), src
 
 
 @rule("B04", "Command reaches above the plugin folder", "block", SRC_CHECKLIST,
@@ -284,9 +287,9 @@ def climbs_out(ctx):
 
 @rule("B05", "MCP server configuration", "block", SRC_CHECKLIST,
       "Make .mcp.json valid JSON. Give each remote server a type of http, sse or ws and a url that is https://, "
-      "wss://, a ${user_config.KEY} reference or \"\". Give each local server a command.")
+      "wss://, a ${user_config.KEY} reference or \"\". Give each local server a command.", applies=has_servers)
 def mcp_config(ctx):
-    if ctx.exists(".mcp.json"):
+    if ctx.exists(".mcp.json") and ctx.required(".mcp.json") is not None:
         value, err = ctx.json_file(".mcp.json")
         if err is not None:
             yield ".mcp.json can't be parsed: %s" % err, ".mcp.json"
@@ -307,11 +310,12 @@ def mcp_config(ctx):
             yield "server %s needs a type of http, sse or ws" % name, src
         if not (url == "" or str(url).startswith(("https://", "wss://"))
                 or re.fullmatch(r"\$\{user_config\.[A-Za-z0-9_]+\}", str(url))):
-            yield "MCP server URL is not https: %s uses %s" % (name, str(url)[:80]), src
+            yield "MCP server URL is not https: %s uses %s" % (name, redact(str(url))[:80]), src
 
 
 @rule("B06", "Bundled MCP server not inspected", "hold", SRC_CHECKLIST,
-      "Declare the server with command and args, or with url, instead of a .mcpb or .dxt bundle.")
+      "Declare the server with command and args, or with url, instead of a .mcpb or .dxt bundle.",
+      applies=has_servers)
 def bundles(ctx):
     for src, name, cfg in mcp_servers(ctx):
         if isinstance(cfg, dict) and "bundle" in cfg:
@@ -323,7 +327,7 @@ def bundles(ctx):
 
 @rule("B07", "MCP server command wasn't read", "hold", SRC_CHECKLIST,
       "Start the server by running a file in the plugin with plain arguments, such as "
-      "node ${CLAUDE_PLUGIN_ROOT}/server.js, not through a shell or npm run.")
+      "node ${CLAUDE_PLUGIN_ROOT}/server.js, not through a shell or npm run.", applies=has_servers)
 def server_through_shell(ctx):
     for src, name, cfg in mcp_servers(ctx):
         cmd = server_command(cfg)
@@ -357,7 +361,9 @@ def not_followed(ctx):
             elif ext not in SHELL_EXT:
                 yield "%s runs %s, which isn't a shell script" % (src, f), src
             else:
-                text = ctx.text(f)
+                if ctx.required(posixpath.normpath(f)) is None:
+                    continue
+                text = ctx.text(posixpath.normpath(f))
                 if text is None:
                     continue
                 body = _code_lines(text)
@@ -464,7 +470,7 @@ def installs(ctx):
 
 @rule("B11", "Dependencies install from a lockfile", "hold", SRC_CHECKLIST,
       "Claude Code installs the packages in a root lockfile for every user. Bundle the code instead, or "
-      "expect a reviewer to read the plugin.")
+      "expect a reviewer to read the plugin.", applies=lambda ctx: ctx.exists("package.json"))
 def lockfile_install(ctx):
     if "package.json" in ctx.files:
         for lock in LOCKFILES:
@@ -578,6 +584,8 @@ def network_disclosure(ctx):
     if not hits:
         return
     readme = readme_text(ctx)
+    if readme is None:
+        return
     hosts = ((ctx.manifest or {}).get("network") or {})
     has_hosts = isinstance(hosts, dict) and hosts.get("hosts")
     prose = re.sub(r"\S+\.[A-Za-z0-9]{1,5}\b", " ", readme)  # file names such as fetch.py don't count
