@@ -8,6 +8,32 @@ updated: 2027-01-02
 
 # Migration
 
+## Rule set 2027.01.02.4
+
+Coming from 2027.01.02.3. The report schema stays 1.1. 63 rules, no new rule. Finding ids of findings that are still reported do not change.
+
+### A run can now exit higher
+
+| Rule | Now | Case |
+| - | - | - |
+| B27 | 2 | a hook with no `args` (shell form) whose command uses a ${user_config.*} value; Claude Code fails the hook |
+| B03, B04, B09, B10 | 2 | the problem is in the `args` of an exec-form hook, which were not read before |
+| B08 | 1 | `args` name a plugin file that is not a shell script, or a folder |
+| L32 | 1 | a command hook whose `args` are not a list of text values |
+| L15 | 2 | a README reaches 40 words only by counting code inside block quotes |
+
+### A run can now report more or less, at the same exit code
+
+| Rule | What |
+| - | - |
+| B15 | a headersHelper or monitor command that calls curl or a similar program, if the README says nothing about the network |
+| B17 | a headersHelper or monitor the README does not mention (marked inferred) |
+| L15 | a line that continues a quoted paragraph counts, even when indented four columns |
+
+### Reports for people
+
+A missing component file that a check also needed to read is reported by L35 and L32. Markdown shows the two in one row and plain text shows them together with one fix. Both findings, their ids, the counts and the JSON report are unchanged.
+
 ## Rule set 2027.01.02.3
 
 Coming from 2027.01.02.1 (2027.01.02.2 was an interim set on the development branch with the same results). The report schema stays 1.1. 63 rules (was 59). Finding ids of findings that are still reported do not change, except B05's finding for an sdk server.

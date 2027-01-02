@@ -45,6 +45,7 @@ SRC_VERIFIED_ISSUE = "https://github.com/anthropics/claude-plugins-official/issu
 SRC_MCP = "https://code.claude.com/docs/en/mcp"
 SRC_MODS = "https://code.claude.com/docs/en/plugins/mods/reference"
 SRC_LOADING = "https://code.claude.com/docs/en/plugins/loading"
+SRC_HOOKS = "https://code.claude.com/docs/en/hooks"
 SRC_COMPONENTS = "https://code.claude.com/docs/en/plugins/components"
 SRC_POLICY = "https://support.claude.com/en/articles/13145358-anthropic-software-directory-policy"
 SRC_GIT_ATTRIBUTES = "https://git-scm.com/docs/gitattributes"

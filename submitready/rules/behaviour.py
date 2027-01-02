@@ -50,30 +50,49 @@ def local_servers(ctx):
                             "organizations without Verified status (reported, not in the checklist)" % name, src)
 
 
+def _path_problems(cmd):
+    """(code, words) for each thing in a command that keeps its paths from being followed."""
+    problems = []
+    for var in re.findall(r"\$\{[^}]*\}|\$[A-Za-z_][A-Za-z0-9_]*", cmd):
+        if not ALLOWED_VARS.match(var):
+            problems.append(("variable:%s" % var, "the variable %s" % var))
+    if "$(" in cmd or "`" in cmd:
+        problems.append(("substitution", "a command substitution"))
+    if re.search(r"(^|\s|/)[^\s]*[*?][^\s]*", cmd):
+        problems.append(("wildcard", "a wildcard"))
+    if INLINE_PROGRAM_RE.search(cmd):
+        problems.append(("inline-program", "an inline program"))
+    return problems
+
+
+def _plugin_files(piece, one_argument):
+    """The files of the plugin that a command names."""
+    root = "${CLAUDE_PLUGIN_ROOT}/"
+    if one_argument and piece.startswith(root):
+        rest = piece[len(root):]
+        # An exec-form argument is one path, spaces and all, when it ends like a folder or a script.
+        if "${" not in rest and (rest.endswith("/") or os.path.splitext(rest)[1].lower() in SCRIPT_EXT):
+            return [rest]
+    return re.findall(r"\$\{CLAUDE_PLUGIN_ROOT\}/([^\s\"']+)", piece)
+
+
 @rule("B03", "Command path can't be followed", "block", SRC_CHECKLIST,
       "Write each path in a hook or server command in full from ${CLAUDE_PLUGIN_ROOT}, with no other variable, "
       "no $( ) or backticks, no wildcard and no inline program such as python3 -c.")
 def command_paths(ctx):
-    for src, cmd, origin in declared_commands(ctx):
-        problems = []
-        for var in re.findall(r"\$\{[^}]*\}|\$[A-Za-z_][A-Za-z0-9_]*", cmd):
-            if not ALLOWED_VARS.match(var):
-                problems.append(("variable:%s" % var, "the variable %s" % var))
-        if "$(" in cmd or "`" in cmd:
-            problems.append(("substitution", "a command substitution"))
-        if re.search(r"(^|\s|/)[^\s]*[*?][^\s]*", cmd):
-            problems.append(("wildcard", "a wildcard"))
-        if INLINE_PROGRAM_RE.search(cmd):
-            problems.append(("inline-program", "an inline program"))
-        for code, p in problems:
+    for src, cmd, origin, parts in declared_commands(ctx):
+        # An exec-form hook keeps the id it had when only its command was read.
+        alone = {code for code, _ in _path_problems(parts[0])} if parts else set()
+        for code, p in _path_problems(cmd):
+            key = redact(parts[0] if code in alone else cmd)
             if origin:
                 # Held, not blocked: the checklist row names hook and server commands, and the MCP page's own
                 # headersHelper example uses a substitution.
-                yield found("%s:%s:%s" % (origin, code, redact(cmd)), "%s %s command uses %s, which the checklist "
+                yield found("%s:%s:%s" % (origin, code, key), "%s %s command uses %s, which the checklist "
                             "refuses in hook and server commands: %s" % (src, origin, p, redact(cmd)[:120]), src,
                             "hold", basis=inferred_for(origin))
             else:
-                yield found("%s:%s" % (code, redact(cmd)), "%s uses %s: %s" % (src, p, redact(cmd)[:120]), src)
+                yield found("%s:%s" % (code, key), "%s uses %s: %s" % (src, p, redact(cmd)[:120]), src)
 
 
 @rule("B04", "Command reaches above the plugin folder", "block", SRC_CHECKLIST,
@@ -154,11 +173,11 @@ def server_through_shell(ctx):
       "Keep the logic a hook or server runs in plain shell scripts that name each path as "
       "${CLAUDE_PLUGIN_ROOT}/<file>, with no launchers, installs or other variables inside them.")
 def not_followed(ctx):
-    for src, cmd, origin in declared_commands(ctx):
+    for src, cmd, origin, parts in declared_commands(ctx):
         # Finding keys of hook and server commands are as they were; the others carry where they came from.
         tag = origin + ":" if origin else ""
         basis = inferred_for(origin)
-        files = re.findall(r"\$\{CLAUDE_PLUGIN_ROOT\}/([^\s\"']+)", cmd)
+        files = [f for piece in parts or [cmd] for f in _plugin_files(piece, parts is not None)]
         for f in files:
             ext = os.path.splitext(f)[1].lower()
             if f.endswith("/"):

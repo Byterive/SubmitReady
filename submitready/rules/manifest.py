@@ -38,27 +38,71 @@ UNSPACED = re.compile("[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uff66-\uff9f]")
 
 
 LIST_ITEM = re.compile(r"^( *)([-+*]|\d{1,9}[.)])( +|$)")
+QUOTE = re.compile(r"^( *)> ?")
+# A backtick fence takes no backtick after it: three of them mid-sentence are a code span.
+FENCE = re.compile(r"^ *(`{3,}(?=[^`]*$)|~{3,})")
+MAX_QUOTES = 16  # deeper nesting is read as it stands, so a file of ">" can't exhaust the stack
 RULE_LINE = re.compile(r"^ {0,3}(#{1,6}( |$)|([-*_])( *\3){2,} *$|=+ *$)")  # a heading or a thematic break
 
 
 def without_indented_code(md):
     """Markdown without its indented code blocks: four columns past the text it sits in, and not inside a
-    paragraph. The paragraphs and items of a list are indented too, and stay."""
-    kept, lists, paragraph = [], [], False  # lists: the content column of each open list item
-    for line in md.split("\n"):
-        wide = line.expandtabs(4)
+    paragraph. The paragraphs and items of a list are indented too, and stay. A block quote is read by what
+    it holds, so its quoted text stays and its quoted code goes."""
+    return _prose(md.split("\n"), 0)[0]
+
+
+def _closing(lines, start, fence):
+    """The index of the line that closes a fence opened at start, or None."""
+    end = re.compile(r"^ *%s{%d,} *$" % (fence[0], len(fence)))
+    return next((i for i in range(start + 1, len(lines)) if end.match(lines[i].expandtabs(4).rstrip())), None)
+
+
+def _prose(lines, depth):
+    """(text without code blocks and quote markers, whether a paragraph is still open at the end)."""
+    kept, quotes, lists, paragraph = [], [], [], False  # lists: the content column of each open list item
+    unclosed = {}  # fence character -> the shortest fence found to have no closing line
+    i = 0
+    while i < len(lines):
+        line = lines[i]
+        i += 1
+        wide = line.expandtabs(4).rstrip("\r")
         if not wide.strip():
             kept.append(line)
             paragraph = False
             continue
         indent = len(wide) - len(wide.lstrip(" "))
         item = LIST_ITEM.match(wide)
-        if not paragraph or item:
+        quote = QUOTE.match(wide)
+        if not paragraph or item or quote:
             while lists and indent < lists[-1]:
                 lists.pop()
         base = lists[-1] if lists else 0
         if not paragraph and indent >= base + 4:
             continue  # code
+        if quote and indent < base + 4 and depth < MAX_QUOTES:
+            held = [wide[quote.end():]]
+            while i < len(lines):
+                more = QUOTE.match(lines[i].expandtabs(4))
+                if not more or more.end(1) >= base + 4:
+                    break
+                held.append(lines[i].expandtabs(4)[more.end():])
+                i += 1
+            text, paragraph = _prose(held, depth + 1)
+            quotes.append(text)
+            kept.append("")  # an open paragraph takes the next line too, indented or not
+            continue
+        fence = FENCE.match(wide)
+        if fence and indent < base + 4:
+            mark = fence.group(1)
+            end = None if len(mark) >= unclosed.get(mark[0], len(mark) + 1) else _closing(lines, i - 1, mark)
+            if end is not None:
+                i = end + 1
+                paragraph = False
+                continue
+            unclosed[mark[0]] = min(len(mark), unclosed.get(mark[0], len(mark)))
+            if depth:
+                break  # an open fence in a quote runs to the end of the quote
         kept.append(line)
         if RULE_LINE.match(wide[base:] if indent >= base else wide):
             paragraph = False
@@ -68,7 +112,7 @@ def without_indented_code(md):
             paragraph = bool(wide[item.end():].strip())
         else:
             paragraph = True
-    return "\n".join(kept)
+    return "\n".join(kept + quotes), paragraph
 
 
 def _count(text):
@@ -86,7 +130,8 @@ def readme(ctx):
         return
     text = ctx.text(name) or ""
     fenced = strip_blocks(text)
-    prose = without_indented_code(fenced)
+    # Quotes are taken apart first, so a fence left open in one can't pair with a fence outside it.
+    prose = strip_blocks(without_indented_code(text))
     words = _count(prose)
     if words >= MIN_README_WORDS:
         visible = _count(HIDDEN.sub(" ", prose))
@@ -104,7 +149,7 @@ def readme(ctx):
         return
     if _count(fenced) >= MIN_README_WORDS:
         yield found("too-short-without-indented", "README has %d words outside code blocks and needs %d; the rest are "
-                    "in indented code blocks. How the directory counts those is not documented" % (words,
+                    "in indented or quoted code blocks. How the directory counts those is not documented" % (words,
                     MIN_README_WORDS), name, basis=Basis(SRC_CHECKLIST, "inferred", "medium"))
         return
     yield found("too-short", "README has %d words outside code blocks; it needs %d" % (words, MIN_README_WORDS), name)

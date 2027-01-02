@@ -8,7 +8,8 @@ from ..core import configs
 from ..core.engine import SRC_CHECKLIST, SRC_HOUSE, SRC_MANIFEST, found, mask, rule
 from ..core.evidence import Basis
 from ..core.redact import SECRET_PATTERNS
-from .readers import _code_lines, hook_entries, mcp_servers, readme_text, script_files
+from .readers import (_code_lines, helper_commands, hook_entries, inferred_for, mcp_servers, monitor_commands,
+                      readme_text, script_files)
 
 JS_EXT = {".js", ".mjs", ".cjs"}
 
@@ -135,6 +136,11 @@ def _network_hits(ctx):
     for src, event, h in hook_entries(ctx):
         if h.get("type") == "http":
             hits.append(("%s (%s HTTP hook)" % (src, event), "hook:%s" % event))
+    for kind, label, commands in (("helper", "headersHelper of server", helper_commands(ctx)),
+                                  ("monitor", "monitor", monitor_commands(ctx))):
+        for src, name, command in commands:
+            if any(p.search(command) for p in SHELL_NETWORK):
+                hits.append(("%s (%s %s)" % (src, label, name), "%s:%s" % (kind, name)))
     return hits
 
 
@@ -154,7 +160,7 @@ def network_disclosure(ctx):
     if not NETWORK_WORDS.search(prose):
         for h, tag in hits:
             yield found("undisclosed:%s" % tag, "%s uses the network and the README says nothing about it" % h,
-                        h.split(" (")[0])
+                        h.split(" (")[0], basis=inferred_for(tag))
     elif not has_hosts:
         yield found("no-hosts", "%s use the network; plugin.json has no network.hosts list (%s)"
                     % (", ".join(h for h, _ in hits[:3]), SRC_MANIFEST), ".claude-plugin/plugin.json", "note",
@@ -179,7 +185,8 @@ def unreadable_code(ctx):
 
 
 @rule("B17", "README doesn't name what the plugin runs", "warning", SRC_CHECKLIST,
-      "Give the README one line for each script, hook and server: what it runs, reads, writes and sends.")
+      "Give the README one line for each script, hook, server, monitor and headersHelper: what it runs, reads, "
+      "writes and sends.")
 def readme_disclosure(ctx):
     readme = readme_text(ctx)
     if not readme:
@@ -197,3 +204,10 @@ def readme_disclosure(ctx):
     for src, name, cfg in mcp_servers(ctx):
         if name not in readme:
             yield found("server:%s" % name, "README does not mention the server %s" % name, src)
+    # Naming a server or a script does not tell the reader that these commands run.
+    for key, commands, words, what in (
+            ("helper", helper_commands(ctx), r"(?i)headers[ _-]?helper|\bhelper (command|script)", "a headersHelper"),
+            ("monitor", monitor_commands(ctx), r"(?i)\bmonitors?\b", "a monitor")):
+        if commands and not re.search(words, readme):
+            yield found(key, "the plugin runs %s command and the README does not mention it" % what, commands[0][0],
+                        basis=Basis(SRC_CHECKLIST, "inferred", "low"))

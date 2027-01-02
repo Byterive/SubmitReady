@@ -190,19 +190,29 @@ def inferred_for(tag, default=None):
     return Basis(SRC_CHECKLIST, "inferred", "low") if tag.split(":")[0] in EXTRA else default
 
 
+def hook_command(hook):
+    """A command hook's command with its args, as text, or None. Read as text, never run."""
+    if hook_type(hook) != "command" or not hook.get("command"):
+        return None
+    return " ".join([str(hook["command"])] + server_args(hook))
+
+
 def declared_commands(ctx):
-    """(source file, command, origin) for every command the configuration names. origin is "" for hooks and
-    servers, which the checklist names, and helper or monitor for the others."""
+    """(source file, command, origin, parts) for every command the configuration names. origin is "" for hooks
+    and servers, which the checklist names, and helper or monitor for the others. parts is the command and each
+    argument of an exec-form hook (one with args, which no shell reads), and None for everything else."""
     out = []
     for src, event, h in hook_entries(ctx):
-        if hook_type(h) == "command" and h.get("command"):
-            out.append((src, str(h["command"]), ""))
+        command = hook_command(h)
+        if command:
+            parts = None if h.get("args") is None else [str(h["command"])] + server_args(h)
+            out.append((src, command, "", parts))
     for src, name, cfg in mcp_servers(ctx):
         command = server_command(cfg)
         if command:
-            out.append((src, command, ""))
-    out += [(src, command, "helper") for src, _, command in helper_commands(ctx)]
-    out += [(src, command, "monitor") for src, _, command in monitor_commands(ctx)]
+            out.append((src, command, "", None))
+    out += [(src, command, "helper", None) for src, _, command in helper_commands(ctx)]
+    out += [(src, command, "monitor", None) for src, _, command in monitor_commands(ctx)]
     return out
 
 
@@ -232,8 +242,9 @@ def run_sources(ctx):
     where is for people; tag names the same thing in finding keys and never changes with the wording."""
     out = []
     for src, event, h in hook_entries(ctx):
-        if hook_type(h) == "command" and h.get("command"):
-            out.append(("%s (%s hook)" % (src, event), str(h["command"]), "hook:%s:%s" % (src, event)))
+        command = hook_command(h)
+        if command:
+            out.append(("%s (%s hook)" % (src, event), command, "hook:%s:%s" % (src, event)))
     for src, name, cfg in mcp_servers(ctx):
         cmd = server_command(cfg)
         if cmd:

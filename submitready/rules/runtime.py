@@ -4,10 +4,11 @@ These are runtime failures read from the Claude Code documentation, not restrict
 directory: the checklist says nothing about them.
 """
 from ..core import configs, layout
-from ..core.engine import SRC_LOADING, SRC_MANIFEST, SRC_MCP, found, rule
+from ..core.engine import SRC_HOOKS, SRC_LOADING, SRC_MANIFEST, SRC_MCP, found, rule
 from ..core.evidence import Basis
 from ..core.redact import redact
-from .readers import declared_paths, has_servers, helper_commands, mcp_servers, monitor_commands
+from .readers import (declared_paths, has_servers, helper_commands, hook_entries, hook_type, mcp_servers,
+                      monitor_commands)
 
 MANIFEST = ".claude-plugin/plugin.json"
 # The names the MCP page gives. It says "including", so there may be others.
@@ -61,9 +62,17 @@ def reserved_names(ctx):
 
 
 @rule("B27", "Option value in a command Claude Code will not fill in", "block", SRC_MANIFEST,
-      "Keep ${user_config.*} out of headersHelper and monitor commands. For a server, put it in headers or have the "
-      "helper script read a config file. A monitor script has to get the value on its own.")
+      "Keep ${user_config.*} out of shell-form hook, headersHelper and monitor commands. A hook can take it once "
+      "it has args (exec form). For a server, put it in headers or have the helper script read a config file. A "
+      "monitor script has to get the value on its own.")
 def options_in_commands(ctx):
+    for src, event, h in hook_entries(ctx):
+        # With args the hook is exec form, where Claude Code does fill the value in.
+        if hook_type(h) == "command" and h.get("args") is None and OPTION in str(h.get("command", "")):
+            command = redact(str(h["command"]))[:80]
+            yield found("hook:%s:%s" % (event, command), "%s hook has no args and its command uses an option value; "
+                        "Claude Code fails the hook instead of running it: %s" % (event, command), src,
+                        basis=Basis(SRC_HOOKS, None, "high"))
     for src, name, command in helper_commands(ctx):
         if OPTION in command:
             yield found("helper:%s" % redact(name), "headersHelper of server %s uses an option value, which is never "

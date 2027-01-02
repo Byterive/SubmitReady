@@ -44,13 +44,20 @@ def _events_error(events):
     return None
 
 
-def _header_errors(events):
-    """("headers", reason) for HTTP hooks whose headers can't be read. The events have a sound shape."""
+def _text_list(value):
+    return isinstance(value, list) and all(isinstance(a, (str, int, float)) for a in value)
+
+
+def _hook_errors(events):
+    """(key, reason) for hook fields the rules can't read. The events have a sound shape."""
     for groups in events.values():
         for group in groups:
             for h in group["hooks"]:
                 if h.get("type") == "http" and h.get("headers") is not None and not isinstance(h["headers"], dict):
                     yield "headers", "has an HTTP hook whose headers are not an object"
+                if h.get("type", "command") == "command" and h.get("args") is not None \
+                        and not _text_list(h["args"]):
+                    yield "hooks", "has a command hook whose args are not a list of text values"
 
 
 def _server_errors(servers):
@@ -67,7 +74,7 @@ def _server_errors(servers):
         if "command" in cfg and not isinstance(cfg["command"], str):
             yield "mcpServers", "has a server whose command is not text"
         args = cfg.get("args")
-        if args is not None and not (isinstance(args, list) and all(isinstance(a, (str, int, float)) for a in args)):
+        if args is not None and not _text_list(args):
             yield "mcpServers", "has a server whose args are not a list of text values"
 
 
@@ -137,7 +144,7 @@ class _Finder:
             ctx.problem(path, "invalid", error)
             self.add(key, path, "invalid", error, not (is_default and key == "hooks" and top_level))
         elif key == "hooks" and isinstance(value.get("hooks"), dict):
-            self.fields(path, _header_errors(value["hooks"]))
+            self.fields(path, _hook_errors(value["hooks"]))
         elif key == "mcpServers":
             self.fields(path, _server_errors(value.get("mcpServers", value)))
 
@@ -150,7 +157,7 @@ class _Finder:
                 if error:
                     self.add(key, MANIFEST, "invalid", "%s %s" % (key, error), True)
                 else:
-                    self.fields(MANIFEST, _header_errors(events))
+                    self.fields(MANIFEST, _hook_errors(events))
             elif key == "mcpServers":
                 self.fields(MANIFEST, _server_errors(item))
             return

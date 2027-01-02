@@ -8,7 +8,7 @@ status; "verified_effect" says what a Verified publisher gets where that differs
 every rule is listed there by name, so a new rule has none until someone decides.
 """
 from ..core.evidence import Basis
-from ..core.engine import (SRC_CHECKLIST, SRC_COMPONENTS, SRC_GIT_ATTRIBUTES, SRC_LOADING, SRC_MANIFEST, SRC_MCP,
+from ..core.engine import (SRC_CHECKLIST, SRC_COMPONENTS, SRC_GIT_ATTRIBUTES, SRC_HOOKS, SRC_LOADING, SRC_MANIFEST, SRC_MCP,
                            SRC_MODS, SRC_ORG_SYNC, SRC_VALIDATE, SRC_VERIFIED_ISSUE)
 
 READ = "2027-01-02"  # compared with the official pages and the community issue as read that day
@@ -202,6 +202,7 @@ _meta("L36", "manifest", "high", "edit", "A component path holds a backslash.",
       notes="Documented for Claude Code on macOS and Linux. What the directory does is not documented.")
 _meta("B26", "mcp", "low", "rename", "An MCP server has a name Claude Code keeps for a built-in server.", notes="The page says the reserved names include these five, so the list may be incomplete. It "
       "does not say whether a plugin's server is skipped too.")
-_meta("B27", "configuration", "high", "edit", "A headersHelper or monitor command uses a ${user_config.*} value.",
-      also=[Basis(SRC_MCP)],
-      notes="Shell-form hook commands reject these values too; no rule reports that yet.")
+_meta("B27", "configuration", "high", "edit", "A shell-form hook, headersHelper or monitor command uses a "
+      "${user_config.*} value.",
+      also=[Basis(SRC_MCP), Basis(SRC_HOOKS)],
+      notes="A hook with args is exec form, where the value is filled in, so it is not reported.")

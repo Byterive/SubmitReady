@@ -2,6 +2,10 @@
 
 ## 0.1.0 (unreleased)
 
+- Claude rule changes (rule set 2027.01.02.4): option values in shell-form hook
+  commands, exec-form hook arguments, network use and README mention of
+  headersHelper and monitor commands, block quotes in the README count, and one
+  missing file reported by two rules shown once.
 - Claude rule changes (rule set 2027.01.02.3): missing component paths, theme
   and monitor path forms, backslashes, reserved server names, sdk servers,
   headersHelper and monitor commands, and indented code in the README. Each
