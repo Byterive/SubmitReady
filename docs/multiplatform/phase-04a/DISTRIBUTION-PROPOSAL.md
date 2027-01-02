@@ -32,7 +32,7 @@ The directory reads a plugin from a Git repository, so the Claude artifact has t
 
 | Option | For | Against |
 | - | - | - |
-| a) release branch written by CI (recommended) | one repository, nothing moves | the portal path must point at that branch; not checked that it can |
+| a) release branch written by CI (recommended) | one repository, nothing moves | the portal path must point at that branch; not checked that it can (superseded 2027-01-02: the portal has a Branch or tag field, see ../phase-04b/PORTAL-EVIDENCE.md; Q66 a chosen) |
 | b) plugin in a subfolder | no generated branch | moves files, or keeps two copies of the engine |
 | c) separate distribution repository | clean history | a second repository to maintain |
 

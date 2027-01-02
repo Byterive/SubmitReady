@@ -27,7 +27,7 @@ The default is unchanged. One option, `--profile`, and `profile=` in the API. Th
 ## Risks
 
 - **documented-only can pass a plugin the portal refuses.** B01 and B02 rest on community reports and would not count. The verdict must say so.
-- It would also stop counting the house holds L31 (environment files) and L32 (broken configuration). I recommend that L31 counts in every profile, because the risk there is a leaked secret.
+- It would also stop counting the house holds L31 (environment files) and L32 (broken configuration). I recommend that L31 counts in every profile, because the risk there is a leaked secret. (superseded 2027-01-02, Q67: L31 and L32 both count in every profile.)
 - strict will fail most real plugins: B21 and L30 warn widely.
 - Three profiles multiply the test cases for verdicts and exit codes.
 
