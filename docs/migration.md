@@ -21,6 +21,8 @@ Coming from 2027.01.02.3. The report schema stays 1.1. 63 rules, no new rule. Fi
 | B08 | 1 | `args` name a plugin file that is not a shell script, or a folder |
 | L32 | 1 | a command hook whose `args` are not a list of text values |
 | L15 | 2 | a README reaches 40 words only by counting code inside block quotes |
+| B12 | 2 | a package-manager settings file, where a launcher is found only in hook `args` (it was a warning) |
+| L09 | 2 | a link or submodule that only hook `args` name now counts as loaded |
 
 ### A run can now report more or less, at the same exit code
 
@@ -28,6 +30,7 @@ Coming from 2027.01.02.3. The report schema stays 1.1. 63 rules, no new rule. Fi
 | - | - |
 | B15 | a headersHelper or monitor command that calls curl or a similar program, if the README says nothing about the network |
 | B17 | a headersHelper or monitor the README does not mention (marked inferred) |
+| B24 | a download piped into an interpreter, written in hook `args` |
 | L15 | a line that continues a quoted paragraph counts, even when indented four columns |
 
 ### Reports for people

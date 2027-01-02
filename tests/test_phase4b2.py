@@ -88,7 +88,7 @@ class ExecFormArgsTest(Case):
         files = hooks({"type": "command", "command": "run", "args": {"a": 1}})
         result = engine.run(self.build(files), engine.Options(True))
         self.assertTrue([f for f in result.findings if f.rule.id == "L32"])
-        self.assertIn(result.exit_code(), (1, 4))  # never clean
+        self.assertEqual(result.exit_code(), 1)  # never clean
         self.assertEqual(self.got("L32", hooks(command("run", "a", "b"))), [])
 
 

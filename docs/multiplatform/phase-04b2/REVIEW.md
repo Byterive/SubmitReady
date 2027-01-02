@@ -15,8 +15,8 @@ Rule set 2027.01.02.4, 63 rules (no new rule), report schema 1.1. Code commit 1c
 | Item | Change | Effect |
 | - | - | - |
 | Q82 | B27 now reports a hook with no `args` whose command uses `${user_config.*}`. Source: the hooks reference (new registry entry CL-HOOKS). | runtime; block, exit 2 |
-| Q83 | The command rules (B03, B04, B08, B09, B10, B24) read a hook's `args` together with its command. `${user_config.*}` in exec-form `command` or `args` is not reported. | as each rule |
-| Q83 | A command hook whose `args` are not a list of text values is reported by L32. | house hold, exit 1 |
+| Q83 | The command rules (B03, B04, B08, B09, B10, B24) read a hook's `args` together with its command. Through the same reading, B12 blocks when the only launcher is in `args`, and L09 treats a link or submodule that only `args` name as loaded. `${user_config.*}` in exec-form `command` or `args` is not reported. | as each rule |
+| Q83 | A command hook whose `args` are not a list of text values is reported by L32. | house hold; exit 1 when nothing blocks |
 | B15 | A headersHelper or monitor command that calls curl, wget or similar counts as network use. | warning, marked inferred |
 | B17 | The README must mention a headersHelper and a monitor. Naming the server is not enough. | warning, marked inferred |
 | L15 | Block quotes are read by what they hold: quoted text counts, quoted code does not, and a line continuing a quoted paragraph counts. | block as before |
@@ -39,6 +39,7 @@ The command passes a shell-form hook that uses `${user_config.*}`, and a hook wh
 3. A B03 finding that the command alone already gave keeps its id when `args` are now read too.
 4. B17 accepts "headers helper", "headersHelper", "helper command" or "helper script", and "monitor".
 5. In a quote, an unclosed fence runs to the end of the quote. Outside quotes an unclosed fence is still counted as before. Quotes nested deeper than 16 are read as plain text.
+6. B03 now reports `$VAR`, `*` and `?` in exec-form `args`, although no shell expands them there. The checklist row says "in the command of a hook or an MCP server"; counting `args` as part of the command, as server `args` already are, is SubmitReady's reading, and the finding still cites the checklist.
 
 ## Tests
 
@@ -58,12 +59,13 @@ The command passes a shell-form hook that uses `${user_config.*}`, and a hook wh
 | R85 | Fixtures; never executed; runtime told apart | done | test_phase4b2, NeverRunTest; effect of B27 stays runtime |
 | R86 | B01, B02, B07 unchanged | done | 43-folder comparison |
 | R87 | Lite stays isolated | done | directory branch not touched |
-| R88 | Suite, push, CI, report | see the closing message | this file |
+| R88 | Suite, push, CI, report | done | CI run 53270567132 on b9ba59d: 527 tests, passed on Python 3.11 and 3.13 (3 skipped). Later commits change only tests and documents. |
 
 ## Remaining issues
 
 - B15 still reads no hook command text, only scripts, HTTP hooks and now helpers and monitors. A hook that calls curl inline is not reported by it (open as Q84; not widened without approval).
 - A server argument that is a path with spaces is still split by B08. Only hook arguments changed.
+- Found while checking, and older than this phase: a `.gitmodules` with Windows line endings is read with the carriage return in the path, so L09 warns where it should block. Not changed (open as Q85).
 - Portal evidence from the three probes is still pending; Phase 4B and the B07 question (Q80) wait for it.
 
 ## Code diff (1787f70 to 1c61ccb, source only)
