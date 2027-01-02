@@ -17,7 +17,7 @@ Nothing here is implemented. Reproduced on 2027-01-02 with rules 2027.01.02.1 an
 | 68 | backslash in a component path | passes | passes (on Windows) | warning |
 | 69 | reserved MCP server name | nothing about the name | nothing about the name | warning |
 | 70 | `headersHelper` | does not read it | lists it; rejects `${user_config.*}` | read it; block `${user_config.*}` |
-| 71 | `experimental.themes` and `monitors` paths | **passes** `../x`, `themes`, a missing folder | fails all three | block |
+| 71 | `experimental.themes` and `monitors` path form | **passes** `../x` and `themes` | fails both | block |
 | 72 | `"type": "sdk"` server | blocks, with a misleading message | fails | keep block, say why |
 | 73 | indented code counted as README words | **passes** 45 words that are all code | passes | do not count it |
 | 74 | Node.js 20 actions | CI warning | - | update two actions |
@@ -33,17 +33,17 @@ Proposed: a warning on any component path in plugin.json that holds `\`. Evidenc
 
 [MCP](https://code.claude.com/docs/en/mcp): the built-in server names are reserved, "including `workspace`, `claude-in-chrome`, `computer-use`, `Claude Preview`, and `Claude Browser`", and a server using one is skipped. "Including" means the list may not be complete. Whether a plugin's server is skipped too is not stated.
 
-Proposed: a warning for these five names, exact match. Not a block. False positives: low. Tests: each name, a near miss, `.mcp.json` and plugin.json. Portal evidence: no.
+Proposed: a warning for these five names, exact match. `anthropic-skills` is left out on purpose: the page says only its prompts are hidden and its tools still work. Not a block. False positives: low. Tests: each name, a near miss, `.mcp.json` and plugin.json. Portal evidence: no.
 
 ## Q70. headersHelper
 
 [MCP](https://code.claude.com/docs/en/mcp): "Claude Code executes a `headersHelper` as an arbitrary shell command", and a plugin-provided one cannot reference `${user_config.*}`. Today no rule reads it as a command; a piped download in it draws only the word check (B21).
 
-Proposed: (1) add it to the commands SubmitReady reads, so the existing command, path and secret rules apply; (2) block `${user_config.*}` in it; (3) leave B01 and B02 alone: it is not a hook or a local server. Risk: rules written for hook commands may flag a normal helper script, so each newly applying rule needs a test with an ordinary `node ${CLAUDE_PLUGIN_ROOT}/helper.js`. Portal evidence: would show whether the directory holds it. Monitor commands are also not read this way; that would be the same change and is left to your choice.
+Proposed: (1) add it to the commands SubmitReady reads, so the existing command, path and secret rules apply; (2) block `${user_config.*}` in it; (3) leave B01 and B02 alone: it is not a hook or a local server. Risk: rules written for hook commands may flag a normal helper script, so each newly applying rule needs a test with an ordinary `node ${CLAUDE_PLUGIN_ROOT}/helper.js`. Portal evidence: would show whether the directory holds it. Monitor commands are also not read this way; that is Q78.
 
 ## Q71. Experimental themes and monitor paths
 
-[Manifest reference](https://code.claude.com/docs/en/plugins/manifest-reference): `experimental.themes` and a file form of `experimental.monitors` are component paths, which start with `./`, stay inside the plugin and exist. L21 checks neither key. A monitor given inline is not a path.
+[Manifest reference](https://code.claude.com/docs/en/plugins/manifest-reference): `experimental.themes` and a file form of `experimental.monitors` are component paths, which start with `./` and stay inside the plugin (whether they exist is Q75). L21 checks neither key. A monitor given inline is not a path.
 
 Proposed: L21 reads both keys (top-level `themes` and `monitors` too), as a block, as for other components. False positives: low; inline monitor arrays and `experimental.evals` must be excluded. Tests: `..`, absolute, no `./`, good path, inline array, evals. Portal evidence: no.
 
@@ -67,12 +67,24 @@ Proposed: move to `actions/checkout@v5` and `actions/setup-python@v6`, the small
 
 ## Q75. Missing component paths
 
-Found while reproducing Q71. No rule checks that a path named in plugin.json exists; the CLI fails such a plugin. Proposed: a block, in L21 or a new rule, for every component path that does not exist. Tests: missing file, missing folder, present path, fixed copy that leaves a file out. Portal evidence: no.
+Found while reproducing Q71. No rule checks that a path named in plugin.json exists; the CLI fails such a plugin. Proposed: a block, in L21 or a new rule, for every component path that does not exist, experimental themes and monitors included. Tests: missing file, missing folder, present path, fixed copy that leaves a file out. Portal evidence: no.
+
+## Q78. Monitor commands
+
+A monitor runs a shell command for the whole session. `claude plugin validate` lists it; SubmitReady reads only its presence (B23, unverified publishers). Reproduced: an inline monitor piping a download into `sh` draws only B21 and B23.
+
+Proposed: read monitor commands like headersHelper, so the command rules apply. Same risk and tests as Q70.
+
+## Q80. A local server that does not run a file in the plugin
+
+The checklist says to start each local server "by running a file in the plugin with plain arguments", else it is held as **MCP server command wasn't read**. B07 flags only shells and `npm run`, so a bare `release-notes-store` passes with `--verified`.
+
+Proposed: decide after the b02 result shows how the portal treats it. Launchers such as `npx` with a pinned package have their own rules and must be excluded.
 
 ## MCP documentation (R43)
 
 The reserved-name, `headersHelper` and sdk passages were read. The long page was searched again, not read whole, so R43 stays partial.
 
-## When to build
+## When to build (Q79)
 
-If you approve any of Q68-Q73 or Q75, the cheapest point is together with the Phase 4B changes: one ruleset version and one review. Q74 touches only CI and can go at any time.
+Proposed: build the approved rule changes together with the Phase 4B changes, as one ruleset version and one review. The other choice is now, as its own version. Q74 touches only CI and can go at any time.

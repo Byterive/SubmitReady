@@ -1,5 +1,7 @@
 # Portal Validate: three probe plugins
 
+The current run steps and how results are read are in `../phase-04b/PORTAL-EVIDENCE.md` (2027-01-02), which replaces the steps below.
+
 Purpose: find out whether the portal's Validate still blocks command hooks (rule B01) and local MCP servers (rule B02) for an organization without Verified status (Q50, Q53, Q57). Run this before Phase 4. Press **Validate** only. Do not press **Submit for review**.
 
 The plugins are in `_livetest/validate-dummies/` on the development machine (ignored by Git). Their full contents are at the end of this page.

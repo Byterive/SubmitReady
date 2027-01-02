@@ -77,7 +77,8 @@ B01 is decided by `b01-command-hook`, B02 by `b02-local-server`.
 | control does not pass | the probe or the account is wrong; nothing is concluded about B01 or B02 |
 | blocked, and the finding names the hook or the local server | the rule stays |
 | passes, or only warns about it | the rule is lowered to match, with this result as evidence |
-| held for a reviewer or "will be refused" because of it | the rule takes that level |
+| the only finding on b02 is **MCP server command wasn't read** | the local server was not blocked at Validate; the hold is about how the command is written (the probe names a program, not a file in the plugin), so B02 does not take that level. SubmitReady's B07 does not cover this case (Q80) |
+| held for a reviewer or "will be refused" because it is a command hook or a local server | the rule takes that level |
 | fails only for something unrelated | inconclusive; fix the probe and run again |
 | wording does not say what was refused | inconclusive; keep the rule and record the text |
 | Verified status is yes | says nothing about organizations without it |
@@ -85,6 +86,8 @@ B01 is decided by `b01-command-hook`, B02 by `b02-local-server`.
 Validate does not run the security scan or the policy review, so a pass here is not a pass after submission.
 
 One official page bears on B02 without settling it: [Publish to the directory](https://claude.com/docs/directory/publish.md) says a local MCP server is distributed through the directory by including it in a plugin bundle (read 2027-01-02). It does not mention Verified status.
+
+The [pre-submission checklist](https://claude.com/docs/plugins/pre-submission-checklist.md) also sets conditions on hook and local server commands (paths from `${CLAUDE_PLUGIN_ROOT}`, no inline program, a file in the plugin for a server) in rows that do not mention Verified status. That is context for B01 and B02, not proof either way.
 
 ## After the results arrive
 
