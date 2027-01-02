@@ -12,7 +12,7 @@ Phase 4B is **prepared, not complete**. B01 and B02 are unchanged until these re
 
 ## Probes, checked again on 2027-01-02
 
-SubmitReady rules 2027.01.02.1, Claude Code 2.1.357, Windows. The files match the contents printed in `../phase-02/VALIDATE-DUMMIES.md`.
+SubmitReady rules 2027.01.02.1 and again 2027.01.02.2 (same findings), Claude Code 2.1.357, Windows. The files match the contents printed in `../phase-02/VALIDATE-DUMMIES.md`.
 
 | Folder (under `F:\Claude_plugins\SubmitReady\_livetest\validate-dummies\`) | SubmitReady | `claude plugin validate --profile directory` |
 |-|-|-|

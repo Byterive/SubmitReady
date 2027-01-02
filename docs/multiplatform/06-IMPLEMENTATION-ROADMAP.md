@@ -79,6 +79,17 @@ platforms.
 - **Test:** unit; real-world spot check on kickoff and guidebook.
 - **Rollback:** per rule module.
 
+## Approved order and distribution strategy (2027-01-02)
+
+- Phase 4B.1: Claude validation improvements that need no portal evidence (built; see phase-04b1/REVIEW.md).
+- Phase 4B: B01 and B02 from the portal probe results (waiting); the B07 question is decided with them.
+- Then the Claude release branch, written by CI from an explicit include list, before the next submission.
+- Then the standard, strict and documented-only profiles.
+- Antigravity: publish a package from GitHub first. Apply to the Antigravity Marketplace later, once the publisher details it would be listed under are settled.
+- OpenAI: ask about eligibility before building a submission.
+
+Nothing here is published, submitted or applied for.
+
 ## Phase 5: platform adapters
 
 - **Needs:** Phases 3 and 4; Q46.
