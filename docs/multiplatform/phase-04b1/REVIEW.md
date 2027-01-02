@@ -8,7 +8,7 @@ updated: 2027-01-02
 
 # Phase 4B.1 review file
 
-Everything needed to review the phase without repository access. Branch feature/multi-platform-validation, from afb1c3b to ea468fb (code), CI run 53263509672 passed. Rule set **2027.01.02.2**, report schema 1.1 (unchanged), 63 rules (was 59). Nothing was merged, published, submitted or sent. Phase 4B (B01, B02) still waits for the portal probe results.
+Everything needed to review the phase without repository access. Branch feature/multi-platform-validation, from afb1c3b to 5619c9e (code), CI run 53264273439 passed. Rule set **2027.01.02.3** (.2 was an interim set with the same results), report schema 1.1 (unchanged), 63 rules (was 59). Nothing was merged, published, submitted or sent. Phase 4B (B01, B02) still waits for the portal probe results.
 
 ## What changed
 
@@ -24,7 +24,7 @@ Everything needed to review the phase without repository access. Branch feature/
 | 75 | L35 new | block: a declared component path that is not in the plugin | runtime | manifest reference; `claude plugin validate` fails it |
 | 78 | command rules | monitor commands are read like headersHelper | runtime for B27 | components page, manifest reference |
 
-Pages, read 2027-01-02: [MCP](https://code.claude.com/docs/en/mcp) (passages, not the whole page), [manifest reference](https://code.claude.com/docs/en/plugins/manifest-reference), [plugin loading](https://code.claude.com/docs/en/plugins/loading), [pre-submission checklist](https://claude.com/docs/plugins/pre-submission-checklist). Every rule's metadata now has an `effect` (submission, runtime or both), shown by `rules list --format json` and the generated rule reference.
+Pages, read 2027-01-02: [MCP](https://code.claude.com/docs/en/mcp) (passages, not the whole page), [manifest reference](https://code.claude.com/docs/en/plugins/manifest-reference), [plugin loading](https://code.claude.com/docs/en/plugins/loading), [pre-submission checklist](https://claude.com/docs/plugins/pre-submission-checklist). Every rule is now listed by name with an `effect`, shown by `rules list --format json` and the generated rule reference: submission (the directory's checks report it, as published or as publishers report; nothing is claimed about Claude Code), runtime (Claude Code does not load or run it; no directory result is published), both (B04, B05, B18, L03, L21, L25, L26) or house (L17, L31, L32). Finding reports have no new field (schema stays 1.1); the plugin's skill says which four rules are runtime-only.
 
 Commands are read as text and never run; a test plants commands that would create a file and checks that none does.
 
@@ -38,7 +38,7 @@ B01, B02 and B07: identical findings, ids, results and messages between the old 
 2. **B08 holds an ordinary `node` helper,** as it does a hook or server running a non-shell file. The checklist does not name headersHelper there.
 3. **A missing hooks, MCP or LSP file now draws two findings:** L32 (hold, unchanged) and L35 (block).
 4. **L15 blocks** a README that reaches 40 words only through indented code, marked inferred: the directory's counting method is not documented.
-5. **`effect`** was examined for the four new rules, L21 and B05. The other rules default to submission and were not reclassified.
+5. **`effect` "submission" makes no runtime claim.** The seven "both" rules are the ones the pages read settle; others may also fail in Claude Code and have not been examined for that. L03 as "both" rests partly on our reading.
 6. **B27 for a monitor rests on the documentation alone:** `claude plugin validate` 2.1.357 passes it. It does reject the headersHelper case.
 7. **L21 applies the same block to theme and monitor paths,** where the source is the reference, not the checklist row.
 
@@ -46,8 +46,8 @@ B01, B02 and B07: identical findings, ids, results and messages between the old 
 
 | Run | Result |
 | - | - |
-| Windows, Python 3.14 | 504 tests, OK, 6 skipped |
-| CI, Python 3.11 and 3.13, ubuntu-26.04 | 504 tests each, OK, 3 skipped; no Node.js annotation |
+| Windows, Python 3.14 | 505 tests, OK, 6 skipped |
+| CI, Python 3.11 and 3.13, ubuntu-26.04 | 505 tests each, OK, 3 skipped; no Node.js annotation |
 | Self-check with `--verified` | exit 0; word-check warnings only, plus the icon field |
 | Old and new code on 95 installed plugins | no difference at all |
 
@@ -55,9 +55,9 @@ The 95 plugins triggered no new rule, so that run shows no new false positive on
 
 ## Lite checklists (Q41, Q42)
 
-Compared with the published checklist, and updated as 0.1.1 on the **local branch `lite-checklists`** (commit 6861017, from `directory`). It is **not pushed** and must not be merged into `directory` while the submission from that branch is being decided, because a new commit there replaces the version under review. Rules B18-B20 and docs/submission.md are kept.
+Compared with the published checklist, and updated as 0.1.1 on the **local branch `lite-checklists`** (commit 8cc8d3f, from `directory`). It is **not pushed** and must not be merged into `directory` while the submission from that branch is being decided, because a new commit there replaces the version under review. Rules B18-B20 and docs/submission.md are kept.
 
-Corrected to match the page: .ico is held; a name that only breaks the pattern warns; an unused link warns; the file size, binary file, MCP type, bundle, launcher, hooks file and front matter rows. Added: writing systems, forks, pinned packages. Portal and community observations are kept and labelled, and a new page lists each disagreement. Both validators pass; the only SubmitReady warnings are three word-check ones on file names the old text already had. Lite does not include this phase's runtime checks.
+Corrected to match the page: .ico is held; a name that only breaks the pattern warns; an unused link warns; the file size, binary file, MCP type, bundle, launcher, hooks file and front matter rows. Added: writing systems, forks, pinned packages. Portal and community observations are kept and labelled (ICO stays on the reported accepted list), and a new page lists each disagreement, including .ico, lockfiles and mods. Both validators pass; the only SubmitReady warnings are three word-check ones on file names the old text already had. Lite does not include this phase's runtime checks.
 
 ## OpenAI inquiry (Q37) and distribution (Q38, Q39)
 
@@ -70,12 +70,12 @@ The inquiry draft covers the eight points. It holds personal details, so it is k
 | Q68-Q73, Q75, Q78 | Done | tables above; test_phase4b1 |
 | Q74, runner checked first | Done | release notes and run log; CI green |
 | Commands never executed | Done | NeverRunTest |
-| Runtime told apart from submission | Done, with call 5 | `effect`; finding texts |
+| Runtime told apart from submission | Done, with call 5 | `effect`; finding texts; the skill |
 | Path checks on all component types | Done | MissingPathTest.test_every_kind_of_component_path |
 | Absent undeclared default folders not blocked | Done | test_absent_default_folders_that_nobody_named_are_fine |
 | Code blocks told from list content | Done | IndentedCodeTest; block quotes are not parsed |
 | B01, B02, B07 preserved | Done | comparison above |
-| Own ruleset version, fixtures, sources, metadata | Done | 2027.01.02.2; catalogue.py |
+| Own ruleset version, fixtures, sources, metadata | Done | 2027.01.02.3; catalogue.py |
 | Q37 draft, not sent | Done | kept local |
 | Q38, Q39 recorded | Done | roadmap |
 | Q41, Q42 | Done, not pushed | diff below |
@@ -143,10 +143,10 @@ index ceda255..ac18ba4 100644
  6. Then list, under "Not checked", everything you couldn't confirm. Say that Validate in the developer portal has the final word.
  
 diff --git a/submitready-lite/skills/plugin-preflight/behaviour.md b/submitready-lite/skills/plugin-preflight/behaviour.md
-index 8af57e0..482bbfa 100644
+index 8af57e0..462fa1a 100644
 --- a/submitready-lite/skills/plugin-preflight/behaviour.md
 +++ b/submitready-lite/skills/plugin-preflight/behaviour.md
-@@ -5,17 +5,19 @@ Read hooks, server settings, skills, commands and scripts for these.
+@@ -5,17 +5,20 @@ Read hooks, server settings, skills, commands and scripts for these.
  | Check | Result |
  |---|---|
  | Command hooks, or local MCP servers, without Verified status (reported by plugin authors, not on the published checklist) | Blocks |
@@ -158,7 +158,9 @@ index 8af57e0..482bbfa 100644
 +| MCP settings that can't be read, a remote server of a type other than http, sse or ws, or an address that isn't secure | Blocks |
 +| A package launcher without an exact version, or Python started from a registry version instead of a lockfile | Blocks |
  | Installing or cloning code in a way the directory can't check | Will be refused |
- | A dependency install from a lockfile | Held for review |
+-| A dependency install from a lockfile | Held for review |
++| A dependency install from a lockfile | Held for review (authors report it refused without Verified status) |
++| A hooks module (a mod) without Verified status (authors report it refused; the checklist accepts it) | Warning |
  | A settings file that changes where packages come from | Held, or Blocks beside a launcher |
 -| A server given as a bundle file, started through a shell or a package script, or a script that runs other code | Held for review |
 +| A server given as a bundle file | Held for review; Blocks when fetched from a web address |
@@ -171,7 +173,7 @@ index 8af57e0..482bbfa 100644
  | Skills that pre-approve more than reading tools, beside a dependency install | Blocks |
  | Network use the README doesn't mention | Warning |
 diff --git a/submitready-lite/skills/plugin-preflight/files.md b/submitready-lite/skills/plugin-preflight/files.md
-index ba9ff8b..5475f69 100644
+index ba9ff8b..8b6e3cf 100644
 --- a/submitready-lite/skills/plugin-preflight/files.md
 +++ b/submitready-lite/skills/plugin-preflight/files.md
 @@ -2,9 +2,9 @@
@@ -182,7 +184,7 @@ index ba9ff8b..5475f69 100644
 +Skip this section for a Verified organization. Seen in a portal report, not in the published checklist (see [sources](sources.md)).
  
 -- Only Markdown, text, JSON, YAML and PNG, JPEG, GIF, WebP or ICO images are accepted. Any script or program file blocks, whatever its name, including web page, stylesheet and source code files.
-+- Only Markdown, text, JSON, YAML and PNG, JPEG, GIF or WebP images are accepted (an ICO image is held for everyone). Any script or program file blocks, whatever its name, including web page, stylesheet and source code files.
++- Only Markdown, text, JSON, YAML and PNG, JPEG, GIF, WebP or ICO images are on the accepted list. An ICO image is still held for everyone by the published checklist (see [sources](sources.md)). Any script or program file blocks, whatever its name, including web page, stylesheet and source code files.
  - A file whose first line marks it as a script (a hash sign and an exclamation mark) blocks.
  - Package manager lists and settings block, such as package.json, a requirements list, pyproject.toml or a lockfile. So do build files such as a Makefile, a Dockerfile or a compose file.
  - Instruction files named CLAUDE or AGENTS (any capitals) block. Put instructions in skills.
@@ -240,10 +242,10 @@ index 2e5e190..b26e3f5 100644
  
 diff --git a/submitready-lite/skills/plugin-preflight/sources.md b/submitready-lite/skills/plugin-preflight/sources.md
 new file mode 100644
-index 0000000..d770eea
+index 0000000..aee77d3
 --- /dev/null
 +++ b/submitready-lite/skills/plugin-preflight/sources.md
-@@ -0,0 +1,19 @@
+@@ -0,0 +1,22 @@
 +# Where the checks come from
 +
 +Compared on 2 January 2027. Three kinds of evidence, strongest first:
@@ -258,14 +260,17 @@ index 0000000..d770eea
 +
 +| Subject | Published | Seen or reported | What to report |
 +|---|---|---|---|
-+| Script, program, package list and build files without Verified status | Not refused | Portal report: refused | Blocks, and say it comes from a portal report |
++| Script, program and build files without Verified status | Not refused | Portal report: refused | Blocks, and say it comes from a portal report |
++| Package list files and lockfiles without Verified status | A lockfile install is held for review | Portal report: the files are refused. Authors' reports: a lockfile install is refused | Blocks, and say the published checklist says held |
++| An .ico image | Held for review, for everyone | Authors' reports quoting the portal: ICO is among the accepted images without Verified status | Held, and say the reports differ |
++| Hooks modules (mods) without Verified status | Accepted in the hooks file | Authors' reports: refused | Warning |
 +| Instruction files named CLAUDE or AGENTS without Verified status | Not mentioned | Portal report: refused | Blocks, and say it comes from a portal report |
 +| An image or font named in code | Held for review | Portal report: refused without Verified status | Both, by status |
 +| Command hooks and local MCP servers without Verified status | A local server that does not run a plugin file is held; command hooks are not refused | Authors' reports: refused | Blocks, and say it is reported, not published |
-+| The icon field | Listed by the reference | Authors' reports: flagged | Warning |
++| The icon field, and where the icon file goes | The reference lists the field | Authors' reports: flagged | Warning |
 ~~~~
 
-## Code diff (afb1c3b to ea468fb)
+## Code diff (afb1c3b to 5619c9e)
 
 ~~~~diff
 diff --git a/.github/workflows/tests.yml b/.github/workflows/tests.yml
@@ -284,14 +289,14 @@ index 10b6ff1..ed54e32 100644
            python-version: ${{ matrix.python }}
        - name: Unit tests
 diff --git a/CHANGELOG.md b/CHANGELOG.md
-index b5f2138..3273113 100644
+index b5f2138..515c6ce 100644
 --- a/CHANGELOG.md
 +++ b/CHANGELOG.md
 @@ -2,6 +2,10 @@
  
  ## 0.1.0 (unreleased)
  
-+- Claude rule changes (rule set 2027.01.02.2): missing component paths, theme
++- Claude rule changes (rule set 2027.01.02.3): missing component paths, theme
 +  and monitor path forms, backslashes, reserved server names, sdk servers,
 +  headersHelper and monitor commands, and indented code in the README. Each
 +  rule says whether the directory or Claude Code is what fails.
@@ -321,16 +326,16 @@ index d6a492d..f129e1e 100644
  - **submitready/rules/restricted.py:** files the directory accepts only from Verified organizations.
  - **submitready/rules/config.py:** hook file, server environment, tool-approval, manifest field and policy text rules.
 diff --git a/docs/migration.md b/docs/migration.md
-index 6e31721..f61c11b 100644
+index 6e31721..9f6ce11 100644
 --- a/docs/migration.md
 +++ b/docs/migration.md
 @@ -8,6 +8,35 @@ updated: 2027-01-02
  
  # Migration
  
-+## Rule set 2027.01.02.2
++## Rule set 2027.01.02.3
 +
-+Coming from 2027.01.02.1. The report schema stays 1.1. 63 rules (was 59). Finding ids of findings that are still reported do not change, except B05's finding for an sdk server.
++Coming from 2027.01.02.1 (2027.01.02.2 was an interim set on the development branch with the same results). The report schema stays 1.1. 63 rules (was 59). Finding ids of findings that are still reported do not change, except B05's finding for an sdk server.
 +
 +### A run can now exit higher
 +
@@ -355,13 +360,13 @@ index 6e31721..f61c11b 100644
 +
 +B05 now says that a plugin cannot declare an `sdk` server. Its key is `sdk:<name>`, so an id saved for that server changes. An sdk entry that also has a command was not reported by B05 before.
 +
-+`submitready rules list --format json` and `list_rules()` give each rule an `effect`: `submission` (the directory refuses or holds it), `runtime` (Claude Code does not load or run it) or `both`.
++`submitready rules list --format json` and `list_rules()` give each rule an `effect`: `submission` (the directory's checks report it, as published or as publishers report; nothing is claimed about Claude Code), `runtime` (Claude Code does not load or run it; no directory result is published), `both` (the pages read say both) or `house` (SubmitReady's own check).
 +
  ## Rule set 2027.01.02.1
  
  Coming from schema 1.0 ids: migrate through rule set 2027.01.02 first (see below). This release rewords L09 and L15 messages, so matching a 1.0 report straight against a newer one leaves those unmatched.
 diff --git a/docs/python-api.md b/docs/python-api.md
-index 72393c8..df68f21 100644
+index 72393c8..55a3ed1 100644
 --- a/docs/python-api.md
 +++ b/docs/python-api.md
 @@ -41,7 +41,7 @@ Nothing is printed, nothing asks a question, and the plugin is never changed or
@@ -369,7 +374,7 @@ index 72393c8..df68f21 100644
  ## Other functions
  
 -- `list_rules()`: every rule with its severity, category, description, confidence, evidence, notes, conflicts, last verified date, fix and remediation.
-+- `list_rules()`: every rule with its severity, category, effect (submission, runtime or both), description, confidence, evidence, notes, conflicts, last verified date, fix and remediation.
++- `list_rules()`: every rule with its severity, category, effect (submission, runtime, both or house), description, confidence, evidence, notes, conflicts, last verified date, fix and remediation.
  - `versions()`: schema, tool and rule-set versions, and the targets.
  - `report_schema()`: the JSON Schema.
  - `TARGETS`: `("claude",)`.
@@ -393,6 +398,18 @@ index 8452029..eb387bb 100644
              ", ".join("%s: %s" % (e["source_id"], e["type"]) for e in r["evidence"]), r["last_verified"],
              r["remediation"]["automatic"]))
      lines += ["", "## Descriptions, fixes, conflicts and limits", ""]
+diff --git a/skills/plugin-preflight/SKILL.md b/skills/plugin-preflight/SKILL.md
+index 45d99a8..f80b5e7 100644
+--- a/skills/plugin-preflight/SKILL.md
++++ b/skills/plugin-preflight/SKILL.md
+@@ -51,6 +51,7 @@ them. The checker only reads the plugin. It never changes the original folder.
+ - Without Verified status the portal doesn't accept scripts, programs and some other files (L28).
+   That comes from a portal report, not the published checklist, and SubmitReady checks only part of it.
+ - Holds from rules L31 and L32 are SubmitReady's own, not the directory's. Say so.
++- Findings from rules L35, L36, B26 and B27 are things Claude Code itself will not load or run, not published directory restrictions. Say so.
+ - Environment files such as `.env` are never opened. Don't open one yourself to
+   fill the gap; ask the person to check it.
+ - Credentials are masked in the report. Never print a full credential, and tell
 diff --git a/submitready/api.py b/submitready/api.py
 index 4384ca6..5668b9c 100644
 --- a/submitready/api.py
@@ -407,7 +424,7 @@ index 4384ca6..5668b9c 100644
              "confidence": r.confidence,
              "evidence": [{"source_id": evidence.source(x.source).id, "type": evidence.kind_of(x),
 diff --git a/submitready/core/contract.py b/submitready/core/contract.py
-index 7caebcb..cd319e9 100644
+index 7caebcb..dd703f9 100644
 --- a/submitready/core/contract.py
 +++ b/submitready/core/contract.py
 @@ -10,7 +10,7 @@ from .. import __version__
@@ -415,12 +432,12 @@ index 7caebcb..cd319e9 100644
  
  SCHEMA_VERSION = "1.1"
 -RULESET_VERSION = "2027.01.02.1"
-+RULESET_VERSION = "2027.01.02.2"
++RULESET_VERSION = "2027.01.02.3"
  
  # "passed" means the local checks passed. It says nothing about the publisher or the review.
  BY_EXIT_CODE = {0: "passed", 1: "held", 2: "blocked", 3: "not_run", 4: "incomplete"}
 diff --git a/submitready/core/evidence.py b/submitready/core/evidence.py
-index 1ce7bd9..78e24ec 100644
+index 1ce7bd9..a0ed32e 100644
 --- a/submitready/core/evidence.py
 +++ b/submitready/core/evidence.py
 @@ -97,12 +97,14 @@ def link_dict(link, freshness):
@@ -434,8 +451,8 @@ index 1ce7bd9..78e24ec 100644
  ACTION_WORDS = ("add", "edit", "remove", "move", "rename", "replace", "review")
  AUTOMATIC_WORDS = ("yes", "conditional", "no")
  PUBLISHERS = ("all", "not_verified")
-+# What goes wrong: the directory refuses or holds it, Claude Code does not load or run it, or both.
-+EFFECTS = ("submission", "runtime", "both")
++# What goes wrong. The catalogue defines each word.
++EFFECTS = ("submission", "runtime", "both", "house")
  
  
  def metadata_problems(rules):
@@ -578,7 +595,7 @@ index 9ef0d1d..88e5f7a 100644
 -                    yield found("calls-a-file", "%s runs another file in the plugin" % f, f)
 +                    yield found(tag + "calls-a-file", "%s runs another file in the plugin" % f, f, basis=basis)
 diff --git a/submitready/rules/catalogue.py b/submitready/rules/catalogue.py
-index 47dce84..334cdd0 100644
+index 47dce84..fb07790 100644
 --- a/submitready/rules/catalogue.py
 +++ b/submitready/rules/catalogue.py
 @@ -4,7 +4,8 @@ The id, title, result, first source and fix step stay with the rule's check. Eve
@@ -586,27 +603,40 @@ index 47dce84..334cdd0 100644
  marked as disagreeing, and rules out high confidence. "verified" is the day the rule was last compared
  with its sources. "publisher" is not_verified where the result is only for publishers without Verified
 -status; "verified_effect" says what a Verified publisher gets where that differs.
-+status; "verified_effect" says what a Verified publisher gets where that differs. "effect" is submission where the
-+directory refuses or holds it, runtime where Claude Code does not load or run it, and both where it does both.
++status; "verified_effect" says what a Verified publisher gets where that differs. "effect" comes from EFFECT_OF below;
++every rule is listed there by name, so a new rule has none until someone decides.
  """
  from ..core.evidence import Basis
  from ..core.engine import (SRC_CHECKLIST, SRC_COMPONENTS, SRC_GIT_ATTRIBUTES, SRC_LOADING, SRC_MANIFEST, SRC_MCP,
-@@ -16,12 +17,12 @@ META = {}
+@@ -14,6 +15,18 @@ READ = "2027-01-02"  # compared with the official pages and the community issue
+ SEEN = "2026-12-31"  # rests on the portal report of that day, not seen again since
+ META = {}
  
++# What goes wrong. submission: the directory's checks report it, as published or as publishers report; nothing is
++# claimed about Claude Code. runtime: Claude Code does not load or run it, and no directory result is published.
++# both: the pages read say both. house: SubmitReady's own check.
++EFFECT_OF = {rule_id: effect for effect, ids in (
++    ("runtime", "B26 B27 L35 L36"),
++    ("both", "B04 B05 B18 L03 L21 L25 L26"),
++    ("house", "L17 L31 L32"),
++    ("submission", "B01 B02 B03 B06 B07 B08 B09 B10 B11 B12 B13 B14 B15 B16 B17 B19 B20 B21 B22 B23 B24 B25 "
++                   "L01 L02 L04 L05 L06 L07 L08 L09 L10 L11 L12 L13 L14 L15 L16 L18 L19 L20 L22 L23 L24 L27 L28 "
++                   "L29 L30 L33 L34"),
++) for rule_id in ids.split()}
++
  
  def _meta(rule_id, category, confidence, action, description, automatic="no", also=(), conflicts="", notes="",
--          publisher="all", verified=READ, verified_effect=""):
-+          publisher="all", verified=READ, verified_effect="", effect="submission"):
-     example = "test_rule_examples.RuleExamples.test_%s_" % rule_id
+           publisher="all", verified=READ, verified_effect=""):
+@@ -21,7 +34,7 @@ def _meta(rule_id, category, confidence, action, description, automatic="no", al
      META[rule_id] = {"category": category, "confidence": confidence, "action": action, "description": description,
                       "automatic": automatic, "also": tuple(also), "conflicts": conflicts, "notes": notes,
                       "publisher": publisher, "verified": verified, "verified_effect": verified_effect,
 -                     "manifest_versions": "any",
-+                     "manifest_versions": "any", "effect": effect,
++                     "manifest_versions": "any", "effect": EFFECT_OF.get(rule_id),
                       "passing_test": example + "passes", "failing_test": example + "fails"}
  
  
-@@ -62,7 +63,8 @@ _meta("L14", "files", "high", "remove", "A file is not text, a whole PNG, JPEG,
+@@ -62,7 +75,8 @@ _meta("L14", "files", "high", "remove", "A file is not text, a whole PNG, JPEG,
  _meta("L15", "documentation", "medium", "edit", "There is no README of at least 40 words outside code blocks.",
        notes="Inline code counts: the checklist leaves out only code blocks. Comments and link addresses are counted, and "
              "a README that reaches 40 only with them gets a warning. Japanese or Chinese text without spaces that "
@@ -616,20 +646,18 @@ index 47dce84..334cdd0 100644
  _meta("L16", "documentation", "high", "add", "There is no LICENSE file and no license field.")
  _meta("L17", "manifest", "medium", "edit", "The listing icon is missing, unreadable, not square or not where "
        "expected.", automatic="conditional", also=[Basis(SRC_VALIDATE), Basis(SRC_VERIFIED_ISSUE, conflicts=True)],
-@@ -77,8 +79,10 @@ _meta("L19", "manifest", "medium", "edit", "displayName or author.name holds inv
-             "system. Latin beside one of those is a warning, our reading of one writing system.")
+@@ -78,7 +92,9 @@ _meta("L19", "manifest", "medium", "edit", "displayName or author.name holds inv
  _meta("L20", "manifest", "high", "edit", "A component key is misspelled or sits inside experimental.")
  _meta("L21", "manifest", "high", "edit", "A component path climbs out, is absolute or does not start with ./.",
--      also=[Basis(SRC_MANIFEST)],
+       also=[Basis(SRC_MANIFEST)],
 -      notes="An https:// bundle in mcpServers is allowed here, as the reference allows it; B06 reports the bundle.")
-+      also=[Basis(SRC_MANIFEST)], effect="both",
 +      notes="An https:// bundle in mcpServers is allowed here, as the reference allows it; B06 reports the bundle. "
 +            "Command map sources, experimental themes and monitors paths and their top-level forms are read too; for "
 +            "themes and monitors the source is the reference, not the checklist.")
  _meta("L22", "manifest", "high", "edit", "description, version or author is not set.")
  _meta("L23", "manifest", "medium", "edit", "A listing link is not https.",
        notes="The reference asks for https in four fields; homepage is SubmitReady's addition. The warning is our "
-@@ -118,23 +122,24 @@ _meta("B02", "mcp", "low", "replace", "The plugin has an MCP server that runs on
+@@ -118,23 +134,24 @@ _meta("B02", "mcp", "low", "replace", "The plugin has an MCP server that runs on
        also=[Basis(SRC_CHECKLIST, conflicts=True)], conflicts=REFUSED_NOT_HELD, publisher="not_verified",
        verified_effect="a note", notes="Awaits Byterive's own Validate run.")
  _meta("B03", "hooks", "medium", "edit", "A hook or server command uses another variable, a substitution, a wildcard "
@@ -639,8 +667,7 @@ index 47dce84..334cdd0 100644
 +_meta("B04", "hooks", "high", "edit", "A command or script climbs above ${CLAUDE_PLUGIN_ROOT}.",
 +      notes="headersHelper and monitor commands are read too; the checklist does not name them, so those findings are marked inferred.")
  _meta("B05", "mcp", "high", "edit", "An MCP server entry is invalid or its remote address is not https.",
--      also=[Basis(SRC_MCP)],
-+      also=[Basis(SRC_MCP)], effect="both",
+       also=[Basis(SRC_MCP)],
        notes="The checklist lists the types http, sse and ws. Claude Code also loads streamable-http, which is still "
 -            "reported, rated medium. Entries of type sdk, which Claude Code skips, are not treated specially.")
 +            "reported, rated medium. An sdk server is blocked because only an SDK host can register one.")
@@ -661,22 +688,20 @@ index 47dce84..334cdd0 100644
              "marked inferred: only Verified organizations may run packages at all.")
  _meta("B11", "packages", "medium", "review", "A root lockfile makes Claude Code install packages.",
        also=[Basis(SRC_VERIFIED_ISSUE, conflicts=True)], conflicts=REFUSED_NOT_HELD)
-@@ -177,3 +182,16 @@ _meta("L33", "hooks", "low", "review", "The plugin ships a mod.",
+@@ -177,3 +194,14 @@ _meta("L33", "hooks", "low", "review", "The plugin ships a mod.",
        conflicts="The checklist accepts a modules array in hooks.json; publishers report mods refused without Verified "
                  "status.", notes="Provisional.")
  _meta("L34", "layout", "low", "review", "The plugin has workflows.", publisher="not_verified", verified_effect="the rule is not run", notes="One publisher report. Provisional.")
 +
 +# ---- what Claude Code itself does not load or run
-+_meta("L35", "manifest", "high", "edit", "plugin.json names a component path that is not in the plugin.",
-+      effect="runtime", notes="Only paths plugin.json names are looked for; an absent default folder is fine. A missing "
++_meta("L35", "manifest", "high", "edit", "plugin.json names a component path that is not in the plugin.", notes="Only paths plugin.json names are looked for; an absent default folder is fine. A missing "
 +      "hooks, MCP or LSP file is also held by L32. Paths behind a link or submodule are left to L09.")
-+_meta("L36", "manifest", "high", "edit", "A component path holds a backslash.", effect="runtime",
++_meta("L36", "manifest", "high", "edit", "A component path holds a backslash.",
 +      notes="Documented for Claude Code on macOS and Linux. What the directory does is not documented.")
-+_meta("B26", "mcp", "low", "rename", "An MCP server has a name Claude Code keeps for a built-in server.",
-+      effect="runtime", notes="The page says the reserved names include these five, so the list may be incomplete. It "
++_meta("B26", "mcp", "low", "rename", "An MCP server has a name Claude Code keeps for a built-in server.", notes="The page says the reserved names include these five, so the list may be incomplete. It "
 +      "does not say whether a plugin's server is skipped too.")
 +_meta("B27", "configuration", "high", "edit", "A headersHelper or monitor command uses a ${user_config.*} value.",
-+      also=[Basis(SRC_MCP)], effect="runtime",
++      also=[Basis(SRC_MCP)],
 +      notes="Shell-form hook commands reject these values too; no rule reports that yet.")
 diff --git a/submitready/rules/manifest.py b/submitready/rules/manifest.py
 index 4506479..2172210 100644
@@ -963,10 +988,10 @@ index 07b6745..b979d9f 100644
          if text is not None:
 diff --git a/submitready/rules/runtime.py b/submitready/rules/runtime.py
 new file mode 100644
-index 0000000..f9cd399
+index 0000000..86f79fe
 --- /dev/null
 +++ b/submitready/rules/runtime.py
-@@ -0,0 +1,73 @@
+@@ -0,0 +1,75 @@
 +"""What Claude Code itself will not load or run (L35, L36, B26, B27).
 +
 +These are runtime failures read from the Claude Code documentation, not restrictions of the plugin
@@ -990,6 +1015,8 @@ index 0000000..f9cd399
 +        return True
 +    # Behind a link or a submodule: L09 reports those, and what is behind them was not read.
 +    held = set(ctx.layout.links) | set(ctx.layout.submodules)
++    if any(h.startswith(rel + "/") for h in held):
++        return True
 +    parts = rel.split("/")
 +    return any("/".join(parts[:i]) in held for i in range(1, len(parts) + 1))
 +
@@ -1028,8 +1055,8 @@ index 0000000..f9cd399
 +
 +
 +@rule("B27", "Option value in a command Claude Code will not fill in", "block", SRC_MANIFEST,
-+      "Keep ${user_config.*} out of headersHelper and monitor commands. Read the value inside the script, or pass it "
-+      "in the server's headers or env.")
++      "Keep ${user_config.*} out of headersHelper and monitor commands. For a server, put it in headers or have the "
++      "helper script read a config file. A monitor script has to get the value on its own.")
 +def options_in_commands(ctx):
 +    for src, name, command in helper_commands(ctx):
 +        if OPTION in command:
@@ -1041,7 +1068,7 @@ index 0000000..f9cd399
 +            yield found("monitor:%s" % redact(name), "monitor %s uses an option value in its command; Claude Code "
 +                        "fails the monitor instead of running it" % redact(name), src)
 diff --git a/tests/test_contract.py b/tests/test_contract.py
-index d44f1b1..de0eed8 100644
+index d44f1b1..ec965eb 100644
 --- a/tests/test_contract.py
 +++ b/tests/test_contract.py
 @@ -242,7 +242,7 @@ class AutomaticFixTest(helpers.PluginTest):
@@ -1049,25 +1076,25 @@ index d44f1b1..de0eed8 100644
  
  PINNED = ["L04-9290bd744309", "L16-4864da0740da", "L28-eee50ad5e97c", "L30-979f65a569b9", "L17-926b738fd6ee"]
 -PINNED_RULES = ("2027.01.02.1", "64882a5e964dadda")
-+PINNED_RULES = ("2027.01.02.2", "ead3cf530036eecf")
++PINNED_RULES = ("2027.01.02.3", "cd2c8eecf0cc9b9c")
  
  if __name__ == "__main__":
      unittest.main()
 diff --git a/tests/test_phase4b1.py b/tests/test_phase4b1.py
 new file mode 100644
-index 0000000..da94fb7
+index 0000000..f47aede
 --- /dev/null
 +++ b/tests/test_phase4b1.py
-@@ -0,0 +1,299 @@
+@@ -0,0 +1,311 @@
 +"""Phase 4B.1: component paths, headersHelper and monitor commands, server names and types, indented code."""
 +import json
 +import os
-+import shutil
++import types
 +import unittest
 +
 +from submitready import api
 +from submitready.core import engine
-+from submitready.rules import load, manifest as manifest_rules, runtime
++from submitready.rules import catalogue, load, manifest as manifest_rules, runtime
 +from tests import helpers
 +
 +ROOT = helpers.PLUGIN_ROOT
@@ -1193,6 +1220,16 @@ index 0000000..da94fb7
 +        helpers.put(root, ".claude-plugin/plugin.json",
 +                    json.dumps(helpers.good_manifest(skills="./linked/release-notes")))
 +        self.assertEqual(engine.run(root, rules=[load()["L35"]]).findings, [])
++
++
++class HeldPathTest(unittest.TestCase):
++    def test_a_folder_holding_only_a_submodule_or_link_is_not_called_missing(self):
++        for links, submodules in (([], ["ext/lib"]), (["ext/lib"], [])):
++            ctx = types.SimpleNamespace(files=[], exists=lambda rel: False,
++                                        layout=types.SimpleNamespace(links=links, submodules=submodules))
++            for rel in ("ext", "ext/lib", "ext/lib/skill"):
++                self.assertTrue(runtime._present(ctx, rel), rel)
++            self.assertFalse(runtime._present(ctx, "other"))
 +
 +
 +class BackslashTest(Case):
@@ -1349,11 +1386,13 @@ index 0000000..da94fb7
 +
 +
 +class EffectTest(unittest.TestCase):
-+    def test_rules_say_whether_the_directory_or_claude_code_fails(self):
++    def test_every_rule_is_named_and_none_falls_back_to_a_default(self):
 +        effects = {r["id"]: r["effect"] for r in api.list_rules()}
++        self.assertEqual(set(effects), set(catalogue.EFFECT_OF))
 +        self.assertEqual({k for k, v in effects.items() if v == "runtime"}, {"B26", "B27", "L35", "L36"})
-+        self.assertEqual({k for k, v in effects.items() if v == "both"}, {"B05", "L21"})
-+        self.assertEqual(set(effects.values()), {"submission", "runtime", "both"})
++        self.assertEqual({k for k, v in effects.items() if v == "both"},
++                         {"B04", "B05", "B18", "L03", "L21", "L25", "L26"})
++        self.assertEqual({k for k, v in effects.items() if v == "house"}, {"L17", "L31", "L32"})
 +
 +
 +if __name__ == "__main__":
