@@ -4,8 +4,8 @@ The id, title, result, first source and fix step stay with the rule's check. Eve
 "also" adds evidence beside the first source. "conflicts" says how sources disagree, goes with a link
 marked as disagreeing, and rules out high confidence. "verified" is the day the rule was last compared
 with its sources. "publisher" is not_verified where the result is only for publishers without Verified
-status; "verified_effect" says what a Verified publisher gets where that differs. "effect" is submission where the
-directory refuses or holds it, runtime where Claude Code does not load or run it, and both where it does both.
+status; "verified_effect" says what a Verified publisher gets where that differs. "effect" comes from EFFECT_OF below;
+every rule is listed there by name, so a new rule has none until someone decides.
 """
 from ..core.evidence import Basis
 from ..core.engine import (SRC_CHECKLIST, SRC_COMPONENTS, SRC_GIT_ATTRIBUTES, SRC_LOADING, SRC_MANIFEST, SRC_MCP,
@@ -15,14 +15,26 @@ READ = "2027-01-02"  # compared with the official pages and the community issue 
 SEEN = "2026-12-31"  # rests on the portal report of that day, not seen again since
 META = {}
 
+# What goes wrong. submission: the directory's checks report it, as published or as publishers report; nothing is
+# claimed about Claude Code. runtime: Claude Code does not load or run it, and no directory result is published.
+# both: the pages read say both. house: SubmitReady's own check.
+EFFECT_OF = {rule_id: effect for effect, ids in (
+    ("runtime", "B26 B27 L35 L36"),
+    ("both", "B04 B05 B18 L03 L21 L25 L26"),
+    ("house", "L17 L31 L32"),
+    ("submission", "B01 B02 B03 B06 B07 B08 B09 B10 B11 B12 B13 B14 B15 B16 B17 B19 B20 B21 B22 B23 B24 B25 "
+                   "L01 L02 L04 L05 L06 L07 L08 L09 L10 L11 L12 L13 L14 L15 L16 L18 L19 L20 L22 L23 L24 L27 L28 "
+                   "L29 L30 L33 L34"),
+) for rule_id in ids.split()}
+
 
 def _meta(rule_id, category, confidence, action, description, automatic="no", also=(), conflicts="", notes="",
-          publisher="all", verified=READ, verified_effect="", effect="submission"):
+          publisher="all", verified=READ, verified_effect=""):
     example = "test_rule_examples.RuleExamples.test_%s_" % rule_id
     META[rule_id] = {"category": category, "confidence": confidence, "action": action, "description": description,
                      "automatic": automatic, "also": tuple(also), "conflicts": conflicts, "notes": notes,
                      "publisher": publisher, "verified": verified, "verified_effect": verified_effect,
-                     "manifest_versions": "any", "effect": effect,
+                     "manifest_versions": "any", "effect": EFFECT_OF.get(rule_id),
                      "passing_test": example + "passes", "failing_test": example + "fails"}
 
 
@@ -79,7 +91,7 @@ _meta("L19", "manifest", "medium", "edit", "displayName or author.name holds inv
             "system. Latin beside one of those is a warning, our reading of one writing system.")
 _meta("L20", "manifest", "high", "edit", "A component key is misspelled or sits inside experimental.")
 _meta("L21", "manifest", "high", "edit", "A component path climbs out, is absolute or does not start with ./.",
-      also=[Basis(SRC_MANIFEST)], effect="both",
+      also=[Basis(SRC_MANIFEST)],
       notes="An https:// bundle in mcpServers is allowed here, as the reference allows it; B06 reports the bundle. "
             "Command map sources, experimental themes and monitors paths and their top-level forms are read too; for "
             "themes and monitors the source is the reference, not the checklist.")
@@ -126,7 +138,7 @@ _meta("B03", "hooks", "medium", "edit", "A hook or server command uses another v
 _meta("B04", "hooks", "high", "edit", "A command or script climbs above ${CLAUDE_PLUGIN_ROOT}.",
       notes="headersHelper and monitor commands are read too; the checklist does not name them, so those findings are marked inferred.")
 _meta("B05", "mcp", "high", "edit", "An MCP server entry is invalid or its remote address is not https.",
-      also=[Basis(SRC_MCP)], effect="both",
+      also=[Basis(SRC_MCP)],
       notes="The checklist lists the types http, sse and ws. Claude Code also loads streamable-http, which is still "
             "reported, rated medium. An sdk server is blocked because only an SDK host can register one.")
 _meta("B06", "mcp", "high", "replace", "An MCP server is declared as a .mcpb or .dxt bundle.")
@@ -184,14 +196,12 @@ _meta("L33", "hooks", "low", "review", "The plugin ships a mod.",
 _meta("L34", "layout", "low", "review", "The plugin has workflows.", publisher="not_verified", verified_effect="the rule is not run", notes="One publisher report. Provisional.")
 
 # ---- what Claude Code itself does not load or run
-_meta("L35", "manifest", "high", "edit", "plugin.json names a component path that is not in the plugin.",
-      effect="runtime", notes="Only paths plugin.json names are looked for; an absent default folder is fine. A missing "
+_meta("L35", "manifest", "high", "edit", "plugin.json names a component path that is not in the plugin.", notes="Only paths plugin.json names are looked for; an absent default folder is fine. A missing "
       "hooks, MCP or LSP file is also held by L32. Paths behind a link or submodule are left to L09.")
-_meta("L36", "manifest", "high", "edit", "A component path holds a backslash.", effect="runtime",
+_meta("L36", "manifest", "high", "edit", "A component path holds a backslash.",
       notes="Documented for Claude Code on macOS and Linux. What the directory does is not documented.")
-_meta("B26", "mcp", "low", "rename", "An MCP server has a name Claude Code keeps for a built-in server.",
-      effect="runtime", notes="The page says the reserved names include these five, so the list may be incomplete. It "
+_meta("B26", "mcp", "low", "rename", "An MCP server has a name Claude Code keeps for a built-in server.", notes="The page says the reserved names include these five, so the list may be incomplete. It "
       "does not say whether a plugin's server is skipped too.")
 _meta("B27", "configuration", "high", "edit", "A headersHelper or monitor command uses a ${user_config.*} value.",
-      also=[Basis(SRC_MCP)], effect="runtime",
+      also=[Basis(SRC_MCP)],
       notes="Shell-form hook commands reject these values too; no rule reports that yet.")

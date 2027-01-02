@@ -103,8 +103,8 @@ CATEGORIES = ("layout", "manifest", "documentation", "files", "hooks", "mcp", "p
 ACTION_WORDS = ("add", "edit", "remove", "move", "rename", "replace", "review")
 AUTOMATIC_WORDS = ("yes", "conditional", "no")
 PUBLISHERS = ("all", "not_verified")
-# What goes wrong: the directory refuses or holds it, Claude Code does not load or run it, or both.
-EFFECTS = ("submission", "runtime", "both")
+# What goes wrong. The catalogue defines each word.
+EFFECTS = ("submission", "runtime", "both", "house")
 
 
 def metadata_problems(rules):

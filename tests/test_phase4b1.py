@@ -1,12 +1,12 @@
 """Phase 4B.1: component paths, headersHelper and monitor commands, server names and types, indented code."""
 import json
 import os
-import shutil
+import types
 import unittest
 
 from submitready import api
 from submitready.core import engine
-from submitready.rules import load, manifest as manifest_rules, runtime
+from submitready.rules import catalogue, load, manifest as manifest_rules, runtime
 from tests import helpers
 
 ROOT = helpers.PLUGIN_ROOT
@@ -132,6 +132,16 @@ class MissingPathTest(Case):
         helpers.put(root, ".claude-plugin/plugin.json",
                     json.dumps(helpers.good_manifest(skills="./linked/release-notes")))
         self.assertEqual(engine.run(root, rules=[load()["L35"]]).findings, [])
+
+
+class HeldPathTest(unittest.TestCase):
+    def test_a_folder_holding_only_a_submodule_or_link_is_not_called_missing(self):
+        for links, submodules in (([], ["ext/lib"]), (["ext/lib"], [])):
+            ctx = types.SimpleNamespace(files=[], exists=lambda rel: False,
+                                        layout=types.SimpleNamespace(links=links, submodules=submodules))
+            for rel in ("ext", "ext/lib", "ext/lib/skill"):
+                self.assertTrue(runtime._present(ctx, rel), rel)
+            self.assertFalse(runtime._present(ctx, "other"))
 
 
 class BackslashTest(Case):
@@ -288,11 +298,13 @@ class IndentedCodeTest(Case):
 
 
 class EffectTest(unittest.TestCase):
-    def test_rules_say_whether_the_directory_or_claude_code_fails(self):
+    def test_every_rule_is_named_and_none_falls_back_to_a_default(self):
         effects = {r["id"]: r["effect"] for r in api.list_rules()}
+        self.assertEqual(set(effects), set(catalogue.EFFECT_OF))
         self.assertEqual({k for k, v in effects.items() if v == "runtime"}, {"B26", "B27", "L35", "L36"})
-        self.assertEqual({k for k, v in effects.items() if v == "both"}, {"B05", "L21"})
-        self.assertEqual(set(effects.values()), {"submission", "runtime", "both"})
+        self.assertEqual({k for k, v in effects.items() if v == "both"},
+                         {"B04", "B05", "B18", "L03", "L21", "L25", "L26"})
+        self.assertEqual({k for k, v in effects.items() if v == "house"}, {"L17", "L31", "L32"})
 
 
 if __name__ == "__main__":

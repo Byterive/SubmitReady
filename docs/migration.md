@@ -8,9 +8,9 @@ updated: 2027-01-02
 
 # Migration
 
-## Rule set 2027.01.02.2
+## Rule set 2027.01.02.3
 
-Coming from 2027.01.02.1. The report schema stays 1.1. 63 rules (was 59). Finding ids of findings that are still reported do not change, except B05's finding for an sdk server.
+Coming from 2027.01.02.1 (2027.01.02.2 was an interim set on the development branch with the same results). The report schema stays 1.1. 63 rules (was 59). Finding ids of findings that are still reported do not change, except B05's finding for an sdk server.
 
 ### A run can now exit higher
 
@@ -35,7 +35,7 @@ Coming from 2027.01.02.1. The report schema stays 1.1. 63 rules (was 59). Findin
 
 B05 now says that a plugin cannot declare an `sdk` server. Its key is `sdk:<name>`, so an id saved for that server changes. An sdk entry that also has a command was not reported by B05 before.
 
-`submitready rules list --format json` and `list_rules()` give each rule an `effect`: `submission` (the directory refuses or holds it), `runtime` (Claude Code does not load or run it) or `both`.
+`submitready rules list --format json` and `list_rules()` give each rule an `effect`: `submission` (the directory's checks report it, as published or as publishers report; nothing is claimed about Claude Code), `runtime` (Claude Code does not load or run it; no directory result is published), `both` (the pages read say both) or `house` (SubmitReady's own check).
 
 ## Rule set 2027.01.02.1
 

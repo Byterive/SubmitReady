@@ -21,6 +21,8 @@ def _present(ctx, rel):
         return True
     # Behind a link or a submodule: L09 reports those, and what is behind them was not read.
     held = set(ctx.layout.links) | set(ctx.layout.submodules)
+    if any(h.startswith(rel + "/") for h in held):
+        return True
     parts = rel.split("/")
     return any("/".join(parts[:i]) in held for i in range(1, len(parts) + 1))
 
@@ -59,8 +61,8 @@ def reserved_names(ctx):
 
 
 @rule("B27", "Option value in a command Claude Code will not fill in", "block", SRC_MANIFEST,
-      "Keep ${user_config.*} out of headersHelper and monitor commands. Read the value inside the script, or pass it "
-      "in the server's headers or env.")
+      "Keep ${user_config.*} out of headersHelper and monitor commands. For a server, put it in headers or have the "
+      "helper script read a config file. A monitor script has to get the value on its own.")
 def options_in_commands(ctx):
     for src, name, command in helper_commands(ctx):
         if OPTION in command:

@@ -51,6 +51,7 @@ them. The checker only reads the plugin. It never changes the original folder.
 - Without Verified status the portal doesn't accept scripts, programs and some other files (L28).
   That comes from a portal report, not the published checklist, and SubmitReady checks only part of it.
 - Holds from rules L31 and L32 are SubmitReady's own, not the directory's. Say so.
+- Findings from rules L35, L36, B26 and B27 are things Claude Code itself will not load or run, not published directory restrictions. Say so.
 - Environment files such as `.env` are never opened. Don't open one yourself to
   fill the gap; ask the person to check it.
 - Credentials are masked in the report. Never print a full credential, and tell

@@ -8,7 +8,7 @@ updated: 2027-01-02
 
 # Recommendations
 
-Update 2027-01-02: Q68-Q75 and Q78 were approved and built in Phase 4B.1 (rule set 2027.01.02.2, see ../phase-04b1/REVIEW.md); the "today" columns below describe the code before that. Q80 waits for the probe.
+Update 2027-01-02: Q68-Q75 and Q78 were approved and built in Phase 4B.1 (rule set 2027.01.02.3, see ../phase-04b1/REVIEW.md); the "today" columns below describe the code before that. Q80 waits for the probe.
 
 Nothing here is implemented. Reproduced on 2027-01-02 with rules 2027.01.02.1 and Claude Code 2.1.357 on Windows, on copies of the control probe. Documentation read the same day. None of these changes B01 or B02. "CLI" means `claude plugin validate --profile directory`, which runs only a subset of the portal's checks.
 

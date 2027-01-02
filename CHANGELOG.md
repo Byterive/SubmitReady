@@ -2,7 +2,7 @@
 
 ## 0.1.0 (unreleased)
 
-- Claude rule changes (rule set 2027.01.02.2): missing component paths, theme
+- Claude rule changes (rule set 2027.01.02.3): missing component paths, theme
   and monitor path forms, backslashes, reserved server names, sdk servers,
   headersHelper and monitor commands, and indented code in the README. Each
   rule says whether the directory or Claude Code is what fails.
