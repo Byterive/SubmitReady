@@ -14,6 +14,9 @@ files, README length, licence, the listing icon, name rules, hooks, local
 servers, package launchers, credentials and network use the README doesn't
 mention.
 
+It also reports things Claude Code itself will not load or run, such as a
+component path that is not there, and says which kind each rule is.
+
 ## Use it
 
 Install the plugin and ask Claude something like "is my plugin ready to submit?"
@@ -125,6 +128,7 @@ being checked.
 - **submitready/rules/packages.py:** launchers, installs and package sources.
 - **submitready/rules/disclosure.py:** credentials, network use, readable code and what the README names.
 - **submitready/rules/advisory.py:** provisional warnings that rest on community reports or policy text.
+- **submitready/rules/runtime.py:** what Claude Code itself will not load or run, whatever the directory says.
 - **submitready/rules/readers.py** and **common.py:** what the rules share.
 - **submitready/rules/restricted.py:** files the directory accepts only from Verified organizations.
 - **submitready/rules/config.py:** hook file, server environment, tool-approval, manifest field and policy text rules.

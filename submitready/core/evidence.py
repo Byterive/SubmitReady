@@ -97,12 +97,14 @@ def link_dict(link, freshness):
 
 
 FIELDS = ("category", "description", "confidence", "verified", "action", "automatic", "publisher",
-          "manifest_versions", "passing_test", "failing_test")
+          "manifest_versions", "passing_test", "failing_test", "effect")
 CATEGORIES = ("layout", "manifest", "documentation", "files", "hooks", "mcp", "packages", "credentials",
               "disclosure", "policy", "configuration")
 ACTION_WORDS = ("add", "edit", "remove", "move", "rename", "replace", "review")
 AUTOMATIC_WORDS = ("yes", "conditional", "no")
 PUBLISHERS = ("all", "not_verified")
+# What goes wrong: the directory refuses or holds it, Claude Code does not load or run it, or both.
+EFFECTS = ("submission", "runtime", "both")
 
 
 def metadata_problems(rules):
@@ -117,7 +119,8 @@ def metadata_problems(rules):
             if not meta.get(field):
                 problems.append("%s has no %s" % (r.id, field))
         for field, allowed in (("category", CATEGORIES), ("confidence", CONFIDENCE), ("action", ACTION_WORDS),
-                               ("automatic", AUTOMATIC_WORDS), ("publisher", PUBLISHERS)):
+                               ("automatic", AUTOMATIC_WORDS), ("publisher", PUBLISHERS),
+                               ("effect", EFFECTS)):
             if meta.get(field) and meta[field] not in allowed:
                 problems.append("%s has an unknown %s: %s" % (r.id, field, meta[field]))
         for link in r.links():

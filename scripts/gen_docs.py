@@ -28,11 +28,11 @@ def rule_reference():
              % contract.RULESET_VERSION, "",
              "%d rules. Confidence: %s." % (len(rules), ", ".join("%s %d" % (k, counts[k])
                                                                   for k in evidence.CONFIDENCE)), "",
-             "| ID | Result | Category | Confidence | Publisher | Evidence (source: type) | Verified | Automatic fix |",
-             "| - | - | - | - | - | - | - | - |"]
+             "| ID | Result | Category | Effect | Confidence | Publisher | Evidence (source: type) | Verified | Automatic fix |",
+             "| - | - | - | - | - | - | - | - | - |"]
     for r in rules:
-        lines.append("| %s | %s | %s | %s | %s | %s | %s | %s |" % (
-            r["id"], engine.LABELS[r["severity"]], r["category"], r["confidence"], r["publisher_level"],
+        lines.append("| %s | %s | %s | %s | %s | %s | %s | %s | %s |" % (
+            r["id"], engine.LABELS[r["severity"]], r["category"], r["effect"], r["confidence"], r["publisher_level"],
             ", ".join("%s: %s" % (e["source_id"], e["type"]) for e in r["evidence"]), r["last_verified"],
             r["remediation"]["automatic"]))
     lines += ["", "## Descriptions, fixes, conflicts and limits", ""]

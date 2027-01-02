@@ -177,7 +177,7 @@ def list_rules():
             "remediation": {"action": meta.get("action", "review"), "automatic": meta.get("automatic", "no")},
             "platform": first.platform if first.platform != "submitready" else "claude",
             "category": meta.get("category"), "description": meta.get("description"),
-            "publisher_level": meta.get("publisher"),
+            "publisher_level": meta.get("publisher"), "effect": meta.get("effect"),
             "verified_publisher_effect": meta.get("verified_effect") or None, "manifest_versions": meta.get("manifest_versions"),
             "confidence": r.confidence,
             "evidence": [{"source_id": evidence.source(x.source).id, "type": evidence.kind_of(x),

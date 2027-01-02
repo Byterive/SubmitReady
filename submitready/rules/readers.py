@@ -3,6 +3,9 @@ import os
 import re
 
 from ..core import configs
+from ..core.evidence import Basis
+from ..core.engine import SRC_CHECKLIST
+from .common import COMPONENT_KEYS, _paths
 
 SCRIPT_EXT = {".sh", ".bash", ".zsh", ".py", ".js", ".mjs", ".cjs", ".ts", ".rb", ".pl", ".ps1",
               ".bat", ".cmd", ".php", ".go", ".rs", ".lua"}
@@ -97,6 +100,112 @@ def mcp_servers(ctx):
     return out
 
 
+MONITORS_FILE = "monitors/monitors.json"
+MANIFEST = ".claude-plugin/plugin.json"
+
+
+def declared_paths(ctx):
+    """(field, path) for every component path plugin.json names. Inline configuration and evals are not paths."""
+    m = ctx.manifest or {}
+    for key in COMPONENT_KEYS:
+        raw = m.get(key)
+        if key == "commands" and isinstance(raw, dict):
+            for name, entry in raw.items():
+                if isinstance(entry, dict) and isinstance(entry.get("source"), str):
+                    yield "commands.%s.source" % name, entry["source"]
+            continue
+        for path in _paths(raw):
+            yield key, path
+    experimental = m.get("experimental") if isinstance(m.get("experimental"), dict) else {}
+    for key in ("themes", "monitors"):
+        for field, raw in (("experimental.%s" % key, experimental.get(key)), (key, m.get(key))):
+            for path in _paths(raw):
+                yield field, path
+
+
+def helper_commands(ctx):
+    """(source file, server name, command) for every headersHelper. Read as text, never run."""
+    out = []
+    for src, name, cfg in mcp_servers(ctx):
+        if not isinstance(cfg, dict) or cfg.get("headersHelper") is None:
+            continue
+        value = cfg["headersHelper"]
+        if not isinstance(value, str):
+            ctx.incomplete("%s has a headersHelper that is not text (server %s)" % (src, name))
+        elif value.strip():
+            out.append((src, name, value))
+    return out
+
+
+def _monitor_lists(ctx):
+    """(source file, list of monitor entries). A declared value replaces monitors/monitors.json."""
+    m = ctx.manifest or {}
+    experimental = m.get("experimental") if isinstance(m.get("experimental"), dict) else {}
+    declared = experimental.get("monitors", m.get("monitors"))
+    if isinstance(declared, list) and all(isinstance(e, dict) for e in declared):
+        return [(MANIFEST, declared)]
+    if declared is None:
+        if not ctx.exists(MONITORS_FILE):
+            return []
+        rel = MONITORS_FILE
+    elif isinstance(declared, str):
+        rel = configs.normalize(declared)
+        if rel is None:
+            ctx.incomplete("the monitors file %s is outside the plugin folder" % declared)
+            return []
+        if not ctx.exists(rel):
+            ctx.incomplete("the monitors file %s is not in the plugin folder" % rel)
+            return []
+    else:
+        ctx.incomplete("monitors in plugin.json is neither a path nor a list of monitors")
+        return []
+    value, error = ctx.json_file(rel)
+    if error is not None or not isinstance(value, list) or not all(isinstance(e, dict) for e in value):
+        ctx.incomplete("%s could not be read as a list of monitors" % rel)
+        return []
+    return [(rel, value)]
+
+
+def monitor_commands(ctx):
+    """(source file, monitor name, command) for every monitor. Read as text, never run."""
+    out = []
+    for src, entries in _monitor_lists(ctx):
+        for number, entry in enumerate(entries, 1):
+            command = entry.get("command")
+            if command is None:
+                continue
+            if not isinstance(command, str):
+                ctx.incomplete("%s has a monitor command that is not text" % src)
+            elif command.strip():
+                out.append((src, str(entry.get("name", number)), command))
+    return out
+
+
+# Where a command comes from when the checklist's command rows do not name it.
+EXTRA = ("helper", "monitor")
+
+
+def inferred_for(tag, default=None):
+    """The checklist names hook and server commands; applying its rows to other commands is our reading."""
+    return Basis(SRC_CHECKLIST, "inferred", "low") if tag.split(":")[0] in EXTRA else default
+
+
+def declared_commands(ctx):
+    """(source file, command, origin) for every command the configuration names. origin is "" for hooks and
+    servers, which the checklist names, and helper or monitor for the others."""
+    out = []
+    for src, event, h in hook_entries(ctx):
+        if hook_type(h) == "command" and h.get("command"):
+            out.append((src, str(h["command"]), ""))
+    for src, name, cfg in mcp_servers(ctx):
+        command = server_command(cfg)
+        if command:
+            out.append((src, command, ""))
+    out += [(src, command, "helper") for src, _, command in helper_commands(ctx)]
+    out += [(src, command, "monitor") for src, _, command in monitor_commands(ctx)]
+    return out
+
+
 def server_args(cfg):
     """The args list, or [] if it is something else. configs reports a wrong type."""
     args = cfg.get("args")
@@ -129,6 +238,10 @@ def run_sources(ctx):
         cmd = server_command(cfg)
         if cmd:
             out.append(("%s (server %s)" % (src, name), cmd, "server:%s:%s" % (src, name)))
+    for src, name, cmd in helper_commands(ctx):
+        out.append(("%s (headersHelper of server %s)" % (src, name), cmd, "helper:%s:%s" % (src, name)))
+    for src, name, cmd in monitor_commands(ctx):
+        out.append(("%s (monitor %s)" % (src, name), cmd, "monitor:%s:%s" % (src, name)))
     for rel in script_files(ctx):
         text = ctx.text(rel)
         if text is not None:

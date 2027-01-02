@@ -41,7 +41,7 @@ Nothing is printed, nothing asks a question, and the plugin is never changed or 
 
 ## Other functions
 
-- `list_rules()`: every rule with its severity, category, description, confidence, evidence, notes, conflicts, last verified date, fix and remediation.
+- `list_rules()`: every rule with its severity, category, effect (submission, runtime or both), description, confidence, evidence, notes, conflicts, last verified date, fix and remediation.
 - `versions()`: schema, tool and rule-set versions, and the targets.
 - `report_schema()`: the JSON Schema.
 - `TARGETS`: `("claude",)`.

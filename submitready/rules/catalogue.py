@@ -4,7 +4,8 @@ The id, title, result, first source and fix step stay with the rule's check. Eve
 "also" adds evidence beside the first source. "conflicts" says how sources disagree, goes with a link
 marked as disagreeing, and rules out high confidence. "verified" is the day the rule was last compared
 with its sources. "publisher" is not_verified where the result is only for publishers without Verified
-status; "verified_effect" says what a Verified publisher gets where that differs.
+status; "verified_effect" says what a Verified publisher gets where that differs. "effect" is submission where the
+directory refuses or holds it, runtime where Claude Code does not load or run it, and both where it does both.
 """
 from ..core.evidence import Basis
 from ..core.engine import (SRC_CHECKLIST, SRC_COMPONENTS, SRC_GIT_ATTRIBUTES, SRC_LOADING, SRC_MANIFEST, SRC_MCP,
@@ -16,12 +17,12 @@ META = {}
 
 
 def _meta(rule_id, category, confidence, action, description, automatic="no", also=(), conflicts="", notes="",
-          publisher="all", verified=READ, verified_effect=""):
+          publisher="all", verified=READ, verified_effect="", effect="submission"):
     example = "test_rule_examples.RuleExamples.test_%s_" % rule_id
     META[rule_id] = {"category": category, "confidence": confidence, "action": action, "description": description,
                      "automatic": automatic, "also": tuple(also), "conflicts": conflicts, "notes": notes,
                      "publisher": publisher, "verified": verified, "verified_effect": verified_effect,
-                     "manifest_versions": "any",
+                     "manifest_versions": "any", "effect": effect,
                      "passing_test": example + "passes", "failing_test": example + "fails"}
 
 
@@ -62,7 +63,8 @@ _meta("L14", "files", "high", "remove", "A file is not text, a whole PNG, JPEG, 
 _meta("L15", "documentation", "medium", "edit", "There is no README of at least 40 words outside code blocks.",
       notes="Inline code counts: the checklist leaves out only code blocks. Comments and link addresses are counted, and "
             "a README that reaches 40 only with them gets a warning. Japanese or Chinese text without spaces that "
-            "would pass at two characters a word is held, because the counting method is not documented.")
+            "would pass at two characters a word is held, because the counting method is not documented. Indented code "
+            "blocks are left out as Markdown defines them; list content is counted. Block quotes are not parsed.")
 _meta("L16", "documentation", "high", "add", "There is no LICENSE file and no license field.")
 _meta("L17", "manifest", "medium", "edit", "The listing icon is missing, unreadable, not square or not where "
       "expected.", automatic="conditional", also=[Basis(SRC_VALIDATE), Basis(SRC_VERIFIED_ISSUE, conflicts=True)],
@@ -77,8 +79,10 @@ _meta("L19", "manifest", "medium", "edit", "displayName or author.name holds inv
             "system. Latin beside one of those is a warning, our reading of one writing system.")
 _meta("L20", "manifest", "high", "edit", "A component key is misspelled or sits inside experimental.")
 _meta("L21", "manifest", "high", "edit", "A component path climbs out, is absolute or does not start with ./.",
-      also=[Basis(SRC_MANIFEST)],
-      notes="An https:// bundle in mcpServers is allowed here, as the reference allows it; B06 reports the bundle.")
+      also=[Basis(SRC_MANIFEST)], effect="both",
+      notes="An https:// bundle in mcpServers is allowed here, as the reference allows it; B06 reports the bundle. "
+            "Command map sources, experimental themes and monitors paths and their top-level forms are read too; for "
+            "themes and monitors the source is the reference, not the checklist.")
 _meta("L22", "manifest", "high", "edit", "description, version or author is not set.")
 _meta("L23", "manifest", "medium", "edit", "A listing link is not https.",
       notes="The reference asks for https in four fields; homepage is SubmitReady's addition. The warning is our "
@@ -118,23 +122,24 @@ _meta("B02", "mcp", "low", "replace", "The plugin has an MCP server that runs on
       also=[Basis(SRC_CHECKLIST, conflicts=True)], conflicts=REFUSED_NOT_HELD, publisher="not_verified",
       verified_effect="a note", notes="Awaits Byterive's own Validate run.")
 _meta("B03", "hooks", "medium", "edit", "A hook or server command uses another variable, a substitution, a wildcard "
-      "or an inline program.", notes="Wildcards are found by pattern, so an argument holding ? or * can be flagged.")
-_meta("B04", "hooks", "high", "edit", "A command or script climbs above ${CLAUDE_PLUGIN_ROOT}.")
+      "or an inline program.", notes="headersHelper and monitor commands are read too; the checklist does not name them, so those findings are marked inferred. They are held, not blocked. Wildcards are found by pattern, so an argument holding ? or * can be flagged.")
+_meta("B04", "hooks", "high", "edit", "A command or script climbs above ${CLAUDE_PLUGIN_ROOT}.",
+      notes="headersHelper and monitor commands are read too; the checklist does not name them, so those findings are marked inferred.")
 _meta("B05", "mcp", "high", "edit", "An MCP server entry is invalid or its remote address is not https.",
-      also=[Basis(SRC_MCP)],
+      also=[Basis(SRC_MCP)], effect="both",
       notes="The checklist lists the types http, sse and ws. Claude Code also loads streamable-http, which is still "
-            "reported, rated medium. Entries of type sdk, which Claude Code skips, are not treated specially.")
+            "reported, rated medium. An sdk server is blocked because only an SDK host can register one.")
 _meta("B06", "mcp", "high", "replace", "An MCP server is declared as a .mcpb or .dxt bundle.")
 _meta("B07", "mcp", "high", "edit", "An MCP server starts through a shell or a package script.")
 _meta("B08", "hooks", "medium", "edit", "A hook or server runs something the validator may not follow.",
-      notes="An approximation: variables and substitutions inside scripts are not checked.")
+      notes="headersHelper and monitor commands are read too; the checklist does not name them, so those findings are marked inferred. An approximation: variables and substitutions inside scripts are not checked.")
 
 # ---- packages
 _meta("B09", "packages", "medium", "edit", "A launcher runs a package that is unpinned, or pinned without Verified "
       "status.", verified_effect="a pinned package is held instead of blocked",
-      notes="That a pinned package blocks without Verified status is inferred. Launchers are found by pattern.")
+      notes="headersHelper and monitor commands are read too; the checklist does not name them, so those findings are marked inferred. That a pinned package blocks without Verified status is inferred. Launchers are found by pattern.")
 _meta("B10", "packages", "medium", "remove", "Something the plugin runs installs packages or fetches code.",
-      notes="The checklist states the refusal for Verified organizations. Without Verified status the same result is "
+      notes="headersHelper and monitor commands are read too; the checklist does not name them, so those findings are marked inferred. The checklist states the refusal for Verified organizations. Without Verified status the same result is "
             "marked inferred: only Verified organizations may run packages at all.")
 _meta("B11", "packages", "medium", "review", "A root lockfile makes Claude Code install packages.",
       also=[Basis(SRC_VERIFIED_ISSUE, conflicts=True)], conflicts=REFUSED_NOT_HELD)
@@ -177,3 +182,16 @@ _meta("L33", "hooks", "low", "review", "The plugin ships a mod.",
       conflicts="The checklist accepts a modules array in hooks.json; publishers report mods refused without Verified "
                 "status.", notes="Provisional.")
 _meta("L34", "layout", "low", "review", "The plugin has workflows.", publisher="not_verified", verified_effect="the rule is not run", notes="One publisher report. Provisional.")
+
+# ---- what Claude Code itself does not load or run
+_meta("L35", "manifest", "high", "edit", "plugin.json names a component path that is not in the plugin.",
+      effect="runtime", notes="Only paths plugin.json names are looked for; an absent default folder is fine. A missing "
+      "hooks, MCP or LSP file is also held by L32. Paths behind a link or submodule are left to L09.")
+_meta("L36", "manifest", "high", "edit", "A component path holds a backslash.", effect="runtime",
+      notes="Documented for Claude Code on macOS and Linux. What the directory does is not documented.")
+_meta("B26", "mcp", "low", "rename", "An MCP server has a name Claude Code keeps for a built-in server.",
+      effect="runtime", notes="The page says the reserved names include these five, so the list may be incomplete. It "
+      "does not say whether a plugin's server is skipped too.")
+_meta("B27", "configuration", "high", "edit", "A headersHelper or monitor command uses a ${user_config.*} value.",
+      also=[Basis(SRC_MCP)], effect="runtime",
+      notes="Shell-form hook commands reject these values too; no rule reports that yet.")

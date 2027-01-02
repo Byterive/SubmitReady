@@ -10,7 +10,7 @@ from .. import __version__
 from .redact import redact
 
 SCHEMA_VERSION = "1.1"
-RULESET_VERSION = "2027.01.02.1"
+RULESET_VERSION = "2027.01.02.2"
 
 # "passed" means the local checks passed. It says nothing about the publisher or the review.
 BY_EXIT_CODE = {0: "passed", 1: "held", 2: "blocked", 3: "not_run", 4: "incomplete"}

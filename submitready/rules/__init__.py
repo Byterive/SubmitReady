@@ -6,7 +6,7 @@ from .catalogue import META
 
 engine.CATALOGUE.update(META)
 
-MODULES = ("layout", "manifest", "components", "behaviour", "packages", "disclosure", "restricted", "config", "advisory", "inputs")
+MODULES = ("layout", "manifest", "components", "behaviour", "packages", "disclosure", "restricted", "config", "advisory", "inputs", "runtime")
 
 
 def load():

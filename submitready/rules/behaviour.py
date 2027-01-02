@@ -7,13 +7,13 @@ import os
 import posixpath
 import re
 
-from ..core.engine import SRC_CHECKLIST, SRC_VERIFIED_ISSUE, found, rule
+from ..core.engine import SRC_CHECKLIST, SRC_MCP, SRC_VERIFIED_ISSUE, found, rule
 from ..core.evidence import Basis
 from ..core.redact import redact
 # The readers are also importable from here, where they used to be defined.
 from .readers import (HOOK_TYPES, LOCKFILES, SCRIPT_EXT, SHELL_EXT, _code_lines, _run_text, bang_lines, has_servers,
                       hook_entries, hook_type, mcp_servers, readme_text, run_sources, script_files, server_args,
-                      server_command)
+                      server_command, declared_commands, inferred_for)
 from .packages import INSTALL_RE, LAUNCHER_RE
 
 INLINE_PROGRAM_RE = re.compile(r"\b(python3?|node|bash|sh|zsh|perl|ruby|deno|bun)\s+(-c|-e|--eval)\b")
@@ -54,15 +54,7 @@ def local_servers(ctx):
       "Write each path in a hook or server command in full from ${CLAUDE_PLUGIN_ROOT}, with no other variable, "
       "no $( ) or backticks, no wildcard and no inline program such as python3 -c.")
 def command_paths(ctx):
-    commands = []
-    for src, event, h in hook_entries(ctx):
-        if hook_type(h) == "command" and h.get("command"):
-            commands.append((src, str(h["command"])))
-    for src, name, cfg in mcp_servers(ctx):
-        cmd = server_command(cfg)
-        if cmd:
-            commands.append((src, cmd))
-    for src, cmd in commands:
+    for src, cmd, origin in declared_commands(ctx):
         problems = []
         for var in re.findall(r"\$\{[^}]*\}|\$[A-Za-z_][A-Za-z0-9_]*", cmd):
             if not ALLOWED_VARS.match(var):
@@ -74,7 +66,14 @@ def command_paths(ctx):
         if INLINE_PROGRAM_RE.search(cmd):
             problems.append(("inline-program", "an inline program"))
         for code, p in problems:
-            yield found("%s:%s" % (code, redact(cmd)), "%s uses %s: %s" % (src, p, redact(cmd)[:120]), src)
+            if origin:
+                # Held, not blocked: the checklist row names hook and server commands, and the MCP page's own
+                # headersHelper example uses a substitution.
+                yield found("%s:%s:%s" % (origin, code, redact(cmd)), "%s %s command uses %s, which the checklist "
+                            "refuses in hook and server commands: %s" % (src, origin, p, redact(cmd)[:120]), src,
+                            "hold", basis=inferred_for(origin))
+            else:
+                yield found("%s:%s" % (code, redact(cmd)), "%s uses %s: %s" % (src, p, redact(cmd)[:120]), src)
 
 
 @rule("B04", "Command reaches above the plugin folder", "block", SRC_CHECKLIST,
@@ -83,7 +82,8 @@ def climbs_out(ctx):
     pat = re.compile(r"\$\{?CLAUDE_PLUGIN_ROOT\}?/(\.\./|[^\s\"']*/\.\./\.\./)")
     for where, text, tag in run_sources(ctx):
         if pat.search(text):
-            yield found(tag, "%s reaches above ${CLAUDE_PLUGIN_ROOT}" % where, where.split(" (")[0])
+            yield found(tag, "%s reaches above ${CLAUDE_PLUGIN_ROOT}" % where, where.split(" (")[0],
+                        basis=inferred_for(tag))
 
 
 @rule("B05", "MCP server configuration", "block", SRC_CHECKLIST,
@@ -100,6 +100,11 @@ def mcp_config(ctx):
             yield found("not-object:%s" % name, "server %s is not an object" % name, src)
             continue
         if "bundle" in cfg:
+            continue
+        if cfg.get("type") == "sdk":
+            yield found("sdk:%s" % name, 'server %s has type "sdk", which only an SDK host application can register; '
+                        "a plugin cannot declare it and Claude Code skips it" % name, src,
+                        basis=Basis(SRC_MCP, None, "high"))
             continue
         if "command" in cfg:
             continue
@@ -149,22 +154,19 @@ def server_through_shell(ctx):
       "Keep the logic a hook or server runs in plain shell scripts that name each path as "
       "${CLAUDE_PLUGIN_ROOT}/<file>, with no launchers, installs or other variables inside them.")
 def not_followed(ctx):
-    commands = []
-    for src, event, h in hook_entries(ctx):
-        if hook_type(h) == "command" and h.get("command"):
-            commands.append((src, str(h["command"])))
-    for src, name, cfg in mcp_servers(ctx):
-        cmd = server_command(cfg)
-        if cmd:
-            commands.append((src, cmd))
-    for src, cmd in commands:
+    for src, cmd, origin in declared_commands(ctx):
+        # Finding keys of hook and server commands are as they were; the others carry where they came from.
+        tag = origin + ":" if origin else ""
+        basis = inferred_for(origin)
         files = re.findall(r"\$\{CLAUDE_PLUGIN_ROOT\}/([^\s\"']+)", cmd)
         for f in files:
             ext = os.path.splitext(f)[1].lower()
             if f.endswith("/"):
-                yield found("folder:%s" % f, "%s passes a whole folder (%s) to a program" % (src, f), src)
+                yield found("%sfolder:%s" % (tag, f), "%s passes a whole folder (%s) to a program" % (src, f), src,
+                            basis=basis)
             elif ext not in SHELL_EXT:
-                yield found("not-shell:%s" % f, "%s runs %s, which isn't a shell script" % (src, f), src)
+                yield found("%snot-shell:%s" % (tag, f), "%s runs %s, which isn't a shell script" % (src, f), src,
+                            basis=basis)
             else:
                 if ctx.required(posixpath.normpath(f)) is None:
                     continue
@@ -173,6 +175,6 @@ def not_followed(ctx):
                     continue
                 body = _code_lines(text)
                 if LAUNCHER_RE.search(body) or INSTALL_RE.search(body):
-                    yield found("launcher-inside", "%s runs a launcher or install" % f, f)
+                    yield found(tag + "launcher-inside", "%s runs a launcher or install" % f, f, basis=basis)
                 elif re.search(r"\$\{CLAUDE_PLUGIN_ROOT\}/[^\s\"']+", body):
-                    yield found("calls-a-file", "%s runs another file in the plugin" % f, f)
+                    yield found(tag + "calls-a-file", "%s runs another file in the plugin" % f, f, basis=basis)

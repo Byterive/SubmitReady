@@ -4,7 +4,7 @@ import shlex
 
 from ..core.engine import SRC_CHECKLIST, SRC_HOUSE, code_parts, found, rule
 from ..core.evidence import Basis
-from .readers import LOCKFILES, _run_text, run_sources
+from .readers import inferred_for, LOCKFILES, _run_text, run_sources
 
 PACKAGE_SOURCE_FILES = (".npmrc", "bunfig.toml", "uv.toml", ".yarnrc", ".yarnrc.yml", "pip.conf",
                         ".pypirc", "pnpm-workspace.yaml")
@@ -92,11 +92,14 @@ def launchers(ctx):
             src = where.split(" (")[0]
             key = "%s:%s:%s:%s" % (problem, tag, launcher, pkg)
             if problem == "unpinned":
-                yield found(key, "%s: %s %s is not pinned to an exact version" % (where, launcher, pkg), src)
+                yield found(key, "%s: %s %s is not pinned to an exact version" % (where, launcher, pkg), src,
+                            basis=inferred_for(tag))
             elif problem == "python-unpinned":
-                yield found(key, "Can't confirm which Python code runs: %s: %s %s" % (where, launcher, pkg), src)
+                yield found(key, "Can't confirm which Python code runs: %s: %s %s" % (where, launcher, pkg), src,
+                            basis=inferred_for(tag))
             elif ctx.options.verified:
-                yield found(key, "Runs a pinned npx or uvx package: %s: %s %s" % (where, launcher, pkg), src, "hold")
+                yield found(key, "Runs a pinned npx or uvx package: %s: %s %s" % (where, launcher, pkg), src, "hold",
+                            basis=inferred_for(tag))
             else:
                 yield found(key, "%s: %s %s is pinned, but the directory lets only Verified organizations run packages "
                             "from npm or PyPI" % (where, launcher, pkg), src, basis=Basis(SRC_CHECKLIST, "inferred"))
@@ -112,6 +115,7 @@ def installs(ctx):
             command = re.sub(r"\s+", " ", m.group(0))
             # The checklist states this refusal for Verified organizations. Without the status it is our reading.
             basis = None if ctx.options.verified else Basis(SRC_CHECKLIST, "inferred", "medium")
+            basis = inferred_for(tag, basis)
             yield found("install:%s:%s" % (tag, command), "%s runs %s" % (where, command), where.split(" (")[0],
                         basis=basis)
     for rel in ctx.files:

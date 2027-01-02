@@ -40,6 +40,11 @@ def skill(front):
     return "---\n%s\n---\n\nWrite them.\n" % front
 
 
+RESERVED = servers(workspace={"type": "http", "url": "https://example.com/mcp"})
+OPTION_HELPER = servers(notes={"type": "http", "url": "https://example.com/mcp",
+                              "headersHelper": "echo ${" + "user_config.key}"})
+
+
 # rule id: (what a passing plugin adds, what a failing one adds). Each is write_plugin's arguments.
 EXAMPLES = {
     "L01": ({}, {"manifest": None}),
@@ -67,6 +72,11 @@ EXAMPLES = {
     "L25": ({}, {"files": {"skills/release-notes/SKILL.md": skill("description: [a, b]")}}),
     "L26": ({}, {"files": {"skill/other/SKILL.md": helpers.GOOD_SKILL}}),
     "L27": ({}, {"manifest": MANIFEST(hooks="./hooks/hooks.json"), "files": {"hooks/hooks.json": '{"hooks": {}}'}}),
+    "L35": ({"manifest": MANIFEST(skills="./skills/")}, {"manifest": MANIFEST(commands="./nothing/")}),
+    "L36": ({"manifest": MANIFEST(skills="./skills/")},
+            {"manifest": MANIFEST(commands="./extra\\hi.md"), "files": {"extra/hi.md": skill("description: Hi.")}}),
+    "B26": ({"files": {".mcp.json": REMOTE}}, {"files": {".mcp.json": RESERVED}}),
+    "B27": ({"files": {".mcp.json": REMOTE}}, {"files": {".mcp.json": OPTION_HELPER}}),
     "L28": ({}, {"files": {"scripts/run.py": "print(1)\n"}}),
     "L29": ({"manifest": {k: v for k, v in MANIFEST().items() if k != "icon"}}, {"manifest": MANIFEST(extra=1)}),
     "L30": ({"manifest": {k: v for k, v in MANIFEST().items() if k != "icon"}}, {}),

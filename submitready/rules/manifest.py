@@ -7,6 +7,7 @@ from ..core import images
 from ..core.configs import BUNDLES
 from ..core.engine import SRC_CHECKLIST, SRC_HOUSE, SRC_MANIFEST, SRC_VALIDATE, found, rule, strip_blocks
 from ..core.evidence import Basis
+from .readers import declared_paths
 from .common import (COMPONENT_KEYS, KNOWN_KEYS, LICENSE_NAMES, LISTING_URLS, README_NAMES, _ext, _norm_key, _paths,
                      _top_name)
 
@@ -36,6 +37,40 @@ HIDDEN = re.compile(r"<!--.*?-->|<[^>\n]*>|(?<=\])\([^)\n]*\)|https?://\S+", re.
 UNSPACED = re.compile("[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uff66-\uff9f]")
 
 
+LIST_ITEM = re.compile(r"^( *)([-+*]|\d{1,9}[.)])( +|$)")
+RULE_LINE = re.compile(r"^ {0,3}(#{1,6}( |$)|([-*_])( *\3){2,} *$|=+ *$)")  # a heading or a thematic break
+
+
+def without_indented_code(md):
+    """Markdown without its indented code blocks: four columns past the text it sits in, and not inside a
+    paragraph. The paragraphs and items of a list are indented too, and stay."""
+    kept, lists, paragraph = [], [], False  # lists: the content column of each open list item
+    for line in md.split("\n"):
+        wide = line.expandtabs(4)
+        if not wide.strip():
+            kept.append(line)
+            paragraph = False
+            continue
+        indent = len(wide) - len(wide.lstrip(" "))
+        item = LIST_ITEM.match(wide)
+        if not paragraph or item:
+            while lists and indent < lists[-1]:
+                lists.pop()
+        base = lists[-1] if lists else 0
+        if not paragraph and indent >= base + 4:
+            continue  # code
+        kept.append(line)
+        if RULE_LINE.match(wide[base:] if indent >= base else wide):
+            paragraph = False
+        elif item and indent < base + 4:
+            gap = len(item.group(3))
+            lists.append(len(item.group(1)) + len(item.group(2)) + (gap if 1 <= gap <= 4 else 1))
+            paragraph = bool(wide[item.end():].strip())
+        else:
+            paragraph = True
+    return "\n".join(kept)
+
+
 def _count(text):
     return len(re.findall(r"[^\W_][\w'\-]*", text))
 
@@ -50,7 +85,8 @@ def readme(ctx):
     if ctx.data(name) is None and ctx.state(name) == "unreadable":
         return
     text = ctx.text(name) or ""
-    prose = strip_blocks(text)
+    fenced = strip_blocks(text)
+    prose = without_indented_code(fenced)
     words = _count(prose)
     if words >= MIN_README_WORDS:
         visible = _count(HIDDEN.sub(" ", prose))
@@ -65,6 +101,11 @@ def readme(ctx):
         yield found("unspaced", "README has %d spaced words and %d Japanese or Chinese characters; the checklist does "
                     "not say how these are counted" % (words, unspaced), name, severity="hold",
                     basis=Basis(SRC_CHECKLIST, "inferred", "low"))
+        return
+    if _count(fenced) >= MIN_README_WORDS:
+        yield found("too-short-without-indented", "README has %d words outside code blocks and needs %d; the rest are "
+                    "in indented code blocks. How the directory counts those is not documented" % (words,
+                    MIN_README_WORDS), name, basis=Basis(SRC_CHECKLIST, "inferred", "medium"))
         return
     yield found("too-short", "README has %d words outside code blocks; it needs %d" % (words, MIN_README_WORDS), name)
 
@@ -262,17 +303,19 @@ def component_paths(ctx):
     if m is None:
         return
     where = ".claude-plugin/plugin.json"
-    for key in COMPONENT_KEYS:
-        for p in _paths(m.get(key)):
-            if key == "mcpServers" and p.startswith("https://") and p.lower().endswith(BUNDLES):
-                continue  # the reference lets mcpServers name a bundle by address; B06 reports it
-            if ".." in re.split(r"[\\/]", p):
-                yield found("climbs-out:%s:%s" % (key, p), "%s path %s climbs out of the plugin" % (key, p), where)
-            elif os.path.isabs(p) or re.match(r"^[A-Za-z]:", p):
-                yield found("absolute:%s:%s" % (key, p), "%s path %s is absolute" % (key, p), where)
-            elif not (p.startswith("./") or p == "."):
-                yield found("no-dot-slash:%s:%s" % (key, p), "%s path %s must start with ./" % (key, p), where,
-                            basis=SRC_MANIFEST)
+    for key, p in declared_paths(ctx):
+        if key == "mcpServers" and p.startswith("https://") and p.lower().endswith(BUNDLES):
+            continue  # the reference lets mcpServers name a bundle by address; B06 reports it
+        # The checklist row is about the component keys; for themes and monitors the reference is the source.
+        other = SRC_MANIFEST if key not in COMPONENT_KEYS else None
+        if ".." in re.split(r"[\\/]", p):
+            yield found("climbs-out:%s:%s" % (key, p), "%s path %s climbs out of the plugin" % (key, p), where,
+                        basis=other)
+        elif p.startswith(("/", "\\")) or os.path.isabs(p) or re.match(r"^[A-Za-z]:", p):
+            yield found("absolute:%s:%s" % (key, p), "%s path %s is absolute" % (key, p), where, basis=other)
+        elif not (p.startswith("./") or p == "."):
+            yield found("no-dot-slash:%s:%s" % (key, p), "%s path %s must start with ./" % (key, p), where,
+                        basis=SRC_MANIFEST)
 
 
 @rule("L22", "description, author or version not set", "warning", SRC_CHECKLIST,

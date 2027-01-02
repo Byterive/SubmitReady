@@ -8,6 +8,35 @@ updated: 2027-01-02
 
 # Migration
 
+## Rule set 2027.01.02.2
+
+Coming from 2027.01.02.1. The report schema stays 1.1. 63 rules (was 59). Finding ids of findings that are still reported do not change, except B05's finding for an sdk server.
+
+### A run can now exit higher
+
+| Rule | Now | Case |
+| - | - | - |
+| L35 | 2 | plugin.json names a component path that is not in the plugin (a default folder nobody named may be absent) |
+| L21 | 2 | an experimental or top-level themes or monitors path, or a command map source, climbs out, is absolute or does not start with ./ |
+| B27 | 2 | a headersHelper or monitor command uses a ${user_config.*} value |
+| L15 | 2 | a README reaches 40 words only by counting indented code blocks |
+| B03, B04, B08, B09, B10 | as the rule, B03 held | the command rules now read headersHelper and monitor commands; these findings are marked inferred |
+| any command rule | 4 | a headersHelper, monitor command or monitors file that cannot be read |
+
+### A run can now report more, at the same exit code
+
+| Rule | What |
+| - | - |
+| L36 | warning: a backslash in a component path |
+| B26 | warning: a reserved MCP server name |
+| B12, B24 | headersHelper and monitor commands count |
+
+### Changed findings
+
+B05 now says that a plugin cannot declare an `sdk` server. Its key is `sdk:<name>`, so an id saved for that server changes. An sdk entry that also has a command was not reported by B05 before.
+
+`submitready rules list --format json` and `list_rules()` give each rule an `effect`: `submission` (the directory refuses or holds it), `runtime` (Claude Code does not load or run it) or `both`.
+
 ## Rule set 2027.01.02.1
 
 Coming from schema 1.0 ids: migrate through rule set 2027.01.02 first (see below). This release rewords L09 and L15 messages, so matching a 1.0 report straight against a newer one leaves those unmatched.
